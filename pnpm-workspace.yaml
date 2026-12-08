@@ -1,3 +1,7 @@
 packages:
   - packages/*
   - apps/*
+
+# pnpm 12 refuses unapproved build scripts. esbuild (used by tsx and Vitest) needs its own.
+allowBuilds:
+  esbuild: true
