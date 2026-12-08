@@ -2,8 +2,7 @@ import { Keypair, MuxedAccount, StrKey, WebAuth } from '@stellar/stellar-sdk';
 import type { AnchorConfig } from '../config.ts';
 
 export type VerifyResult =
-  | { ok: true; account: string; memo: string | null; challengeHash: string }
-  | { ok: false; error: string };
+  { ok: true; account: string; memo: string | null; challengeHash: string } | { ok: false; error: string };
 
 /**
  * Checks a signed SEP-10 challenge: built and signed by this anchor, not expired,

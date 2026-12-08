@@ -5,7 +5,18 @@ import { MemoryCallStore, type CallRecord } from '../src/calls/store.ts';
 import { testConfig } from './helpers.ts';
 
 function call(n: number, sep = 'SEP-10'): CallRecord {
-  return { id: String(n), at: n, method: 'GET', path: '/auth', query: '', sep, status: 200, durationMs: 1, account: null, requestBody: null };
+  return {
+    id: String(n),
+    at: n,
+    method: 'GET',
+    path: '/auth',
+    query: '',
+    sep,
+    status: 200,
+    durationMs: 1,
+    account: null,
+    requestBody: null,
+  };
 }
 
 describe('MemoryCallStore', () => {
@@ -44,9 +55,18 @@ describe('call recording', () => {
   it('records answered calls, including 404s, with status and body', async () => {
     const calls = new MemoryCallStore();
     const app = createApp({ config: testConfig(), calls });
-    await app.request('/auth', { method: 'POST', body: '{"transaction":"x"}', headers: { 'content-type': 'application/json' } });
+    await app.request('/auth', {
+      method: 'POST',
+      body: '{"transaction":"x"}',
+      headers: { 'content-type': 'application/json' },
+    });
     const [recorded] = calls.list();
-    expect(recorded).toMatchObject({ method: 'POST', path: '/auth', sep: 'SEP-10', requestBody: '{"transaction":"x"}' });
+    expect(recorded).toMatchObject({
+      method: 'POST',
+      path: '/auth',
+      sep: 'SEP-10',
+      requestBody: '{"transaction":"x"}',
+    });
     expect(recorded?.status).toBeGreaterThanOrEqual(400);
   });
 

@@ -49,14 +49,21 @@ describe('SEP-10 POST /auth', () => {
   it('accepts a form-encoded body', async () => {
     const client = Keypair.random();
     const app = createApp({ config });
-    const res = await post(app, signWith(await getChallenge(app, `account=${client.publicKey()}`), client), true);
+    const res = await post(
+      app,
+      signWith(await getChallenge(app, `account=${client.publicKey()}`), client),
+      true,
+    );
     expect(res.status).toBe(200);
   });
 
   it('puts the memo in the subject', async () => {
     const client = Keypair.random();
     const app = createApp({ config });
-    const res = await post(app, signWith(await getChallenge(app, `account=${client.publicKey()}&memo=42`), client));
+    const res = await post(
+      app,
+      signWith(await getChallenge(app, `account=${client.publicKey()}&memo=42`), client),
+    );
     const { token } = (await res.json()) as { token: string };
     expect((await readToken(config, token))?.sub).toBe(`${client.publicKey()}:42`);
   });
@@ -75,7 +82,11 @@ describe('SEP-10 POST /auth', () => {
     const calls = new MemoryCallStore();
     const app = createApp({ config, calls });
     await post(app, signWith(await getChallenge(app, `account=${client.publicKey()}`), client));
-    expect(calls.list({ sep: 'SEP-10' })[0]).toMatchObject({ method: 'POST', status: 200, account: client.publicKey() });
+    expect(calls.list({ sep: 'SEP-10' })[0]).toMatchObject({
+      method: 'POST',
+      status: 200,
+      account: client.publicKey(),
+    });
   });
 
   it('refuses a challenge the client did not sign', async () => {
@@ -88,7 +99,10 @@ describe('SEP-10 POST /auth', () => {
   it('refuses a challenge signed by someone else', async () => {
     const client = Keypair.random();
     const app = createApp({ config });
-    const res = await post(app, signWith(await getChallenge(app, `account=${client.publicKey()}`), Keypair.random()));
+    const res = await post(
+      app,
+      signWith(await getChallenge(app, `account=${client.publicKey()}`), Keypair.random()),
+    );
     expect(res.status).toBe(400);
   });
 
@@ -115,7 +129,11 @@ describe('SEP-10 POST /auth', () => {
   });
 
   it('refuses a missing transaction', async () => {
-    const res = await createApp({ config }).request('/auth', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
+    const res = await createApp({ config }).request('/auth', {
+      method: 'POST',
+      body: '{}',
+      headers: { 'content-type': 'application/json' },
+    });
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toBe('transaction is required');
   });

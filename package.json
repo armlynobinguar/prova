@@ -9,6 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "pnpm --filter @prova/anchor dev",
+    "keys": "pnpm --filter @prova/anchor keys",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "lint": "eslint .",

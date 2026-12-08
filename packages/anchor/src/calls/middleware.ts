@@ -9,7 +9,10 @@ const UNRECORDED = ['/health', '/_prova/'];
 export type CallVariables = { account: string | null };
 
 /** Records every call to the anchor, after it has been answered. */
-export function recordCalls(store: CallStore, now: () => number = Date.now): MiddlewareHandler<{
+export function recordCalls(
+  store: CallStore,
+  now: () => number = Date.now,
+): MiddlewareHandler<{
   Variables: CallVariables;
 }> {
   return async (c, next) => {

@@ -15,10 +15,16 @@ function protectedApp(calls = new MemoryCallStore()) {
 }
 
 async function login(app: ReturnType<typeof createApp>, client: Keypair): Promise<string> {
-  const { transaction } = (await (await app.request(`/auth?account=${client.publicKey()}`)).json()) as { transaction: string };
+  const { transaction } = (await (await app.request(`/auth?account=${client.publicKey()}`)).json()) as {
+    transaction: string;
+  };
   const tx = TransactionBuilder.fromXDR(transaction, Networks.TESTNET);
   tx.sign(client);
-  const res = await app.request('/auth', { method: 'POST', body: JSON.stringify({ transaction: tx.toXDR() }), headers: { 'content-type': 'application/json' } });
+  const res = await app.request('/auth', {
+    method: 'POST',
+    body: JSON.stringify({ transaction: tx.toXDR() }),
+    headers: { 'content-type': 'application/json' },
+  });
   return ((await res.json()) as { token: string }).token;
 }
 
@@ -43,8 +49,17 @@ describe('requireAuth', () => {
 
   it('refuses a token signed with another secret', async () => {
     const other = testConfig({ PROVA_JWT_SECRET: 'y'.repeat(48) });
-    const token = await issueToken(other, claimsFor(other, { account: Keypair.random().publicKey(), memo: null, challengeHash: 'h' }, Math.floor(Date.now() / 1000)));
-    const res = await protectedApp().request('/sep31/whoami', { headers: { authorization: `Bearer ${token}` } });
+    const token = await issueToken(
+      other,
+      claimsFor(
+        other,
+        { account: Keypair.random().publicKey(), memo: null, challengeHash: 'h' },
+        Math.floor(Date.now() / 1000),
+      ),
+    );
+    const res = await protectedApp().request('/sep31/whoami', {
+      headers: { authorization: `Bearer ${token}` },
+    });
     expect(res.status).toBe(401);
   });
 

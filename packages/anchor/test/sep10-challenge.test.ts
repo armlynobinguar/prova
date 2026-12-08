@@ -1,4 +1,11 @@
-import { Account, Keypair, MuxedAccount, Networks, TransactionBuilder, type Transaction } from '@stellar/stellar-sdk';
+import {
+  Account,
+  Keypair,
+  MuxedAccount,
+  Networks,
+  TransactionBuilder,
+  type Transaction,
+} from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { serverKeypair, testConfig } from './helpers.ts';
@@ -19,7 +26,11 @@ describe('SEP-10 GET /auth', () => {
     const tx = TransactionBuilder.fromXDR(body.transaction!, Networks.TESTNET) as Transaction;
     expect(tx.source).toBe(serverKeypair.publicKey());
     expect(tx.sequence).toBe('0');
-    expect(tx.operations[0]).toMatchObject({ type: 'manageData', name: 'acme.prova.test auth', source: client.publicKey() });
+    expect(tx.operations[0]).toMatchObject({
+      type: 'manageData',
+      name: 'acme.prova.test auth',
+      source: client.publicKey(),
+    });
     expect(serverKeypair.verify(tx.hash(), tx.signatures[0]!.signature())).toBe(true);
   });
 

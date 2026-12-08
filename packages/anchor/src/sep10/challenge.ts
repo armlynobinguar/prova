@@ -8,8 +8,7 @@ export interface ChallengeRequest {
 }
 
 export type ChallengeResult =
-  | { ok: true; transaction: string; networkPassphrase: string }
-  | { ok: false; error: string };
+  { ok: true; transaction: string; networkPassphrase: string } | { ok: false; error: string };
 
 /**
  * Builds a SEP-10 challenge for a classic account (G...). Muxed accounts (M...)
