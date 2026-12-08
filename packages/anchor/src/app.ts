@@ -5,6 +5,7 @@ import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { sep1Routes } from './sep1/routes.ts';
+import { sep10Routes } from './sep10/routes.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -35,6 +36,7 @@ export function createApp(deps: AppDeps) {
   );
 
   app.route('/', sep1Routes(config));
+  app.route('/', sep10Routes(config, now));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
