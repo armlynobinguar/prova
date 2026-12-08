@@ -4,6 +4,7 @@ import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
+import { sep1Routes } from './sep1/routes.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -32,6 +33,8 @@ export function createApp(deps: AppDeps) {
   app.get('/health', (c) =>
     c.json({ status: 'ok', homeDomain: config.homeDomain, network: config.networkPassphrase, signingKey }),
   );
+
+  app.route('/', sep1Routes(config));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
