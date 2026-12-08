@@ -1,0 +1,20 @@
+# Roadmap: 10 days
+
+Each day is one branch and one pull request.
+
+- [x] **Day 1 · Foundation, SEP-1, SEP-10.** Workspace, strict TypeScript, lint, tests, CI. Mock anchor
+      with config, call recording, stellar.toml, challenge and token, `requireAuth`.
+- [ ] **Day 2 · SEP-12 and SEP-38.** Customers with ACCEPTED / NEEDS_INFO / PROCESSING / REJECTED. Quotes
+      with `expires_at`.
+- [ ] **Day 3 · SEP-31 and payments.** Transactions, Horizon payment matching by memo and amount, status
+      flow, signed callbacks.
+- [ ] **Day 4 · Scenario engine.** Step-based scenarios and the 14 core scenarios.
+- [ ] **Day 5 · Runner, checks, CLI.** Struck / refused verdicts with evidence, `npx prova run`, JSON and
+      HTML reports, a demo app that refuses two scenarios.
+- [ ] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector.
+- [ ] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.
+- [ ] **Day 8 · Browser extension.** DevTools panel, popup, welcome page.
+- [ ] **Day 9 · Trust and CI.** Signed reports anchored on testnet, verify page, share links, GitHub Action.
+- [ ] **Day 10 · Launch.** Landing, docs, onboarding, states, deploy, demo.
+
+Later: reverse mode (test an anchor), SEP-24 and SEP-6, chaos mode, record and replay, hosted plans.

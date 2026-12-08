@@ -1,0 +1,23 @@
+{
+  "name": "@prova/anchor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prova's mock Stellar anchor: SEP-1, SEP-10 and more, with scriptable failures.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "keys": "tsx src/scripts/keys.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.19",
+    "@stellar/stellar-sdk": "^14.6.1",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
