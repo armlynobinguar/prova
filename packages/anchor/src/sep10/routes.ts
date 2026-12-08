@@ -41,9 +41,9 @@ export function sep10Routes(config: AnchorConfig, now: () => number) {
   });
 
   routes.post('/auth', async (c) => {
-    const verified = verifyChallenge(config, await readTransaction(c.req.raw));
-    if (!verified.ok) return sepError(c, 400, verified.error);
     const nowSeconds = Math.floor(now() / 1000);
+    const verified = verifyChallenge(config, await readTransaction(c.req.raw), nowSeconds);
+    if (!verified.ok) return sepError(c, 400, verified.error);
     if (!used.claim(verified.challengeHash, nowSeconds)) {
       return sepError(c, 400, 'Challenge rejected: this challenge was already used');
     }
