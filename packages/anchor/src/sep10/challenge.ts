@@ -1,0 +1,47 @@
+import { Keypair, StrKey, WebAuth } from '@stellar/stellar-sdk';
+import type { AnchorConfig } from '../config.ts';
+
+export interface ChallengeRequest {
+  account: string | undefined;
+  memo: string | undefined;
+  homeDomain: string | undefined;
+}
+
+export type ChallengeResult =
+  | { ok: true; transaction: string; networkPassphrase: string }
+  | { ok: false; error: string };
+
+/**
+ * Builds a SEP-10 challenge for a classic account (G...). Muxed accounts (M...)
+ * carry their own memo, so a separate memo is refused for them. Contract
+ * accounts (C...) use SEP-45, which Prova does not serve yet.
+ */
+export function buildChallenge(config: AnchorConfig, req: ChallengeRequest): ChallengeResult {
+  const { account, memo, homeDomain } = req;
+  if (!account) return { ok: false, error: 'account is required' };
+  if (StrKey.isValidContract(account)) {
+    return { ok: false, error: 'Contract accounts authenticate with SEP-45, which Prova does not serve yet' };
+  }
+  const muxed = StrKey.isValidMed25519PublicKey(account);
+  if (!muxed && !StrKey.isValidEd25519PublicKey(account)) {
+    return { ok: false, error: 'account must be a valid Stellar account (G... or M...)' };
+  }
+  if (memo !== undefined) {
+    if (muxed) return { ok: false, error: 'memo cannot be used with a muxed account' };
+    if (!/^\d+$/.test(memo)) return { ok: false, error: 'memo must be a positive integer (an ID memo)' };
+  }
+  if (homeDomain !== undefined && homeDomain !== config.homeDomain) {
+    return { ok: false, error: `home_domain must be ${config.homeDomain}` };
+  }
+
+  const transaction = WebAuth.buildChallengeTx(
+    Keypair.fromSecret(config.signingSecret),
+    account,
+    config.homeDomain,
+    config.challengeTtlSeconds,
+    config.networkPassphrase,
+    config.homeDomain,
+    memo ?? null,
+  );
+  return { ok: true, transaction, networkPassphrase: config.networkPassphrase };
+}
