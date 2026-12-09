@@ -18,6 +18,36 @@ export interface AnchorConfig {
   kycProcessingSeconds: number;
   /** SEP-12: where complete customers end up, unless a scenario says otherwise. */
   kycOutcome: 'ACCEPTED' | 'REJECTED';
+  /** SEP-38: how long a firm quote lasts. */
+  quoteTtlSeconds: number;
+  /** SEP-38: the fee, in basis points of the sell amount, charged in the sell asset. */
+  quoteFeeBps: number;
+  /** SEP-38: issuer of the USDC Prova quotes. Defaults to Circle's testnet USDC. */
+  usdcIssuer: string;
+  /** SEP-38: fiat units per 1 USD, by ISO 4217 code. USD is always 1. */
+  fiatRates: Record<string, string>;
+}
+
+/** Circle's USDC issuer on the Stellar testnet. */
+export const TESTNET_USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
+
+const DEFAULT_FIAT_RATES: Record<string, string> = { USD: '1', PHP: '58.25', MXN: '18.40' };
+
+/** Reads `PHP:58.25,MXN:18.40` into rates. Codes must be ISO 4217, rates positive decimals. */
+function fiatRates(env: Env, problems: string[]): Record<string, string> {
+  const raw = env.PROVA_FIAT_RATES;
+  if (raw === undefined || raw.trim() === '') return { ...DEFAULT_FIAT_RATES };
+  const rates: Record<string, string> = { USD: '1' };
+  for (const pair of raw.split(',')) {
+    const match = /^\s*([A-Z]{3})\s*[:=]\s*(\d+(?:\.\d+)?)\s*$/.exec(pair);
+    if (!match || Number(match[2]) <= 0) {
+      problems.push(`PROVA_FIAT_RATES must look like "PHP:58.25,MXN:18.40", got "${pair.trim()}"`);
+      continue;
+    }
+    rates[match[1]!] = match[2]!;
+  }
+  if (rates.USD !== '1') problems.push('PROVA_FIAT_RATES cannot change USD: rates are per 1 USD');
+  return rates;
 }
 
 export class ConfigError extends Error {
@@ -86,6 +116,15 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
     problems.push(`PROVA_KYC_OUTCOME must be ACCEPTED or REJECTED, got "${kycOutcome}"`);
   }
 
+  const quoteTtlSeconds = positiveInt(env, 'PROVA_QUOTE_TTL_SECONDS', 5 * 60, problems);
+  const quoteFeeBps = wholeNumber(env, 'PROVA_QUOTE_FEE_BPS', 50, problems);
+  if (quoteFeeBps >= 10_000) problems.push(`PROVA_QUOTE_FEE_BPS must be below 10000, got ${quoteFeeBps}`);
+  const usdcIssuer = env.PROVA_USDC_ISSUER || TESTNET_USDC_ISSUER;
+  if (!StrKey.isValidEd25519PublicKey(usdcIssuer)) {
+    problems.push(`PROVA_USDC_ISSUER must be a Stellar account (G...), got "${usdcIssuer}"`);
+  }
+  const rates = fiatRates(env, problems);
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return {
@@ -99,5 +138,9 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
     challengeTtlSeconds,
     kycProcessingSeconds,
     kycOutcome: kycOutcome as AnchorConfig['kycOutcome'],
+    quoteTtlSeconds,
+    quoteFeeBps,
+    usdcIssuer,
+    fiatRates: rates,
   };
 }
