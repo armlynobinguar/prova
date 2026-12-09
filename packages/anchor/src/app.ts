@@ -6,6 +6,9 @@ import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
+import { defaultKycRules, type KycRules } from './sep12/rules.ts';
+import { sep12Routes } from './sep12/routes.ts';
+import { MemoryCustomerStore, type CustomerStore } from './sep12/store.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -13,6 +16,10 @@ export interface AppDeps {
   calls?: CallStore;
   /** Milliseconds since epoch. Injected so tests can move time. */
   now?: () => number;
+  /** SEP-12 customers. Defaults to memory. */
+  customers?: CustomerStore;
+  /** How SEP-12 decides. Kept by reference: change it and the next request sees it. */
+  kyc?: KycRules;
 }
 
 export type AnchorEnv = { Variables: CallVariables };
@@ -22,6 +29,8 @@ export function createApp(deps: AppDeps) {
   const { config } = deps;
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
+  const customers = deps.customers ?? new MemoryCustomerStore();
+  const kyc = deps.kyc ?? defaultKycRules();
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
@@ -37,6 +46,7 @@ export function createApp(deps: AppDeps) {
 
   app.route('/', sep1Routes(config));
   app.route('/', sep10Routes(config, now));
+  app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
