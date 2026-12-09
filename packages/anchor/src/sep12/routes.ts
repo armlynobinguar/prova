@@ -6,7 +6,7 @@ import { readBody, text } from '../body.ts';
 import type { AnchorConfig } from '../config.ts';
 import { sepError } from '../errors.ts';
 import { resolveCustomer, type Addressing } from './identity.ts';
-import { applyFields, checkFields, viewCustomer } from './kyc.ts';
+import { applyFields, applyVerification, checkFields, viewCustomer } from './kyc.ts';
 import type { KycRules } from './rules.ts';
 import type { CustomerStore } from './store.ts';
 
@@ -69,6 +69,24 @@ export function sep12Routes({ config, customers, rules, now }: Sep12Deps) {
     const applied = applyFields(customer, body.fields, rules, at);
     if (!applied.ok) return sepError(c, 400, applied.error);
     return c.json({ id: customer.id }, 202);
+  });
+
+  routes.put('/customer/verification', async (c) => {
+    const subject = subjectOf(c);
+    if (!subject) return sepError(c, 401, 'Invalid SEP-10 token subject');
+    const body = await readBody(c.req.raw);
+    if (!body.ok) return sepError(c, 400, body.error);
+    const found = resolveCustomer(
+      customers,
+      subject,
+      addressing((k) => text(body.fields, k)),
+    );
+    if (!found.ok) return sepError(c, found.status, found.error);
+    if (!found.customer) return sepError(c, 404, 'No customer to verify: PUT /customer first');
+    const at = now();
+    const verified = applyVerification(found.customer, body.fields, rules, at);
+    if (!verified.ok) return sepError(c, 400, verified.error);
+    return c.json(viewCustomer(found.customer, found.customer.type, rules, at));
   });
 
   return routes;
