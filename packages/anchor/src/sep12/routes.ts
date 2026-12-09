@@ -1,0 +1,75 @@
+import { Hono, type Context } from 'hono';
+import type { AnchorEnv } from '../app.ts';
+import { requireAuth } from '../auth/require.ts';
+import { parseSubject, type Subject } from '../auth/subject.ts';
+import { readBody, text } from '../body.ts';
+import type { AnchorConfig } from '../config.ts';
+import { sepError } from '../errors.ts';
+import { resolveCustomer, type Addressing } from './identity.ts';
+import { applyFields, checkFields, viewCustomer } from './kyc.ts';
+import type { KycRules } from './rules.ts';
+import type { CustomerStore } from './store.ts';
+
+export interface Sep12Deps {
+  config: AnchorConfig;
+  customers: CustomerStore;
+  rules: KycRules;
+  now: () => number;
+}
+
+const ADDRESS_KEYS = ['id', 'account', 'memo', 'memo_type', 'type', 'transaction_id'] as const;
+
+function addressing(read: (key: string) => string | undefined): Addressing {
+  const params: Addressing = {};
+  for (const key of ADDRESS_KEYS) {
+    const value = read(key);
+    if (value !== undefined && value !== '') params[key] = value;
+  }
+  return params;
+}
+
+function subjectOf(c: Context<AnchorEnv>): Subject | null {
+  const sub = c.get('account');
+  return sub ? parseSubject(sub) : null;
+}
+
+/** SEP-12 KYC API, mounted at /sep12 and guarded by SEP-10. */
+export function sep12Routes({ config, customers, rules, now }: Sep12Deps) {
+  const routes = new Hono<AnchorEnv>();
+  routes.use('*', requireAuth(config));
+
+  routes.get('/customer', (c) => {
+    const subject = subjectOf(c);
+    if (!subject) return sepError(c, 401, 'Invalid SEP-10 token subject');
+    const found = resolveCustomer(
+      customers,
+      subject,
+      addressing((k) => c.req.query(k)),
+    );
+    if (!found.ok) return sepError(c, found.status, found.error);
+    return c.json(viewCustomer(found.customer, found.who.type, rules, now()));
+  });
+
+  routes.put('/customer', async (c) => {
+    const subject = subjectOf(c);
+    if (!subject) return sepError(c, 401, 'Invalid SEP-10 token subject');
+    const body = await readBody(c.req.raw);
+    if (!body.ok) return sepError(c, 400, body.error);
+    const found = resolveCustomer(
+      customers,
+      subject,
+      addressing((k) => text(body.fields, k)),
+    );
+    if (!found.ok) return sepError(c, found.status, found.error);
+    const invalid = checkFields(body.fields);
+    if (invalid) return sepError(c, 400, invalid);
+
+    const at = now();
+    const customer = found.customer ?? customers.create(found.who, at);
+    const applied = applyFields(customer, body.fields, rules, at);
+    if (!applied.ok) return sepError(c, 400, applied.error);
+    return c.json({ id: customer.id }, 202);
+  });
+
+  return routes;
+}

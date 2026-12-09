@@ -43,6 +43,16 @@ function typeFor(rules: KycRules, type: string) {
   return { required: requiredFields(rules, type), optional: CUSTOMER_TYPES[type]?.optional ?? [] };
 }
 
+/** Checks every KYC value in a request body. Returns the first problem, or null. */
+export function checkFields(body: BodyFields): string | null {
+  for (const [name, value] of Object.entries(body)) {
+    if (ADDRESSING.has(name) || VERIFICATION.test(name)) continue;
+    const error = validateField(name, value);
+    if (error) return error;
+  }
+  return null;
+}
+
 /**
  * Stores the KYC fields of a PUT /customer. Validates everything before changing
  * anything, so a refused request leaves the customer as it was. A field in
@@ -53,10 +63,8 @@ export function applyFields(customer: Customer, body: BodyFields, rules: KycRule
   const codes = entries.filter(([name]) => VERIFICATION.test(name));
   const values = entries.filter(([name]) => !VERIFICATION.test(name));
 
-  for (const [name, value] of values) {
-    const error = validateField(name, value);
-    if (error) return { ok: false, error };
-  }
+  const invalid = checkFields(body);
+  if (invalid) return { ok: false, error: invalid };
 
   let changed = false;
   for (const [name, value] of values) {
