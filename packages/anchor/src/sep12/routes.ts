@@ -89,5 +89,34 @@ export function sep12Routes({ config, customers, rules, now }: Sep12Deps) {
     return c.json(viewCustomer(found.customer, found.customer.type, rules, at));
   });
 
+  routes.put('/customer/callback', async (c) => {
+    const subject = subjectOf(c);
+    if (!subject) return sepError(c, 401, 'Invalid SEP-10 token subject');
+    const body = await readBody(c.req.raw);
+    if (!body.ok) return sepError(c, 400, body.error);
+    const url = text(body.fields, 'url');
+    if (!url) return sepError(c, 400, 'url is required');
+    if (!isHttpUrl(url)) return sepError(c, 400, 'url must be an absolute http(s) URL');
+    const found = resolveCustomer(
+      customers,
+      subject,
+      addressing((k) => text(body.fields, k)),
+    );
+    if (!found.ok) return sepError(c, found.status, found.error);
+    if (!found.customer) return sepError(c, 404, 'No customer for this account: PUT /customer first');
+    found.customer.callbackUrl = url;
+    found.customer.updatedAt = now();
+    return c.body(null, 200);
+  });
+
   return routes;
+}
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
