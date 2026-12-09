@@ -1,3 +1,4 @@
+import type { AnchorConfig } from '../config.ts';
 import type { Sep9Field } from './fields.ts';
 
 /** Where a complete customer ends up once processing is over. */
@@ -44,6 +45,17 @@ export function defaultKycRules(overrides: Partial<KycRules> = {}): KycRules {
     extraRequired: {},
     ...overrides,
   };
+}
+
+/** The rules a fresh anchor starts with, from PROVA_KYC_* settings. */
+export function kycRulesFromConfig(config: AnchorConfig): KycRules {
+  return defaultKycRules({
+    processingSeconds: config.kycProcessingSeconds,
+    outcome:
+      config.kycOutcome === 'REJECTED'
+        ? { status: 'REJECTED', message: 'Rejected by Prova: PROVA_KYC_OUTCOME is REJECTED' }
+        : { status: 'ACCEPTED' },
+  });
 }
 
 /** The outcome that applies to one customer: account first, then type, then the default. */

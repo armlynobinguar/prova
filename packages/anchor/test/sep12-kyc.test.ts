@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyFields, applyVerification, statusOf, viewCustomer } from '../src/sep12/kyc.ts';
-import { defaultKycRules } from '../src/sep12/rules.ts';
+import { defaultKycRules, kycRulesFromConfig } from '../src/sep12/rules.ts';
 import { MemoryCustomerStore } from '../src/sep12/store.ts';
+import { testConfig } from './helpers.ts';
 
 const sender = { first_name: 'Ana', last_name: 'Cruz', email_address: 'ana@example.com' };
 
@@ -195,5 +196,15 @@ describe('applyFields', () => {
       0,
     );
     expect(c.fields).toEqual({ photo_id_front: { name: 'id.jpg', size: 4, contentType: 'image/jpeg' } });
+  });
+});
+
+describe('kycRulesFromConfig', () => {
+  it('turns PROVA_KYC_* settings into rules', () => {
+    const rules = kycRulesFromConfig(
+      testConfig({ PROVA_KYC_PROCESSING_SECONDS: '5', PROVA_KYC_OUTCOME: 'REJECTED' }),
+    );
+    expect(rules.processingSeconds).toBe(5);
+    expect(rules.outcome.status).toBe('REJECTED');
   });
 });

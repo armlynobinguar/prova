@@ -6,7 +6,7 @@ import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
-import { defaultKycRules, type KycRules } from './sep12/rules.ts';
+import { kycRulesFromConfig, type KycRules } from './sep12/rules.ts';
 import { sep12Routes } from './sep12/routes.ts';
 import { MemoryCustomerStore, type CustomerStore } from './sep12/store.ts';
 
@@ -18,7 +18,7 @@ export interface AppDeps {
   now?: () => number;
   /** SEP-12 customers. Defaults to memory. */
   customers?: CustomerStore;
-  /** How SEP-12 decides. Kept by reference: change it and the next request sees it. */
+  /** How SEP-12 decides. Defaults to the PROVA_KYC_* settings. Kept by reference: change it and the next request sees it. */
   kyc?: KycRules;
 }
 
@@ -30,7 +30,7 @@ export function createApp(deps: AppDeps) {
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
   const customers = deps.customers ?? new MemoryCustomerStore();
-  const kyc = deps.kyc ?? defaultKycRules();
+  const kyc = deps.kyc ?? kycRulesFromConfig(config);
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
