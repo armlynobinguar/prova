@@ -6,6 +6,8 @@ Prova is an open-source mock Stellar anchor for teams integrating cross-border p
 your app at it, script the failures a real anchor only shows you in production, and get a report of how
 your integration held up.
 
+Website: [useprova.dev](https://useprova.dev)
+
 > Status: day 2 of 10. The mock anchor serves SEP-1, SEP-10, SEP-12 (KYC) and SEP-38 (quotes) and
 > records every call. See [ROADMAP.md](ROADMAP.md).
 
@@ -107,6 +109,13 @@ packages/anchor/   the mock anchor (Hono on Node)
   src/calls/       call recording
   src/auth/        requireAuth and SEP-10 subjects for protected routes
 ```
+
+## Website
+
+The landing page in `site/` is plain HTML and CSS, deployed by Vercel from this repo: every pull
+request gets a preview and `main` goes to production at [useprova.dev](https://useprova.dev).
+`vercel.json` serves `site/` as is, with no install or build step, so the deploy never touches the pnpm
+workspace.
 
 ## License
 
