@@ -6,6 +6,7 @@ import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
+import { statusOf } from './sep12/kyc.ts';
 import { kycRulesFromConfig, type KycRules } from './sep12/rules.ts';
 import { sep12Routes } from './sep12/routes.ts';
 import { MemoryCustomerStore, type CustomerStore } from './sep12/store.ts';
@@ -66,6 +67,25 @@ export function createApp(deps: AppDeps) {
   });
   app.delete('/_prova/calls', (c) => {
     calls.clear();
+    return c.body(null, 204);
+  });
+  // What SEP-12 and SEP-38 hold right now, with each customer's current status.
+  app.get('/_prova/customers', (c) => {
+    const at = now();
+    return c.json({ customers: customers.list().map((cu) => ({ ...cu, status: statusOf(cu, kyc, at) })) });
+  });
+  app.delete('/_prova/customers', (c) => {
+    customers.clear();
+    return c.body(null, 204);
+  });
+  app.get('/_prova/quotes', (c) => {
+    const at = now();
+    return c.json({
+      quotes: quotes.list().map((q) => ({ ...q.body, sub: q.sub, expired: at >= q.expiresAt })),
+    });
+  });
+  app.delete('/_prova/quotes', (c) => {
+    quotes.clear();
     return c.body(null, 204);
   });
 
