@@ -12,6 +12,19 @@ describe('loadConfig', () => {
     expect(config.port).toBe(8080);
     expect(config.jwtTtlSeconds).toBe(86400);
     expect(config.challengeTtlSeconds).toBe(900);
+    expect(config.kycProcessingSeconds).toBe(0);
+    expect(config.kycOutcome).toBe('ACCEPTED');
+  });
+
+  it('reads the KYC settings', () => {
+    const config = loadConfig(testEnv({ PROVA_KYC_PROCESSING_SECONDS: '30', PROVA_KYC_OUTCOME: 'REJECTED' }));
+    expect(config.kycProcessingSeconds).toBe(30);
+    expect(config.kycOutcome).toBe('REJECTED');
+  });
+
+  it('refuses unknown KYC outcomes and negative processing times', () => {
+    expect(() => loadConfig(testEnv({ PROVA_KYC_OUTCOME: 'MAYBE' }))).toThrow(/ACCEPTED or REJECTED/);
+    expect(() => loadConfig(testEnv({ PROVA_KYC_PROCESSING_SECONDS: '-1' }))).toThrow(/non-negative/);
   });
 
   it('drops a trailing slash from the public URL', () => {

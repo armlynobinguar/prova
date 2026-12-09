@@ -14,6 +14,10 @@ export interface AnchorConfig {
   jwtSecret: string;
   jwtTtlSeconds: number;
   challengeTtlSeconds: number;
+  /** SEP-12: seconds a complete customer stays PROCESSING. 0 decides at once. */
+  kycProcessingSeconds: number;
+  /** SEP-12: where complete customers end up, unless a scenario says otherwise. */
+  kycOutcome: 'ACCEPTED' | 'REJECTED';
 }
 
 export class ConfigError extends Error {
@@ -26,11 +30,15 @@ export class ConfigError extends Error {
 type Env = Record<string, string | undefined>;
 
 function positiveInt(env: Env, key: string, fallback: number, problems: string[]): number {
+  return wholeNumber(env, key, fallback, problems, 1);
+}
+
+function wholeNumber(env: Env, key: string, fallback: number, problems: string[], min = 0): number {
   const raw = env[key];
   if (raw === undefined || raw === '') return fallback;
   const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) {
-    problems.push(`${key} must be a positive whole number, got "${raw}"`);
+  if (!Number.isInteger(n) || n < min) {
+    problems.push(`${key} must be a ${min > 0 ? 'positive' : 'non-negative'} whole number, got "${raw}"`);
     return fallback;
   }
   return n;
@@ -72,6 +80,12 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
   const jwtTtlSeconds = positiveInt(env, 'PROVA_JWT_TTL_SECONDS', 24 * 60 * 60, problems);
   const challengeTtlSeconds = positiveInt(env, 'PROVA_CHALLENGE_TTL_SECONDS', 15 * 60, problems);
 
+  const kycProcessingSeconds = wholeNumber(env, 'PROVA_KYC_PROCESSING_SECONDS', 0, problems);
+  const kycOutcome = env.PROVA_KYC_OUTCOME || 'ACCEPTED';
+  if (kycOutcome !== 'ACCEPTED' && kycOutcome !== 'REJECTED') {
+    problems.push(`PROVA_KYC_OUTCOME must be ACCEPTED or REJECTED, got "${kycOutcome}"`);
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return {
@@ -83,5 +97,7 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
     jwtSecret,
     jwtTtlSeconds,
     challengeTtlSeconds,
+    kycProcessingSeconds,
+    kycOutcome: kycOutcome as AnchorConfig['kycOutcome'],
   };
 }
