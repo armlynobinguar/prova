@@ -1,11 +1,11 @@
 import { Hono, type Context } from 'hono';
 import type { AnchorEnv } from '../app.ts';
 import { requireAuth } from '../auth/require.ts';
-import { parseSubject, type Subject } from '../auth/subject.ts';
-import { readBody, text } from '../body.ts';
+import { parseSubject, sameAccount, type Subject } from '../auth/subject.ts';
+import { readBody, text, type BodyFields } from '../body.ts';
 import type { AnchorConfig } from '../config.ts';
 import { sepError } from '../errors.ts';
-import { resolveCustomer, type Addressing } from './identity.ts';
+import { resolveCustomer, resolveWho, type Addressing } from './identity.ts';
 import { applyFields, applyVerification, checkFields, viewCustomer } from './kyc.ts';
 import type { KycRules } from './rules.ts';
 import type { CustomerStore } from './store.ts';
@@ -106,6 +106,25 @@ export function sep12Routes({ config, customers, rules, now }: Sep12Deps) {
     if (!found.customer) return sepError(c, 404, 'No customer for this account: PUT /customer first');
     found.customer.callbackUrl = url;
     found.customer.updatedAt = now();
+    return c.body(null, 200);
+  });
+
+  routes.delete('/customer/:account', async (c) => {
+    const subject = subjectOf(c);
+    const account = c.req.param('account');
+    if (!subject || !sameAccount(subject, account)) {
+      return sepError(c, 401, `Not authenticated as ${account}`);
+    }
+    const body = c.req.header('content-length') === '0' ? null : await readBody(c.req.raw);
+    const fields: BodyFields = body?.ok ? body.fields : {};
+    const memo = text(fields, 'memo') ?? c.req.query('memo');
+    const memoType = text(fields, 'memo_type') ?? c.req.query('memo_type');
+    const resolved = resolveWho(subject, { account, memo, memo_type: memoType });
+    if (!resolved.ok) {
+      return sepError(c, resolved.status === 403 ? 401 : resolved.status, resolved.error);
+    }
+    const deleted = customers.delete(resolved.who.account, resolved.who.memo);
+    if (deleted === 0) return sepError(c, 404, `No customer information for ${account}`);
     return c.body(null, 200);
   });
 
