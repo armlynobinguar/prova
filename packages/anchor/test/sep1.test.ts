@@ -17,6 +17,22 @@ describe('SEP-1 stellar.toml', () => {
     expect(field(toml, 'WEB_AUTH_ENDPOINT')).toBe('https://acme.prova.test/auth');
   });
 
+  it('points to the SEP-12 and SEP-38 servers', async () => {
+    const toml = await (
+      await createApp({ config: testConfig() }).request('/.well-known/stellar.toml')
+    ).text();
+    expect(field(toml, 'KYC_SERVER')).toBe('https://acme.prova.test/sep12');
+    expect(field(toml, 'ANCHOR_QUOTE_SERVER')).toBe('https://acme.prova.test/sep38');
+  });
+
+  it('lists the USDC it quotes', async () => {
+    const config = testConfig();
+    const toml = await (await createApp({ config }).request('/.well-known/stellar.toml')).text();
+    expect(toml).toContain('[[CURRENCIES]]');
+    expect(field(toml, 'code')).toBe('USDC');
+    expect(field(toml, 'issuer')).toBe(config.usdcIssuer);
+  });
+
   it('is plain text and readable cross-origin', async () => {
     const res = await createApp({ config: testConfig() }).request('/.well-known/stellar.toml');
     expect(res.headers.get('content-type')).toMatch(/^text\/plain/);

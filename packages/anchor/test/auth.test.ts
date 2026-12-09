@@ -63,6 +63,14 @@ describe('requireAuth', () => {
     expect(res.status).toBe(401);
   });
 
+  it('answers with the status a SEP asks for', async () => {
+    const app = createApp({ config });
+    app.get('/sep38/whoami', requireAuth(config, { status: 403 }), (c) => c.json({}));
+    const res = await app.request('/sep38/whoami', { headers: { authorization: 'Bearer nope' } });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: string }).error).toContain('Invalid or expired');
+  });
+
   it('refuses an expired token', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-08T00:00:00Z'));
