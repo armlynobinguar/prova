@@ -1,5 +1,5 @@
-// The "Use it in your tests" example from the README, kept here so CI checks it still works.
-// If you change this file, update the README snippet too (and the other way round).
+// The "Use it in your tests" example from docs/GUIDE.md, kept here so CI checks it still works.
+// If you change this file, update the guide's snippet too (and the other way round).
 import { Keypair } from '@stellar/stellar-sdk';
 import { expect, it } from 'vitest';
 import { createApp, defaultKycRules, loadConfig, marketFromConfig } from '../src/index.ts';
