@@ -4,7 +4,7 @@ Each day is one branch and one pull request.
 
 - [x] **Day 1 · Foundation, SEP-1, SEP-10.** Workspace, strict TypeScript, lint, tests, CI. Mock anchor
       with config, call recording, stellar.toml, challenge and token, `requireAuth`.
-- [ ] **Day 2 · SEP-12 and SEP-38.** Customers with ACCEPTED / NEEDS_INFO / PROCESSING / REJECTED. Quotes
+- [x] **Day 2 · SEP-12 and SEP-38.** Customers with ACCEPTED / NEEDS_INFO / PROCESSING / REJECTED. Quotes
       with `expires_at`.
 - [ ] **Day 3 · SEP-31 and payments.** Transactions, Horizon payment matching by memo and amount, status
       flow, signed callbacks.
