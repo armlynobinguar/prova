@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prova · Every way an anchor can say no. On demand.</title>
+    <meta
+      name="description"
+      content="Prova is an open-source mock Stellar anchor for testing SEP-31 integrations: script expired quotes, KYC rejections, refunds and outages, then get a compatibility report."
+    />
+    <link rel="canonical" href="https://useprova.dev/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0b1716" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://useprova.dev/" />
+    <meta property="og:title" content="Prova · Every way an anchor can say no. On demand." />
+    <meta
+      property="og:description"
+      content="A mock Stellar anchor you control, for testing SEP-31 integrations before real money moves."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="mark" href="/" aria-label="Prova home">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span>Prova</span>
+      </a>
+      <span class="status"><span class="dot" aria-hidden="true"></span>In development · day 2 of 10</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Mock Stellar anchor · SEP-31 testing</p>
+        <h1>Every way an anchor can say&nbsp;<em>no</em>. On demand.</h1>
+        <p class="lede">
+          Point your app at Prova, script the failures a real anchor only shows you in production, and get a
+          report of how your integration held up.
+        </p>
+        <pre class="cmd"><code><span class="prompt">$</span> npx prova run</code></pre>
+        <p class="soon">The CLI lands on day 5.</p>
+      </section>
+
+      <section class="grid" aria-label="What Prova covers">
+        <article>
+          <h2>Expired quotes</h2>
+          <p>Firm SEP-38 quotes that stop being usable at the exact second of <code>expires_at</code>.</p>
+        </article>
+        <article>
+          <h2>KYC that pushes back</h2>
+          <p>SEP-12 customers that need more info, sit in processing, or get rejected, when you decide.</p>
+        </article>
+        <article>
+          <h2>Strict SEP-10</h2>
+          <p>Challenges that expire on time and can be exchanged once. No grace period to hide behind.</p>
+        </article>
+        <article>
+          <h2>Every call recorded</h2>
+          <p>Each request your app makes is kept with its status, timing and body, as evidence.</p>
+        </article>
+      </section>
+
+      <section class="seps" aria-label="Supported SEPs">
+        <h2>Speaks</h2>
+        <ul>
+          <li class="on">SEP-1</li>
+          <li class="on">SEP-10</li>
+          <li class="on">SEP-12</li>
+          <li class="on">SEP-38</li>
+          <li>SEP-31 <span>day 3</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Prova · test networks only · MIT</span>
+      <span>useprova.dev</span>
+    </footer>
+  </body>
+</html>
