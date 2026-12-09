@@ -3,7 +3,7 @@ import { Networks, StrKey } from '@stellar/stellar-sdk';
 /** Everything the mock anchor needs to run, read once from the environment. */
 export interface AnchorConfig {
   port: number;
-  /** Base URL clients reach the anchor on, e.g. https://acme.prova.tools */
+  /** Base URL clients reach the anchor on, e.g. https://acme.useprova.dev */
   publicUrl: string;
   /** Host part of publicUrl. Used as the SEP-10 home domain and web auth domain. */
   homeDomain: string;
