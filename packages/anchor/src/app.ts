@@ -9,6 +9,9 @@ import { sep10Routes } from './sep10/routes.ts';
 import { kycRulesFromConfig, type KycRules } from './sep12/rules.ts';
 import { sep12Routes } from './sep12/routes.ts';
 import { MemoryCustomerStore, type CustomerStore } from './sep12/store.ts';
+import { marketFromConfig, type Market } from './sep38/market.ts';
+import { MemoryQuoteStore, type QuoteStore } from './sep38/quotes.ts';
+import { sep38Routes } from './sep38/routes.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -20,6 +23,10 @@ export interface AppDeps {
   customers?: CustomerStore;
   /** How SEP-12 decides. Defaults to the PROVA_KYC_* settings. Kept by reference: change it and the next request sees it. */
   kyc?: KycRules;
+  /** SEP-38 quotes. Defaults to memory. */
+  quotes?: QuoteStore;
+  /** What SEP-38 trades and charges. Defaults to the PROVA_QUOTE_* and PROVA_FIAT_RATES settings. Kept by reference. */
+  market?: Market;
 }
 
 export type AnchorEnv = { Variables: CallVariables };
@@ -31,6 +38,8 @@ export function createApp(deps: AppDeps) {
   const now = deps.now ?? Date.now;
   const customers = deps.customers ?? new MemoryCustomerStore();
   const kyc = deps.kyc ?? kycRulesFromConfig(config);
+  const quotes = deps.quotes ?? new MemoryQuoteStore();
+  const market = deps.market ?? marketFromConfig(config);
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
@@ -47,6 +56,7 @@ export function createApp(deps: AppDeps) {
   app.route('/', sep1Routes(config));
   app.route('/', sep10Routes(config, now));
   app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
+  app.route('/sep38', sep38Routes({ config, market, quotes, now }));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
