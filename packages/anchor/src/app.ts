@@ -1,6 +1,5 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
-import { DEFAULT_PLAYGROUND_DIR, playgroundRoutes } from './playground.ts';
 import { provaSep31Routes } from './sep31/inspect.ts';
 import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
@@ -46,8 +45,6 @@ export interface AppDeps {
   callbacks?: CallbackLog;
   /** Sends callbacks. Defaults to the global fetch; tests pass a fake. */
   fetch?: Fetch;
-  /** Where the playground's build lives. Defaults to packages/playground/dist; false turns /playground off. */
-  playgroundDir?: string | false;
 }
 
 export type AnchorEnv = { Variables: CallVariables };
@@ -128,11 +125,6 @@ export function createAnchor(deps: AppDeps) {
     return c.body(null, 204);
   });
 
-  if (deps.playgroundDir !== false) {
-    app.route('/playground', playgroundRoutes(deps.playgroundDir ?? DEFAULT_PLAYGROUND_DIR));
-    // A person opening the anchor in a browser lands on the playground.
-    app.get('/', (c) => c.redirect('/playground', 302));
-  }
   app.route('/_prova', provaSep31Routes(desk, transactions, payments, callbacks, config, now));
 
   app.notFound((c) => sepError(c, 404, `No route for ${c.req.method} ${c.req.path}`));

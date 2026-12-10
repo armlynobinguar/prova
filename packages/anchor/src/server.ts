@@ -2,10 +2,12 @@ import { serve } from '@hono/node-server';
 import { createAnchor } from './app.ts';
 import { ConfigError, loadConfig } from './config.ts';
 import { PaymentWatcher } from './payments/watcher.ts';
+import { mountPlayground } from './playground.ts';
 
 try {
   const config = loadConfig();
   const { app, desk } = createAnchor({ config });
+  mountPlayground(app);
   serve({ fetch: app.fetch, port: config.port }, () => {
     console.log(`prova anchor on ${config.publicUrl} (home domain ${config.homeDomain})`);
   });

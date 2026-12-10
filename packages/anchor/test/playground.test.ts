@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { MemoryCallStore } from '../src/calls/store.ts';
+import { mountPlayground } from '../src/playground.ts';
 import { testConfig } from './helpers.ts';
 
 function built() {
@@ -17,7 +18,7 @@ function built() {
 
 describe('/playground', () => {
   it('serves the page and its files with the right types', async () => {
-    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    const app = mountPlayground(createApp({ config: testConfig() }), built());
     const page = await app.request('/playground');
     expect(page.status).toBe(200);
     expect(page.headers.get('content-type')).toMatch(/text\/html/);
@@ -31,33 +32,33 @@ describe('/playground', () => {
   });
 
   it('serves nothing outside its list of files', async () => {
-    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    const app = mountPlayground(createApp({ config: testConfig() }), built());
     expect((await app.request('/playground/secret.txt')).status).toBe(404);
     expect((await app.request('/playground/..%2Fpackage.json')).status).toBe(404);
   });
 
   it('explains how to build it when it is missing', async () => {
-    const app = createApp({ config: testConfig(), playgroundDir: join(tmpdir(), 'prova-no-such-dir') });
+    const app = mountPlayground(createApp({ config: testConfig() }), join(tmpdir(), 'prova-no-such-dir'));
     const res = await app.request('/playground');
     expect(res.status).toBe(503);
     expect(await res.text()).toContain('pnpm --filter @prova/playground build');
   });
 
   it('sends a browser at the anchor root to the playground', async () => {
-    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    const app = mountPlayground(createApp({ config: testConfig() }), built());
     const res = await app.request('/');
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/playground');
   });
 
-  it('can be turned off', async () => {
-    const app = createApp({ config: testConfig(), playgroundDir: false });
+  it('is not part of the app unless the server mounts it', async () => {
+    const app = createApp({ config: testConfig() });
     expect((await app.request('/playground')).status).toBe(404);
   });
 
   it('keeps its own requests out of the call log, but not the SEP calls it makes', async () => {
     const calls = new MemoryCallStore();
-    const app = createApp({ config: testConfig(), calls, playgroundDir: built() });
+    const app = mountPlayground(createApp({ config: testConfig(), calls }), built());
     await app.request('/');
     await app.request('/playground');
     await app.request('/playground/playground.js');

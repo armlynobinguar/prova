@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { uuid } from '../random.ts';
 import type { MiddlewareHandler } from 'hono';
 import { sepForPath } from './sep.ts';
 import type { CallStore } from './store.ts';
@@ -32,7 +32,7 @@ export function recordCalls(
 
     const url = new URL(c.req.url);
     store.record({
-      id: randomUUID(),
+      id: uuid(),
       at: started,
       method: c.req.method,
       path,

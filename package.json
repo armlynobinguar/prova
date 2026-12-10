@@ -12,6 +12,7 @@
     "dev": "pnpm build:playground && pnpm --filter @prova/anchor dev",
     "build:playground": "pnpm --filter @prova/playground build",
     "e2e": "pnpm --filter @prova/playground e2e",
+    "build:site": "node scripts/build-site.mjs",
     "keys": "pnpm --filter @prova/anchor keys",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",

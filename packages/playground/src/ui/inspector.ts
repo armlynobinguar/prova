@@ -14,13 +14,13 @@ async function copy(button: HTMLButtonElement, text: string): Promise<void> {
   setTimeout(() => (button.textContent = 'Copy curl'), 1500);
 }
 
-function detail(e: Exchange): HTMLElement {
+function detail(e: Exchange, origin: string): HTMLElement {
   const curl = h(
     'button',
     { type: 'button', class: 'btn btn-quiet btn-sm' },
     'Copy curl',
   ) as HTMLButtonElement;
-  curl.addEventListener('click', () => void copy(curl, toCurl(e, location.origin)));
+  curl.addEventListener('click', () => void copy(curl, toCurl(e, origin)));
   const headers = Object.entries(e.headers)
     .map(([k, v]) => `${k}: ${v}`)
     .join('\n');
@@ -40,7 +40,12 @@ function detail(e: Exchange): HTMLElement {
  * Every request the playground made, newest first. Opening one shows the
  * request and the anchor's answer in full.
  */
-export function renderInspector(root: HTMLElement, exchanges: readonly Exchange[], open: Set<number>): void {
+export function renderInspector(
+  root: HTMLElement,
+  exchanges: readonly Exchange[],
+  open: Set<number>,
+  origin: string,
+): void {
   if (exchanges.length === 0) {
     fill(root, h('p', { class: 'empty' }, 'Requests appear here as each step runs.'));
     return;
@@ -57,7 +62,7 @@ export function renderInspector(root: HTMLElement, exchanges: readonly Exchange[
         h('code', { class: 'path' }, shortPath(e.path)),
         h('span', { class: `code code-${statusClass(e.status)}` }, String(e.status)),
       ),
-      detail(e),
+      detail(e, origin),
     );
     d.addEventListener('toggle', () => (d.open ? open.add(e.id) : open.delete(e.id)));
     return d;

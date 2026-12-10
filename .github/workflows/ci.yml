@@ -26,6 +26,8 @@ jobs:
       - run: pnpm test
       # The playground ships as a browser bundle: make sure it still builds.
       - run: pnpm build:playground
+      # useprova.dev as Vercel builds it: the landing page and the playground sandbox.
+      - run: pnpm build:site
       # Drive the playground in a real browser against a real anchor, desktop and phone.
       - run: pnpm --filter @prova/playground exec playwright install --with-deps chromium
       - run: pnpm e2e
@@ -35,3 +37,26 @@ jobs:
           name: playwright-report
           path: packages/playground/playwright-report
           retention-days: 7
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t prova .
+      # Throwaway keys from the image itself, then the anchor and its playground must answer.
+      - run: docker run --rm prova keys > prova.env
+      - run: docker run -d --name prova -p 8080:8080 --env-file prova.env prova
+      - name: Wait for the anchor
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/health && exit 0
+            sleep 1
+          done
+          docker logs prova
+          exit 1
+      - run: curl -fsS http://localhost:8080/.well-known/stellar.toml | grep DIRECT_PAYMENT_SERVER
+      - run: curl -fsS http://localhost:8080/playground | grep 'Walk a SEP-31 transfer'
+      - run: curl -fsS -o /dev/null http://localhost:8080/playground/playground.js
+      - if: failure()
+        run: docker logs prova

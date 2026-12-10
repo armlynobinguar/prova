@@ -9,6 +9,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const PORT = Number(process.env.PROVA_E2E_PORT ?? 8091);
 const URL = `http://localhost:${PORT}`;
+// The sandbox: useprova.dev's static build (pnpm build:site), with the anchor running in the tab.
+const SITE_PORT = Number(process.env.PROVA_E2E_SITE_PORT ?? 8092);
+const SITE_URL = `http://localhost:${SITE_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,21 +27,30 @@ export default defineConfig({
     ...(process.env.CI ? {} : { channel: 'chrome' }),
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /sandbox/ },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: /sandbox/ },
+    { name: 'sandbox', use: { ...devices['Desktop Chrome'], baseURL: SITE_URL }, testMatch: /sandbox/ },
   ],
-  webServer: {
-    command: 'node ../anchor/node_modules/tsx/dist/cli.mjs ../anchor/src/server.ts',
-    url: `${URL}/health`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-    env: {
-      PORT: String(PORT),
-      PROVA_PUBLIC_URL: URL,
-      PROVA_SIGNING_SECRET: Keypair.random().secret(),
-      PROVA_JWT_SECRET: randomBytes(32).toString('hex'),
-      // A short payout, so the timeline shows pending_receiver before completed.
-      PROVA_DELIVERY_SECONDS: '2',
+  webServer: [
+    {
+      command: 'node ../anchor/node_modules/tsx/dist/cli.mjs ../anchor/src/server.ts',
+      url: `${URL}/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        PORT: String(PORT),
+        PROVA_PUBLIC_URL: URL,
+        PROVA_SIGNING_SECRET: Keypair.random().secret(),
+        PROVA_JWT_SECRET: randomBytes(32).toString('hex'),
+        // A short payout, so the timeline shows pending_receiver before completed.
+        PROVA_DELIVERY_SECONDS: '2',
+      },
     },
-  },
+    {
+      command: `node e2e/serve-static.mjs ../../dist-site ${SITE_PORT}`,
+      url: `${SITE_URL}/playground/`,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+  ],
 });

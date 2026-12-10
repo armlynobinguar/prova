@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { uuid } from '../random.ts';
 
 /** What Prova keeps of an uploaded file. The bytes are dropped: it is a mock. */
 export interface StoredFile {
@@ -59,7 +59,7 @@ export class MemoryCustomerStore implements CustomerStore {
     const existing = this.find(who.account, who.memo, who.type);
     if (existing) return existing;
     const customer: Customer = {
-      id: randomUUID(),
+      id: uuid(),
       ...who,
       fields: {},
       rejected: {},

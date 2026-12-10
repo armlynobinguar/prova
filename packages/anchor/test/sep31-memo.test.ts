@@ -7,7 +7,7 @@ describe('newIdMemo', () => {
   });
 
   it('never hands out a memo that is taken', () => {
-    const seq = [Buffer.from('0000000000000001', 'hex'), Buffer.from('0000000000000002', 'hex')];
+    const seq = ['0000000000000001', '0000000000000002'];
     expect(
       newIdMemo(
         (m) => m === '1',
@@ -17,7 +17,7 @@ describe('newIdMemo', () => {
   });
 
   it('skips 0, which wallets show as no memo', () => {
-    const seq = [Buffer.alloc(8), Buffer.from('00000000000000ff', 'hex')];
+    const seq = ['0000000000000000', '00000000000000ff'];
     expect(
       newIdMemo(
         () => false,

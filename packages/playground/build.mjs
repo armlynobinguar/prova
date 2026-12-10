@@ -1,21 +1,29 @@
-// Bundles the playground for the browser into dist/: the page, its styles and one ES module.
-// The anchor serves dist/ at /playground. Run with: pnpm --filter @prova/playground build
+// Bundles the playground for the browser: the page, its styles and one ES module.
+//   node build.mjs                 → dist/, which the anchor serves at /playground
+//   node build.mjs --sandbox <dir> → <dir>/playground, a static page with its own in-tab anchor (for useprova.dev)
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, 'dist');
-const watch = process.argv.includes('--watch');
+const args = process.argv.slice(2);
+const sandboxAt = args.includes('--sandbox') ? args[args.indexOf('--sandbox') + 1] : null;
+if (args.includes('--sandbox') && !sandboxAt)
+  throw new Error('--sandbox needs a folder, e.g. --sandbox ../../dist-site');
+const out = sandboxAt ? join(resolve(sandboxAt), 'playground') : join(here, 'dist');
+const watch = args.includes('--watch');
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'public'), out, { recursive: true });
 
 await build({
-  entryPoints: [join(here, 'src', 'main.ts')],
+  // Same file name either way, so index.html works in both places.
+  entryPoints: [join(here, 'src', sandboxAt ? 'sandbox/main.ts' : 'main.ts')],
   outfile: join(out, 'playground.js'),
+  // Resolve the alias below from this package, whichever folder the build runs from.
+  absWorkingDir: here,
   bundle: true,
   format: 'esm',
   platform: 'browser',
@@ -26,6 +34,8 @@ await build({
   // stellar-sdk reaches for Node's Buffer and global; the browser has neither by default.
   inject: [join(here, 'src', 'shims.ts')],
   define: { global: 'globalThis' },
+  // The anchor only needs keys, transactions and WebAuth: the SDK's minimal build leaves out the HTTP clients.
+  alias: { '@stellar/stellar-sdk': '@stellar/stellar-sdk/minimal' },
   logLevel: 'info',
 });
-console.log(`playground built into ${out}`);
+console.log(`playground${sandboxAt ? ' sandbox' : ''} built into ${out}`);
