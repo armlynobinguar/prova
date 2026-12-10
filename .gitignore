@@ -16,3 +16,6 @@ coverage/
 # Playwright
 test-results/
 playwright-report/
+
+# useprova.dev build output
+dist-site/
