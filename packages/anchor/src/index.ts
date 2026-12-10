@@ -18,3 +18,29 @@ export {
   type QuoteBody,
   type QuoteStore,
 } from './sep38/quotes.ts';
+export { createAnchor } from './app.ts';
+export { MemoryCallbackLog, sendCallback, type CallbackLog, type CallbackRecord } from './callbacks/send.ts';
+export { signCallback, verifyCallback } from './callbacks/sign.ts';
+export { fetchPayments, fromHorizon } from './payments/horizon.ts';
+export {
+  MemoryPaymentLog,
+  type IncomingPayment,
+  type PaymentLog,
+  type PaymentRecord,
+} from './payments/incoming.ts';
+export { matchPayment, type Match } from './payments/match.ts';
+export { PaymentWatcher, type WatcherOptions } from './payments/watcher.ts';
+export { Sep31Desk } from './sep31/desk.ts';
+export {
+  defaultSep31Rules,
+  sep31RulesFromConfig,
+  type PayoutOutcome,
+  type Sep31Rules,
+} from './sep31/rules.ts';
+export { MemoryTransactionStore, type TransactionStore } from './sep31/store.ts';
+export {
+  viewTransaction,
+  type Sep31Status,
+  type Transaction,
+  type TransactionView,
+} from './sep31/transaction.ts';
