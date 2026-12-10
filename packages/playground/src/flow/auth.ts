@@ -1,4 +1,4 @@
-import { Keypair, TransactionBuilder, type Transaction } from '@stellar/stellar-sdk';
+import { Keypair, TransactionBuilder, type Transaction } from '@stellar/stellar-base';
 import type { RecordingClient } from './exchange.ts';
 import { anchorError, done, failed, type StepResult } from './result.ts';
 import type { Session } from './session.ts';

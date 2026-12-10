@@ -1,4 +1,4 @@
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair } from '@stellar/stellar-base';
 import type { AnchorInfo } from './toml.ts';
 
 /** What the visitor picks before running the walkthrough. */
