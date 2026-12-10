@@ -8,12 +8,22 @@ describe('newIdMemo', () => {
 
   it('never hands out a memo that is taken', () => {
     const seq = [Buffer.from('0000000000000001', 'hex'), Buffer.from('0000000000000002', 'hex')];
-    expect(newIdMemo((m) => m === '1', () => seq.shift()!)).toBe('2');
+    expect(
+      newIdMemo(
+        (m) => m === '1',
+        () => seq.shift()!,
+      ),
+    ).toBe('2');
   });
 
   it('skips 0, which wallets show as no memo', () => {
     const seq = [Buffer.alloc(8), Buffer.from('00000000000000ff', 'hex')];
-    expect(newIdMemo(() => false, () => seq.shift()!)).toBe('255');
+    expect(
+      newIdMemo(
+        () => false,
+        () => seq.shift()!,
+      ),
+    ).toBe('255');
   });
 
   it('gives up rather than loop forever', () => {
