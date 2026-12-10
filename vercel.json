@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo 'The site is static: nothing to install'",
-  "buildCommand": "echo 'The site is static: nothing to build'",
-  "outputDirectory": "site",
+  "installCommand": "npx --yes pnpm@12.25.1 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@12.25.1 build:site",
+  "outputDirectory": "dist-site",
   "cleanUrls": true,
   "headers": [
     {
