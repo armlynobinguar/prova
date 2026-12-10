@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prova playground · walk a SEP-31 transfer</title>
+    <meta name="description" content="Log in, register customers, quote, open and pay a SEP-31 transfer against Prova, step by step, and see every request." />
+    <link rel="icon" href="/playground/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,600&display=swap"
+    />
+    <link rel="stylesheet" href="/playground/playground.css" />
+    <script type="module" src="/playground/playground.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#steps">Skip to the steps</a>
+    <header class="bar">
+      <a class="brand" href="https://useprova.dev">Prova</a>
+      <span class="tag">Playground · test networks only</span>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>Walk a SEP-31 transfer, one request at a time.</h1>
+        <p>
+          Eight steps against this Prova anchor: discover it, log in, register a sender and a receiver, take a quote, open the transfer, pay it and
+          watch it finish. Every request and answer shows on the right. Nothing touches a real network or real money.
+        </p>
+        <div class="actions">
+          <button id="run-all" class="btn btn-go" type="button">Run all steps</button>
+          <button id="reset" class="btn btn-quiet" type="button">Start over</button>
+        </div>
+      </section>
+      <div class="grid">
+        <div class="col">
+          <section aria-labelledby="options-h" class="panel">
+            <h2 id="options-h">Options</h2>
+            <div id="options"></div>
+          </section>
+          <section aria-label="Steps" id="steps"></section>
+        </div>
+        <div class="col col-side">
+          <section id="timeline" class="panel" hidden></section>
+          <section id="session" class="panel"></section>
+          <section aria-labelledby="inspector-h" class="panel">
+            <h2 id="inspector-h">Requests</h2>
+            <div id="inspector" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <noscript>The playground runs in your browser and needs JavaScript.</noscript>
+  </body>
+</html>
