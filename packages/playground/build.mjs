@@ -22,6 +22,8 @@ await build({
   // Same file name either way, so index.html works in both places.
   entryPoints: [join(here, 'src', sandboxAt ? 'sandbox/main.ts' : 'main.ts')],
   outfile: join(out, 'playground.js'),
+  // Resolve the alias below from this package, whichever folder the build runs from.
+  absWorkingDir: here,
   bundle: true,
   format: 'esm',
   platform: 'browser',
