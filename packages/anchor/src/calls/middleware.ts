@@ -4,7 +4,9 @@ import { sepForPath } from './sep.ts';
 import type { CallStore } from './store.ts';
 
 const MAX_BODY = 8 * 1024;
-const UNRECORDED = ['/health', '/_prova/'];
+// Prova's own pages and APIs aren't calls your app made, so they stay out of the log.
+const UNRECORDED_PATHS = new Set(['/', '/health', '/playground']);
+const UNRECORDED_PREFIXES = ['/_prova/', '/playground/'];
 
 export type CallVariables = { account: string | null };
 
@@ -17,7 +19,7 @@ export function recordCalls(
 }> {
   return async (c, next) => {
     const path = c.req.path;
-    if (UNRECORDED.some((p) => path === p || (p.endsWith('/') && path.startsWith(p)))) return next();
+    if (UNRECORDED_PATHS.has(path) || UNRECORDED_PREFIXES.some((p) => path.startsWith(p))) return next();
 
     const started = now();
     let requestBody: string | null = null;
