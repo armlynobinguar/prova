@@ -14,6 +14,7 @@ export function renderStellarToml(config: AnchorConfig): string {
     `WEB_AUTH_ENDPOINT="${config.publicUrl}/auth"`,
     `KYC_SERVER="${config.publicUrl}/sep12"`,
     `ANCHOR_QUOTE_SERVER="${config.publicUrl}/sep38"`,
+    `DIRECT_PAYMENT_SERVER="${config.publicUrl}/sep31"`,
     '',
     '[DOCUMENTATION]',
     'ORG_NAME="Prova mock anchor"',

@@ -23,6 +23,7 @@ describe('SEP-1 stellar.toml', () => {
     ).text();
     expect(field(toml, 'KYC_SERVER')).toBe('https://acme.prova.test/sep12');
     expect(field(toml, 'ANCHOR_QUOTE_SERVER')).toBe('https://acme.prova.test/sep38');
+    expect(field(toml, 'DIRECT_PAYMENT_SERVER')).toBe('https://acme.prova.test/sep31');
   });
 
   it('lists the USDC it quotes', async () => {
