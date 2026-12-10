@@ -1,3 +1,6 @@
 pnpm-lock.yaml
 dist
 coverage
+dist-site
+test-results
+playwright-report
