@@ -39,7 +39,8 @@ export class PaymentWatcher {
       seen += page.payments.length;
       const moved = page.cursor !== this.cursor;
       this.cursor = page.cursor;
-      if (!moved || page.payments.length === 0) return seen;
+      // Keep reading while Horizon has more, even past pages with no payments for us.
+      if (!moved) return seen;
     }
   }
 
