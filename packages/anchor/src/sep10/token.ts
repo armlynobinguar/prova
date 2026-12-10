@@ -33,12 +33,12 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 /** base64url to bytes, with the standard decoder both Node and browsers have. */
-function fromB64url(value: string): Uint8Array {
-  const b64 = value
-    .replace(/-/g, '+')
-    .replace(/_/g, '/')
-    .padEnd(Math.ceil(value.length / 4) * 4, '=');
-  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+function fromB64url(value: string): Uint8Array<ArrayBuffer> {
+  const b64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const text = atob(b64);
+  const out = new Uint8Array(new ArrayBuffer(text.length));
+  for (let i = 0; i < text.length; i++) out[i] = text.charCodeAt(i);
+  return out;
 }
 
 const jsonOf = (value: string): unknown => JSON.parse(decoder.decode(fromB64url(value)));
