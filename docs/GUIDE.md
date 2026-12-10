@@ -336,7 +336,12 @@ pnpm test          # Vitest
 pnpm typecheck
 pnpm lint
 pnpm format:check
+pnpm build:playground && pnpm e2e   # the playground in a real browser, desktop and phone
 ```
+
+`pnpm e2e` starts its own anchor with throwaway keys on port 8091 (`PROVA_E2E_PORT` to change it) and
+drives the playground with Playwright. Locally it uses your installed Chrome; CI installs Chromium and
+keeps the report when a test fails.
 
 ```
 packages/anchor/   the mock anchor (Hono on Node)
@@ -346,6 +351,13 @@ packages/anchor/   the mock anchor (Hono on Node)
   src/sep38/       decimals, assets, market, pricing, quote store, routes
   src/calls/       call recording
   src/auth/        requireAuth and SEP-10 subjects for protected routes
+  src/sep31/       transactions, payout desk, rules, routes
+  src/payments/    payment matching and the Horizon watcher
+  src/callbacks/   signed callbacks and their log
+packages/playground/ the browser walkthrough at /playground
+  src/flow/        the steps, usable without a browser
+  src/ui/          the page
+  e2e/             Playwright tests
 site/              the landing page at useprova.dev
 ```
 
