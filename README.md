@@ -44,8 +44,9 @@ exactly how your integration held up.
 
 ### Try it in the browser
 
-Run `pnpm dev` and open <http://localhost:8080/playground>: eight steps from SEP-10 login to a completed
-SEP-31 transfer, every request shown, nothing on a real network.
+Open [useprova.dev/playground](https://useprova.dev/playground), or run `pnpm dev` and open
+<http://localhost:8080/playground>: eight steps from SEP-10 login to a completed SEP-31 transfer, every
+request shown, nothing on a real network. On the site, a private Prova anchor runs right in your tab.
 
 <img src="docs/images/playground.png" alt="Prova's playground: options, the eight steps with their results, the transaction's status timeline and the request inspector" />
 
@@ -128,6 +129,14 @@ call log), how to run Prova inside your tests, every endpoint and every setting.
 packages/anchor/   the mock anchor (Hono on Node): SEP-1, 10, 12 and 38, call recording
 site/              the landing page at useprova.dev
 docs/              the guide and the README images
+```
+
+### Docker
+
+```bash
+docker build -t prova .
+docker run --rm prova keys > prova.env
+docker run -p 8080:8080 --env-file prova.env prova
 ```
 
 ## License

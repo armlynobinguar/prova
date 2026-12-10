@@ -39,7 +39,8 @@ ANCHOR_QUOTE_SERVER="http://localhost:8080/sep38"
 
 ## Playground
 
-Open <http://localhost:8080/playground> (or just <http://localhost:8080>) to walk a whole SEP-31 transfer
+Open <http://localhost:8080/playground> (or just <http://localhost:8080>), or
+[useprova.dev/playground](https://useprova.dev/playground) without installing anything, to walk a whole SEP-31 transfer
 in the browser: discover the anchor, log in with SEP-10, register a sender and a receiver over SEP-12,
 take a SEP-38 quote, open the transaction, pay it and watch it complete. Each step says what a real
 integration must check, and every request and answer shows in the Requests panel, with a curl to repeat
@@ -361,9 +362,34 @@ packages/playground/ the browser walkthrough at /playground
 site/              the landing page at useprova.dev
 ```
 
+## Run it with Docker
+
+The image builds the playground and runs the anchor, for a network anchor your app (or a CI job) can
+call without Node installed:
+
+```bash
+docker build -t prova .
+docker run --rm prova keys > prova.env       # a throwaway signing key and JWT secret
+docker run -p 8080:8080 --env-file prova.env prova
+```
+
+Every setting in [Configuration](#configuration) works as an `-e` flag, e.g.
+`-e PROVA_PUBLIC_URL=https://prova.example.test -e PROVA_DELIVERY_SECONDS=30`. The container answers
+`/health` for its health check and runs as the unprivileged `node` user. State lives in memory, so a
+restart starts clean.
+
 ## Website
 
-The landing page in `site/` is plain HTML and CSS, deployed by Vercel from this repo: every pull
-request gets a preview and `main` goes to production at [useprova.dev](https://useprova.dev).
-`vercel.json` serves `site/` as is, with no install or build step, so the deploy never touches the pnpm
-workspace.
+[useprova.dev](https://useprova.dev) is built by Vercel from this repo with `pnpm build:site`: the
+landing page from `site/`, plus the playground at
+[useprova.dev/playground](https://useprova.dev/playground). Every pull request gets a preview and `main`
+goes to production.
+
+The site has no server behind it, so its playground runs a sandbox: the real anchor code, started
+inside the visitor's tab with fresh keys. Every visitor gets a private anchor, nothing leaves the
+browser, and closing the tab forgets it all. Curls copied there point at `http://localhost:8080`, for a
+Prova of your own. To point an app at Prova over the network, run it locally or with Docker.
+
+```bash
+pnpm build:site      # writes dist-site/, what Vercel publishes
+```
