@@ -1,0 +1,13 @@
+# Built inside the image, or never wanted in it.
+**/node_modules
+**/dist
+dist-site
+.git
+.github
+.vercel
+.env
+.env.*
+!.env.example
+**/test-results
+**/playwright-report
+docs/images
