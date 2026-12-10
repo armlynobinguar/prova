@@ -1,0 +1,67 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.ts';
+import { MemoryCallStore } from '../src/calls/store.ts';
+import { testConfig } from './helpers.ts';
+
+function built() {
+  const dir = mkdtempSync(join(tmpdir(), 'prova-playground-'));
+  writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Playground</title>');
+  writeFileSync(join(dir, 'playground.js'), 'console.log(1)');
+  writeFileSync(join(dir, 'playground.css'), 'body{}');
+  writeFileSync(join(dir, 'secret.txt'), 'nope');
+  return dir;
+}
+
+describe('/playground', () => {
+  it('serves the page and its files with the right types', async () => {
+    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    const page = await app.request('/playground');
+    expect(page.status).toBe(200);
+    expect(page.headers.get('content-type')).toMatch(/text\/html/);
+    expect(await page.text()).toContain('Playground');
+    expect((await app.request('/playground/playground.js')).headers.get('content-type')).toMatch(
+      /javascript/,
+    );
+    expect((await app.request('/playground/playground.css')).headers.get('content-type')).toMatch(
+      /text\/css/,
+    );
+  });
+
+  it('serves nothing outside its list of files', async () => {
+    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    expect((await app.request('/playground/secret.txt')).status).toBe(404);
+    expect((await app.request('/playground/..%2Fpackage.json')).status).toBe(404);
+  });
+
+  it('explains how to build it when it is missing', async () => {
+    const app = createApp({ config: testConfig(), playgroundDir: join(tmpdir(), 'prova-no-such-dir') });
+    const res = await app.request('/playground');
+    expect(res.status).toBe(503);
+    expect(await res.text()).toContain('pnpm --filter @prova/playground build');
+  });
+
+  it('sends a browser at the anchor root to the playground', async () => {
+    const app = createApp({ config: testConfig(), playgroundDir: built() });
+    const res = await app.request('/');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('/playground');
+  });
+
+  it('can be turned off', async () => {
+    const app = createApp({ config: testConfig(), playgroundDir: false });
+    expect((await app.request('/playground')).status).toBe(404);
+  });
+
+  it('keeps its own requests out of the call log, but not the SEP calls it makes', async () => {
+    const calls = new MemoryCallStore();
+    const app = createApp({ config: testConfig(), calls, playgroundDir: built() });
+    await app.request('/');
+    await app.request('/playground');
+    await app.request('/playground/playground.js');
+    await app.request('/.well-known/stellar.toml');
+    expect(calls.list({ limit: 10 }).map((c) => c.path)).toEqual(['/.well-known/stellar.toml']);
+  });
+});

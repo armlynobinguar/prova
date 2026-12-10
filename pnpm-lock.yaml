@@ -226,6 +226,25 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  packages/playground:
+    dependencies:
+      '@stellar/stellar-base':
+        specifier: ^14.1.0
+        version: 14.1.0
+      buffer:
+        specifier: ^6.0.3
+        version: 6.0.3
+    devDependencies:
+      '@prova/anchor':
+        specifier: workspace:*
+        version: link:../anchor
+      '@stellar/stellar-sdk':
+        specifier: ^14.6.1
+        version: 14.6.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':
