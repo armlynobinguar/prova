@@ -26,9 +26,11 @@ function start(): void {
     runAll.disabled = pg.running || finished;
     runAll.textContent = pg.running
       ? 'Running…'
-      : pg.nextStep() === 'toml'
-        ? 'Run all steps'
-        : 'Run the rest';
+      : finished
+        ? 'All steps done'
+        : pg.nextStep() === 'toml'
+          ? 'Run all steps'
+          : 'Run the rest';
     reset.disabled = pg.running;
   };
   const renderForm = () =>
