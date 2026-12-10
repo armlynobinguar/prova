@@ -12,3 +12,7 @@ coverage/
 # Vercel CLI: project link and the OIDC token it downloads
 .vercel
 .env*.local
+
+# Playwright
+test-results/
+playwright-report/
