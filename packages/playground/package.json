@@ -1,0 +1,19 @@
+{
+  "name": "@prova/playground",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prova's playground: walk a SEP-31 transfer step by step in the browser and see every request.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^14.6.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
