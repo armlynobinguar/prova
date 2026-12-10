@@ -1,6 +1,5 @@
 import type { Session } from '../flow/session.ts';
 import { fill, h } from './dom.ts';
-import { STATUS_ORDER } from './format.ts';
 
 /**
  * The transaction's path so far: the statuses it passed, then where it ended.
@@ -16,9 +15,8 @@ export function renderTimeline(root: HTMLElement, session: Session): void {
   const seen = session.statuses;
   const last = seen.at(-1);
   const finalBad = last && ['error', 'refunded', 'expired'].includes(last);
-  const path = finalBad
-    ? [...seen]
-    : [...new Set([...seen, ...STATUS_ORDER.filter((s) => s === 'completed')])];
+  // Show completed ahead as where the transfer is heading, until it gets there or fails.
+  const path = finalBad || last === 'completed' ? seen : [...seen, 'completed'];
   const t = session.transfer;
   fill(
     root,
