@@ -11,7 +11,7 @@ import { renderTimeline } from './ui/timeline.ts';
  * Wires the playground to the page. `send` is where requests go: the anchor
  * serving this page, or one running inside the tab (the sandbox).
  */
-export function startPlayground(send: FetchLike): void {
+export function startPlayground(send: FetchLike, curlOrigin: string = location.origin): void {
   const $ = (id: string) => document.getElementById(id)!;
   const client = new RecordingClient(send);
   const pg = new Playground(client);
@@ -24,7 +24,7 @@ export function startPlayground(send: FetchLike): void {
     renderSteps($('steps'), pg, (id: StepId) => void pg.run(id));
     renderSession($('session'), pg.session);
     renderTimeline($('timeline'), pg.session);
-    renderInspector($('inspector'), client.exchanges, open);
+    renderInspector($('inspector'), client.exchanges, open, curlOrigin);
     const finished = pg.nextStep() === null;
     runAll.disabled = pg.running || finished;
     runAll.textContent = pg.running
