@@ -26,7 +26,7 @@ export interface Sep31Deps {
 /** SEP-31 direct payments, mounted at /sep31. Everything but GET /info needs SEP-10. */
 export function sep31Routes({ config, desk, market, quotes, customers, kyc, now }: Sep31Deps) {
   const routes = new Hono<AnchorEnv>();
-  const auth = requireAuth(config);
+  const auth = requireAuth(config, { now });
   const asset = { code: 'USDC', issuer: config.usdcIssuer, id: `stellar:USDC:${config.usdcIssuer}` };
 
   routes.get('/info', (c) => c.json(sep31Info(asset.code, desk.rules, market)));
