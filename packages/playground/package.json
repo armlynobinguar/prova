@@ -8,7 +8,8 @@
   "main": "./src/index.ts",
   "scripts": {
     "build": "node build.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@stellar/stellar-base": "^14.1.0",
