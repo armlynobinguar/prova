@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { uuid } from '../random.ts';
 import { sendCallback, type CallbackLog, type Fetch } from '../callbacks/send.ts';
 import type { IncomingPayment, PaymentLog, PaymentRecord } from '../payments/incoming.ts';
 import { matchPayment } from '../payments/match.ts';
@@ -41,7 +41,7 @@ export class Sep31Desk {
     const { store, now } = this.deps;
     const at = now();
     const tx: Transaction = {
-      id: randomUUID(),
+      id: uuid(),
       sub,
       status: 'pending_sender',
       message: null,

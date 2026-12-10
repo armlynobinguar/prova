@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomHex } from '../random.ts';
 import { StrKey } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
 import type { AnchorEnv } from '../app.ts';
@@ -57,10 +57,10 @@ export function provaSep31Routes(
       (memo === undefined ? 'none' : 'id')) as IncomingPayment['memoType'];
     if (!['none', 'id', 'text', 'hash', 'return'].includes(memoType))
       return sepError(c, 400, 'memo_type must be id, text, hash, return or none');
-    const from = text(body.fields, 'from') ?? StrKey.encodeEd25519PublicKey(randomBytes(32));
+    const from = text(body.fields, 'from') ?? StrKey.encodeEd25519PublicKey(Buffer.from(randomBytes(32)));
     const payment: IncomingPayment = {
-      id: `sim-${randomBytes(6).toString('hex')}`,
-      transactionHash: randomBytes(32).toString('hex'),
+      id: `sim-${randomHex(6)}`,
+      transactionHash: randomHex(32),
       from,
       to: text(body.fields, 'to') ?? config.receivingAccount,
       asset: text(body.fields, 'asset') ?? usdc,

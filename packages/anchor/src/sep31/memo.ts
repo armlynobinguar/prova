@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomHex } from '../random.ts';
 
 /** Largest value a Stellar ID memo holds (uint64). */
 const MAX_ID = 2n ** 64n - 1n;
@@ -8,9 +8,9 @@ const MAX_ID = 2n ** 64n - 1n;
  * one already `taken`. Random rather than counting, so restarts never reuse a
  * memo a sender may still pay to.
  */
-export function newIdMemo(taken: (memo: string) => boolean, random = () => randomBytes(8)): string {
+export function newIdMemo(taken: (memo: string) => boolean, random = () => randomHex(8)): string {
   for (let i = 0; i < 16; i++) {
-    const n = BigInt(`0x${random().toString('hex')}`);
+    const n = BigInt(`0x${random()}`);
     // 0 is a valid memo but reads like "no memo" in many wallets.
     if (n === 0n || n > MAX_ID) continue;
     const memo = n.toString();

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { uuid } from '../random.ts';
 import { Hono } from 'hono';
 import type { AnchorEnv } from '../app.ts';
 import { requireAuth } from '../auth/require.ts';
@@ -149,7 +149,7 @@ export function sep38Routes({ config, market, quotes, now }: Sep38Deps) {
     const price = priceOf(market, req.value);
     if (!price.ok) return sepError(c, 400, price.error);
     const quote: QuoteBody = {
-      id: randomUUID(),
+      id: uuid(),
       expires_at: new Date(expiresAt).toISOString(),
       ...price.value,
       sell_asset: req.value.sell.asset,
