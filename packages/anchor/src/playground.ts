@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hono } from 'hono';
+import type { createApp } from './app.ts';
 import type { AnchorEnv } from './app.ts';
 
 /** Where `pnpm --filter @prova/playground build` writes the page, next to this package. */
@@ -59,4 +60,15 @@ export function playgroundRoutes(dir: string = DEFAULT_PLAYGROUND_DIR) {
   });
 
   return routes;
+}
+
+/**
+ * Adds the playground to an anchor app: /playground, and a redirect from the
+ * root for a person opening the anchor in a browser. Node only (it reads
+ * files), so the server mounts it and the app itself stays runnable anywhere.
+ */
+export function mountPlayground(app: ReturnType<typeof createApp>, dir: string = DEFAULT_PLAYGROUND_DIR) {
+  app.route('/playground', playgroundRoutes(dir));
+  app.get('/', (c) => c.redirect('/playground', 302));
+  return app;
 }
