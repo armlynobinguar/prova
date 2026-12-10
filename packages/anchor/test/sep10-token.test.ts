@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { MemoryCallStore } from '../src/calls/store.ts';
 import { readToken } from '../src/sep10/token.ts';
-import { testConfig } from './helpers.ts';
+import { login, testConfig } from './helpers.ts';
 
 const config = testConfig();
 
@@ -41,7 +41,7 @@ describe('SEP-10 POST /auth', () => {
     const res = await post(app, signWith(await getChallenge(app, `account=${client.publicKey()}`), client));
     expect(res.status).toBe(200);
     const { token } = (await res.json()) as { token: string };
-    const claims = await readToken(config, token);
+    const claims = await readToken(config, token, Math.floor(Date.now() / 1000));
     expect(claims).toMatchObject({ sub: client.publicKey(), iss: 'https://acme.prova.test/auth' });
     expect(claims!.exp - claims!.iat).toBe(config.jwtTtlSeconds);
   });
@@ -65,7 +65,9 @@ describe('SEP-10 POST /auth', () => {
       signWith(await getChallenge(app, `account=${client.publicKey()}&memo=42`), client),
     );
     const { token } = (await res.json()) as { token: string };
-    expect((await readToken(config, token))?.sub).toBe(`${client.publicKey()}:42`);
+    expect((await readToken(config, token, Math.floor(Date.now() / 1000)))?.sub).toBe(
+      `${client.publicKey()}:42`,
+    );
   });
 
   it('authenticates a muxed account signed by its base key', async () => {
@@ -74,7 +76,7 @@ describe('SEP-10 POST /auth', () => {
     const app = createApp({ config });
     const res = await post(app, signWith(await getChallenge(app, `account=${muxed}`), client));
     const { token } = (await res.json()) as { token: string };
-    expect((await readToken(config, token))?.sub).toBe(muxed);
+    expect((await readToken(config, token, Math.floor(Date.now() / 1000)))?.sub).toBe(muxed);
   });
 
   it('records the authenticated account on the call', async () => {
@@ -136,5 +138,35 @@ describe('SEP-10 POST /auth', () => {
     });
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: string }).error).toBe('transaction is required');
+  });
+});
+
+describe('readToken on the anchor clock', () => {
+  it('expires a token by the anchor clock, not the machine clock', async () => {
+    const config = testConfig({ PROVA_JWT_TTL_SECONDS: '60' });
+    let clock = Date.parse('2020-01-01T00:00:00Z');
+    const app = createApp({ config, now: () => clock });
+    const token = await login(app, Keypair.random());
+    const at = () => Math.floor(clock / 1000);
+    expect(await readToken(config, token, at())).not.toBeNull();
+    clock += 59_000;
+    expect(await readToken(config, token, at())).not.toBeNull();
+    clock += 1_000;
+    expect(await readToken(config, token, at())).toBeNull();
+  });
+
+  it('refuses tampered and malformed tokens', async () => {
+    const config = testConfig();
+    const app = createApp({ config });
+    const token = await login(app, Keypair.random());
+    const now = Math.floor(Date.now() / 1000);
+    const [h, p, s] = token.split('.');
+    const forged = Buffer.from(
+      JSON.stringify({ ...JSON.parse(Buffer.from(p!, 'base64url').toString()), sub: 'GEVIL' }),
+    ).toString('base64url');
+    expect(await readToken(config, `${h}.${forged}.${s}`, now)).toBeNull();
+    expect(await readToken(config, 'not.a.token', now)).toBeNull();
+    expect(await readToken(config, 'nope', now)).toBeNull();
+    expect(await readToken(testConfig({ PROVA_JWT_SECRET: 'y'.repeat(48) }), token, now)).toBeNull();
   });
 });
