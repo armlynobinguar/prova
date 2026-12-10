@@ -6,7 +6,7 @@ Each day is one branch and one pull request.
       with config, call recording, stellar.toml, challenge and token, `requireAuth`.
 - [x] **Day 2 · SEP-12 and SEP-38.** Customers with ACCEPTED / NEEDS_INFO / PROCESSING / REJECTED. Quotes
       with `expires_at`.
-- [ ] **Day 3 · SEP-31 and payments.** Transactions, Horizon payment matching by memo and amount, status
+- [x] **Day 3 · SEP-31 and payments.** Transactions, Horizon payment matching by memo and amount, status
       flow, signed callbacks.
 - [ ] **Day 4 · Scenario engine.** Step-based scenarios and the 14 core scenarios.
 - [ ] **Day 5 · Runner, checks, CLI.** Struck / refused verdicts with evidence, `npx prova run`, JSON and

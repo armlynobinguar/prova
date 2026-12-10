@@ -50,7 +50,7 @@ function describeAsset(a: MarketAsset) {
 /** SEP-38 quotes, mounted at /sep38. Prices are public; firm quotes need SEP-10 (403 without). */
 export function sep38Routes({ config, market, quotes, now }: Sep38Deps) {
   const routes = new Hono<AnchorEnv>();
-  const auth = requireAuth(config, { status: 403 });
+  const auth = requireAuth(config, { status: 403, now });
 
   routes.get('/info', (c) => c.json({ assets: market.assets.map(describeAsset) }));
 

@@ -10,6 +10,8 @@ export interface RequireAuthOptions {
    * SEP-38 says 403 ("permission denied"), so its routes ask for that.
    */
   status?: 401 | 403;
+  /** The anchor's clock, in ms. Tokens expire by it. Defaults to the machine's. */
+  now?: () => number;
 }
 
 /**
@@ -21,11 +23,12 @@ export function requireAuth(
   options: RequireAuthOptions = {},
 ): MiddlewareHandler<AnchorEnv> {
   const status = options.status ?? 401;
+  const now = options.now ?? Date.now;
   return async (c, next) => {
     const header = c.req.header('authorization') ?? '';
     const match = /^Bearer\s+(.+)$/i.exec(header);
     if (!match) return sepError(c, status, 'Missing SEP-10 token: send Authorization: Bearer <token>');
-    const claims = await readToken(config, match[1]!.trim());
+    const claims = await readToken(config, match[1]!.trim(), Math.floor(now() / 1000));
     if (!claims) return sepError(c, status, 'Invalid or expired SEP-10 token');
     c.set('account', claims.sub);
     await next();

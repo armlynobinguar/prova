@@ -36,7 +36,7 @@ function subjectOf(c: Context<AnchorEnv>): Subject | null {
 /** SEP-12 KYC API, mounted at /sep12 and guarded by SEP-10. */
 export function sep12Routes({ config, customers, rules, now }: Sep12Deps) {
   const routes = new Hono<AnchorEnv>();
-  routes.use('*', requireAuth(config));
+  routes.use('*', requireAuth(config, { now }));
 
   routes.get('/customer', (c) => {
     const subject = subjectOf(c);

@@ -1,7 +1,7 @@
-import { Networks } from '@stellar/stellar-sdk';
+import { Keypair, Networks } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
-import { ConfigError, loadConfig, TESTNET_USDC_ISSUER } from '../src/config.ts';
-import { testEnv } from './helpers.ts';
+import { ConfigError, loadConfig, TESTNET_HORIZON_URL, TESTNET_USDC_ISSUER } from '../src/config.ts';
+import { serverKeypair, testEnv } from './helpers.ts';
 
 describe('loadConfig', () => {
   it('reads a valid environment with testnet defaults', () => {
@@ -61,6 +61,47 @@ describe('loadConfig', () => {
     expect(() => loadConfig(testEnv({ PROVA_FIAT_RATES: 'USD:2' }))).toThrow(/cannot change USD/);
     expect(() => loadConfig(testEnv({ PROVA_QUOTE_FEE_BPS: '10000' }))).toThrow(/below 10000/);
     expect(() => loadConfig(testEnv({ PROVA_USDC_ISSUER: 'GNOPE' }))).toThrow(/PROVA_USDC_ISSUER/);
+  });
+
+  it('reads SEP-31 defaults: pay the signing account, 1 to 10000 USDC, deliver at once, no polling', () => {
+    const config = loadConfig(testEnv());
+    expect(config.receivingAccount).toBe(serverKeypair.publicKey());
+    expect(config.sep31MinAmount).toBe('1');
+    expect(config.sep31MaxAmount).toBe('10000');
+    expect(config.deliverySeconds).toBe(0);
+    expect(config.horizonUrl).toBe(TESTNET_HORIZON_URL);
+    expect(config.watchPayments).toBe(false);
+  });
+
+  it('reads SEP-31 settings', () => {
+    const receiver = Keypair.random().publicKey();
+    const config = loadConfig(
+      testEnv({
+        PROVA_RECEIVING_ACCOUNT: receiver,
+        PROVA_SEP31_MIN_AMOUNT: '0.5',
+        PROVA_SEP31_MAX_AMOUNT: '250.1234567',
+        PROVA_DELIVERY_SECONDS: '45',
+        PROVA_HORIZON_URL: 'http://localhost:8000/',
+        PROVA_WATCH_PAYMENTS: 'yes',
+      }),
+    );
+    expect(config.receivingAccount).toBe(receiver);
+    expect(config.sep31MinAmount).toBe('0.5');
+    expect(config.sep31MaxAmount).toBe('250.1234567');
+    expect(config.deliverySeconds).toBe(45);
+    expect(config.horizonUrl).toBe('http://localhost:8000');
+    expect(config.watchPayments).toBe(true);
+  });
+
+  it('refuses bad SEP-31 settings', () => {
+    expect(() => loadConfig(testEnv({ PROVA_RECEIVING_ACCOUNT: 'GNOPE' }))).toThrow(/RECEIVING_ACCOUNT/);
+    expect(() => loadConfig(testEnv({ PROVA_SEP31_MIN_AMOUNT: '0' }))).toThrow(/positive amount/);
+    expect(() => loadConfig(testEnv({ PROVA_SEP31_MAX_AMOUNT: '1.12345678' }))).toThrow(/7 decimals/);
+    expect(() => loadConfig(testEnv({ PROVA_SEP31_MIN_AMOUNT: '50', PROVA_SEP31_MAX_AMOUNT: '10' }))).toThrow(
+      /above PROVA_SEP31_MAX_AMOUNT/,
+    );
+    expect(() => loadConfig(testEnv({ PROVA_WATCH_PAYMENTS: 'sometimes' }))).toThrow(/true or false/);
+    expect(() => loadConfig(testEnv({ PROVA_HORIZON_URL: 'not a url' }))).toThrow(/PROVA_HORIZON_URL/);
   });
 
   it('refuses the public network', () => {

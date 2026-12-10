@@ -53,18 +53,21 @@ exactly how your integration held up.
 | a quote that runs out mid-transfer      | expires it at the exact millisecond of `expires_at`       | ✅    |
 | a rate that moves                       | changes prices between two calls; firm quotes keep theirs | ✅    |
 | a login that's too slow or replayed     | refuses expired and reused SEP-10 challenges              | ✅    |
-| a payment that's short, late or missing | matches Horizon payments by memo and amount               | day 3 |
-| a callback that never comes             | sends signed callbacks, or holds them back                | day 3 |
+| a payment that's short, late or missing | matches Horizon payments by memo and amount               | ✅    |
+| a callback that never comes             | sends signed callbacks and logs what your server answered | ✅    |
 | a refund or an outage                   | scripted scenarios, step by step                          | day 4 |
 
 ## What you can do
 
 - **Point any app at it.** Prova speaks the same SEPs as a real anchor: it serves `stellar.toml`, logs
-  you in with SEP-10, takes KYC over SEP-12 and quotes over SEP-38. Nothing in your app has to change.
+  you in with SEP-10, takes KYC over SEP-12, quotes over SEP-38 and transfers over SEP-31. Nothing in your
+  app has to change.
 - **Decide every answer.** Rules for KYC, the market and the clock live in config or code, and you can
   change them between two calls without restarting.
 - **Run it inside your tests.** The anchor is a plain Hono app, so a test can run it in-process with no
   ports, no network and a clock it controls.
+- **Pay without a wallet.** Watch Horizon for real testnet payments, or tell Prova a payment arrived and
+  watch the transaction go `pending_receiver`, then `completed`, with a signed callback at each step.
 - **See exactly what your app sent.** Every request is kept with its SEP, status, timing, body and
   account, ready for a check to judge.
 - **Trust the run.** KYC and quotes are deterministic: the same inputs give the same answers, every time.
@@ -81,7 +84,7 @@ exactly how your integration held up.
 
 - [x] Workspace, mock anchor, SEP-1 and SEP-10 (strict challenges, replay guard, every call recorded)
 - [x] SEP-12 customers (`NEEDS_INFO`, `PROCESSING`, `ACCEPTED`, `REJECTED`) and SEP-38 quotes with `expires_at`
-- [ ] SEP-31 transactions, Horizon payment matching by memo and amount, signed callbacks
+- [x] SEP-31 transactions, Horizon payment matching by memo and amount, signed callbacks
 - [ ] Scenario engine and the 14 core scenarios
 - [ ] Runner, checks and the `prova` CLI, with JSON and HTML reports
 - [ ] Web app: runs, call inspector, scenarios, settings and run comparison

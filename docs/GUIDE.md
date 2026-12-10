@@ -107,7 +107,42 @@ curl -X POST http://localhost:8080/sep38/quote \
 100 USDC, less the 0.5% fee, buys 5,795.87 PHP at the default 58.25 PHP per USD. The quote is good for
 `PROVA_QUOTE_TTL_SECONDS` (five minutes by default).
 
-### 4. See what your app sent
+### 4. Send the money with SEP-31
+
+Register a receiver the same way as the sender (`"type":"sep31-receiver"` with `first_name`, `last_name`,
+`bank_account_number` and `bank_number`), then open the transaction with both ids and the quote:
+
+```bash
+curl -X POST http://localhost:8080/sep31/transactions \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"amount":"100","asset_code":"USDC","sender_id":"9d77b658-…","receiver_id":"4be1…","quote_id":"ac6febcb-…"}'
+```
+
+```json
+{
+  "id": "5c1e…",
+  "stellar_account_id": "GBHX…",
+  "stellar_memo_type": "id",
+  "stellar_memo": "8410429133812263407"
+}
+```
+
+Pay `amount` to `stellar_account_id` with that ID memo. With `PROVA_WATCH_PAYMENTS=true` Prova sees the
+payment on Horizon; without it, tell Prova the payment arrived:
+
+```bash
+curl -X POST http://localhost:8080/_prova/payments -H 'content-type: application/json' \
+  -d '{"memo":"8410429133812263407","amount":"100"}'
+```
+
+The transaction goes `pending_sender` → `pending_receiver` (for `PROVA_DELIVERY_SECONDS`) → `completed`.
+A payment for the wrong amount or asset turns it to `error` with a `status_message` saying why. An unpaid
+transaction expires when its quote does. Set a callback URL with `PUT /sep31/transactions/{id}/callback`
+and Prova POSTs `{ "transaction": … }` on every change, signed with its `SIGNING_KEY`:
+`Signature: t=<timestamp>, s=<base64 of sign("<timestamp>.<your host>.<body>")>`. `verifyCallback` in
+`@prova/anchor` checks one the way your server should.
+
+### 5. See what your app sent
 
 ```bash
 curl 'http://localhost:8080/_prova/calls?limit=3'
@@ -207,14 +242,32 @@ SEP-38, the quote server (`ANCHOR_QUOTE_SERVER` in the toml). USDC against USD, 
 Assets use SEP-38's format: `stellar:USDC:G…` and `iso4217:PHP`. The fee is charged in the sell asset,
 so `sell_amount - fee = price × buy_amount`.
 
+SEP-31, the direct payment server (`DIRECT_PAYMENT_SERVER` in the toml). Everything but `/info` needs a
+SEP-10 token:
+
+| Endpoint                                | What it does                                                          |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `GET /sep31/info`                       | USDC limits, quotes supported or required, the SEP-12 types it needs  |
+| `POST /sep31/transactions`              | Open a transaction; answers `201` with the account and ID memo to pay |
+| `GET /sep31/transactions/{id}`          | Status, amounts, fee, `status_eta`, payment and payout references     |
+| `PUT /sep31/transactions/{id}/callback` | Where signed status callbacks go; sends the current status at once    |
+
+A missing or not-yet-complete customer answers `400 { "error": "customer_info_needed", "type": … }`.
+Customers still `PROCESSING` or `REJECTED`, amounts outside the limits, and quotes that expired, belong to
+someone else or don't match the amount are refused with a message that says which.
+
 Prova's own inspection API, not part of any SEP:
 
-| Endpoint                                  | What it does                                            |
-| ----------------------------------------- | ------------------------------------------------------- |
-| `GET /_prova/calls`                       | Every call your app made, newest first (`sep`, `limit`) |
-| `GET /_prova/customers`                   | Stored SEP-12 customers, each with its current status   |
-| `GET /_prova/quotes`                      | Stored SEP-38 quotes                                    |
-| `DELETE /_prova/{calls,customers,quotes}` | Clear one of them                                       |
+| Endpoint                                                                  | What it does                                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `GET /_prova/calls`                                                       | Every call your app made, newest first (`sep`, `limit`) |
+| `GET /_prova/customers`                                                   | Stored SEP-12 customers, each with its current status   |
+| `GET /_prova/quotes`                                                      | Stored SEP-38 quotes                                    |
+| `GET /_prova/transactions`                                                | SEP-31 transactions with their full status history      |
+| `POST /_prova/payments`                                                   | Pretend a payment arrived (`memo`, `amount`, `asset`)   |
+| `GET /_prova/payments`                                                    | Every payment seen, matched, mismatched or not          |
+| `GET /_prova/callbacks`                                                   | Every callback sent and what the receiver answered      |
+| `DELETE /_prova/{calls,customers,quotes,transactions,payments,callbacks}` | Clear one of them                                       |
 
 ## Configuration
 
@@ -235,6 +288,12 @@ Set in `.env` (see [.env.example](../.env.example)):
 | `PROVA_QUOTE_FEE_BPS`          | `50`                    | Fee in basis points of the sell amount                     |
 | `PROVA_USDC_ISSUER`            | Circle's testnet USDC   | The USDC Prova quotes                                      |
 | `PROVA_FIAT_RATES`             | `PHP:58.25,MXN:18.40`   | Fiat units per 1 USD; USD is always 1                      |
+| `PROVA_RECEIVING_ACCOUNT`      | the signing account     | Where senders pay SEP-31 transactions                      |
+| `PROVA_SEP31_MIN_AMOUNT`       | `1`                     | Smallest `amount` accepted, in USDC                        |
+| `PROVA_SEP31_MAX_AMOUNT`       | `10000`                 | Largest `amount` accepted, in USDC                         |
+| `PROVA_DELIVERY_SECONDS`       | `0`                     | How long a paid transaction stays `pending_receiver`       |
+| `PROVA_HORIZON_URL`            | Stellar testnet Horizon | Where payments are read from                               |
+| `PROVA_WATCH_PAYMENTS`         | `false`                 | Poll Horizon; off, pay through `POST /_prova/payments`     |
 
 ## How Prova differs from a real anchor
 
@@ -246,7 +305,10 @@ Set in `.env` (see [.env.example](../.env.example)):
 - **Deterministic KYC.** A customer's status follows from its fields, the rules and the clock, never from
   chance, so the same run gives the same answers.
 - **Firm means firm.** A quote keeps its price when the market moves, and `GET /quote/{id}` still answers
-  after `expires_at`. SEP-31 (day 3) refuses it from the exact second it expires.
+  after `expires_at`. SEP-31 refuses it from the exact second it expires, and an unpaid transaction
+  expires with its quote.
+- **Exact payments.** A payment must carry the ID memo and the exact amount and asset; anything else is
+  logged with the reason, and a wrong amount fails the transaction (a scenario can accept it instead).
 - **SEP-38 says 403.** Quote routes answer a missing or bad token with `403`, as SEP-38 asks; SEP-12
   answers `401`.
 - **Master-key SEP-10 only, for now.** Accounts with extra signers or thresholds come later. Contract

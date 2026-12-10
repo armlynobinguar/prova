@@ -1,4 +1,4 @@
-import { Networks, StrKey } from '@stellar/stellar-sdk';
+import { Keypair, Networks, StrKey } from '@stellar/stellar-sdk';
 
 /** Everything the mock anchor needs to run, read once from the environment. */
 export interface AnchorConfig {
@@ -26,7 +26,21 @@ export interface AnchorConfig {
   usdcIssuer: string;
   /** SEP-38: fiat units per 1 USD, by ISO 4217 code. USD is always 1. */
   fiatRates: Record<string, string>;
+  /** SEP-31: the account senders pay into (G...). Defaults to the signing key's account. */
+  receivingAccount: string;
+  /** SEP-31: smallest and largest `amount` accepted, in USDC. */
+  sep31MinAmount: string;
+  sep31MaxAmount: string;
+  /** SEP-31: seconds a paid transaction stays pending_receiver before it completes. 0 completes at once. */
+  deliverySeconds: number;
+  /** Horizon to watch for payments into the receiving account. */
+  horizonUrl: string;
+  /** Whether the server polls Horizon for payments. Off, payments only arrive through POST /_prova/payments. */
+  watchPayments: boolean;
 }
+
+/** Horizon for the Stellar testnet. */
+export const TESTNET_HORIZON_URL = 'https://horizon-testnet.stellar.org';
 
 /** Circle's USDC issuer on the Stellar testnet. */
 export const TESTNET_USDC_ISSUER = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
@@ -48,6 +62,26 @@ function fiatRates(env: Env, problems: string[]): Record<string, string> {
   }
   if (rates.USD !== '1') problems.push('PROVA_FIAT_RATES cannot change USD: rates are per 1 USD');
   return rates;
+}
+
+/** A positive amount with at most 7 decimals, as Stellar amounts are. */
+function amount(env: Env, key: string, fallback: string, problems: string[]): string {
+  const raw = env[key];
+  if (raw === undefined || raw === '') return fallback;
+  if (!/^\d+(\.\d{1,7})?$/.test(raw) || Number(raw) <= 0) {
+    problems.push(`${key} must be a positive amount with at most 7 decimals, got "${raw}"`);
+    return fallback;
+  }
+  return raw;
+}
+
+function flag(env: Env, key: string, fallback: boolean, problems: string[]): boolean {
+  const raw = env[key]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return fallback;
+  if (['1', 'true', 'yes', 'on'].includes(raw)) return true;
+  if (['0', 'false', 'no', 'off'].includes(raw)) return false;
+  problems.push(`${key} must be true or false, got "${env[key]}"`);
+  return fallback;
 }
 
 export class ConfigError extends Error {
@@ -125,6 +159,30 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
   }
   const rates = fiatRates(env, problems);
 
+  let receivingAccount = env.PROVA_RECEIVING_ACCOUNT ?? '';
+  if (receivingAccount === '') {
+    receivingAccount = StrKey.isValidEd25519SecretSeed(signingSecret)
+      ? Keypair.fromSecret(signingSecret).publicKey()
+      : '';
+  } else if (!StrKey.isValidEd25519PublicKey(receivingAccount)) {
+    problems.push(`PROVA_RECEIVING_ACCOUNT must be a Stellar account (G...), got "${receivingAccount}"`);
+  }
+  const sep31MinAmount = amount(env, 'PROVA_SEP31_MIN_AMOUNT', '1', problems);
+  const sep31MaxAmount = amount(env, 'PROVA_SEP31_MAX_AMOUNT', '10000', problems);
+  if (Number(sep31MinAmount) > Number(sep31MaxAmount)) {
+    problems.push(
+      `PROVA_SEP31_MIN_AMOUNT (${sep31MinAmount}) is above PROVA_SEP31_MAX_AMOUNT (${sep31MaxAmount})`,
+    );
+  }
+  const deliverySeconds = wholeNumber(env, 'PROVA_DELIVERY_SECONDS', 0, problems);
+  const horizonUrl = (env.PROVA_HORIZON_URL || TESTNET_HORIZON_URL).replace(/\/+$/, '');
+  try {
+    new URL(horizonUrl);
+  } catch {
+    problems.push(`PROVA_HORIZON_URL must be an absolute URL, got "${horizonUrl}"`);
+  }
+  const watchPayments = flag(env, 'PROVA_WATCH_PAYMENTS', false, problems);
+
   if (problems.length > 0) throw new ConfigError(problems);
 
   return {
@@ -142,5 +200,11 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
     quoteFeeBps,
     usdcIssuer,
     fiatRates: rates,
+    receivingAccount,
+    sep31MinAmount,
+    sep31MaxAmount,
+    deliverySeconds,
+    horizonUrl,
+    watchPayments,
   };
 }

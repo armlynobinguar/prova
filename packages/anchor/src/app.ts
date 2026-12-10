@@ -1,5 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
+import { provaSep31Routes } from './sep31/inspect.ts';
 import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
@@ -13,6 +14,12 @@ import { MemoryCustomerStore, type CustomerStore } from './sep12/store.ts';
 import { marketFromConfig, type Market } from './sep38/market.ts';
 import { MemoryQuoteStore, type QuoteStore } from './sep38/quotes.ts';
 import { sep38Routes } from './sep38/routes.ts';
+import { MemoryCallbackLog, type CallbackLog, type Fetch } from './callbacks/send.ts';
+import { MemoryPaymentLog, type PaymentLog } from './payments/incoming.ts';
+import { Sep31Desk } from './sep31/desk.ts';
+import { sep31Routes } from './sep31/routes.ts';
+import { sep31RulesFromConfig, type Sep31Rules } from './sep31/rules.ts';
+import { MemoryTransactionStore, type TransactionStore } from './sep31/store.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -28,12 +35,27 @@ export interface AppDeps {
   quotes?: QuoteStore;
   /** What SEP-38 trades and charges. Defaults to the PROVA_QUOTE_* and PROVA_FIAT_RATES settings. Kept by reference. */
   market?: Market;
+  /** SEP-31 transactions. Defaults to memory. */
+  transactions?: TransactionStore;
+  /** How SEP-31 behaves. Defaults to the PROVA_SEP31_* settings. Kept by reference. */
+  sep31?: Sep31Rules;
+  /** Payments seen, matched or not. Defaults to memory. */
+  payments?: PaymentLog;
+  /** Callbacks sent. Defaults to memory. */
+  callbacks?: CallbackLog;
+  /** Sends callbacks. Defaults to the global fetch; tests pass a fake. */
+  fetch?: Fetch;
 }
 
 export type AnchorEnv = { Variables: CallVariables };
 
 /** Builds the mock anchor's HTTP app. No I/O happens until a request arrives. */
 export function createApp(deps: AppDeps) {
+  return createAnchor(deps).app;
+}
+
+/** The app and the SEP-31 desk behind it, for the server to tick and feed payments to. */
+export function createAnchor(deps: AppDeps) {
   const { config } = deps;
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
@@ -41,6 +63,19 @@ export function createApp(deps: AppDeps) {
   const kyc = deps.kyc ?? kycRulesFromConfig(config);
   const quotes = deps.quotes ?? new MemoryQuoteStore();
   const market = deps.market ?? marketFromConfig(config);
+  const transactions = deps.transactions ?? new MemoryTransactionStore();
+  const payments = deps.payments ?? new MemoryPaymentLog();
+  const callbacks = deps.callbacks ?? new MemoryCallbackLog();
+  const desk = new Sep31Desk({
+    store: transactions,
+    rules: deps.sep31 ?? sep31RulesFromConfig(config),
+    payments,
+    callbacks,
+    receivingAccount: config.receivingAccount,
+    signingSecret: config.signingSecret,
+    now,
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
+  });
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
@@ -58,6 +93,7 @@ export function createApp(deps: AppDeps) {
   app.route('/', sep10Routes(config, now));
   app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
   app.route('/sep38', sep38Routes({ config, market, quotes, now }));
+  app.route('/sep31', sep31Routes({ config, desk, market, quotes, customers, kyc, now }));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
@@ -89,11 +125,13 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
+  app.route('/_prova', provaSep31Routes(desk, transactions, payments, callbacks, config, now));
+
   app.notFound((c) => sepError(c, 404, `No route for ${c.req.method} ${c.req.path}`));
   app.onError((err, c) => {
     console.error(err);
     return sepError(c, 500, 'Prova hit an internal error. The call was recorded.');
   });
 
-  return app;
+  return { app, desk };
 }
