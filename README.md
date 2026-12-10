@@ -42,6 +42,13 @@ exactly how your integration held up.
   </tr>
 </table>
 
+### Try it in the browser
+
+Run `pnpm dev` and open <http://localhost:8080/playground>: eight steps from SEP-10 login to a completed
+SEP-31 transfer, every request shown, nothing on a real network.
+
+<img src="docs/images/playground.png" alt="Prova's playground: options, the eight steps with their results, the transaction's status timeline and the request inspector" />
+
 ## How Prova says no
 
 | When you want to test…                  | …Prova                                                    |       |
@@ -66,6 +73,8 @@ exactly how your integration held up.
   change them between two calls without restarting.
 - **Run it inside your tests.** The anchor is a plain Hono app, so a test can run it in-process with no
   ports, no network and a clock it controls.
+- **Walk a transfer in the browser.** The playground runs every step of a SEP-31 transfer against your
+  anchor, signs in with a throwaway test key, and shows each request with a curl to repeat it.
 - **Pay without a wallet.** Watch Horizon for real testnet payments, or tell Prova a payment arrived and
   watch the transaction go `pending_receiver`, then `completed`, with a signed callback at each step.
 - **See exactly what your app sent.** Every request is kept with its SEP, status, timing, body and

@@ -37,6 +37,21 @@ KYC_SERVER="http://localhost:8080/sep12"
 ANCHOR_QUOTE_SERVER="http://localhost:8080/sep38"
 ```
 
+## Playground
+
+Open <http://localhost:8080/playground> (or just <http://localhost:8080>) to walk a whole SEP-31 transfer
+in the browser: discover the anchor, log in with SEP-10, register a sender and a receiver over SEP-12,
+take a SEP-38 quote, open the transaction, pay it and watch it complete. Each step says what a real
+integration must check, and every request and answer shows in the Requests panel, with a curl to repeat
+it.
+
+The SEP-10 challenge is checked and signed in your browser with a fresh test key that holds no funds.
+The payment goes through `POST /_prova/payments`, so nothing touches a real network. Pick the payout
+currency, cash pickup or bank, and how the sender pays: short by one stroop or without the memo shows how
+the anchor refuses a payment. `pnpm dev` builds the page first; on its own it is
+`pnpm build:playground`. The playground's requests stay out of `/_prova/calls`; the SEP calls it makes
+are recorded like any app's.
+
 ## Walkthrough
 
 ### 1. Log in with SEP-10
