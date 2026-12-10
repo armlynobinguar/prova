@@ -232,6 +232,9 @@ importers:
         specifier: ^14.6.1
         version: 14.6.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:
+      '@prova/anchor':
+        specifier: workspace:*
+        version: link:../anchor
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
