@@ -11,5 +11,7 @@ const out = join(root, 'dist-site');
 
 rmSync(out, { recursive: true, force: true });
 cpSync(join(root, 'site'), out, { recursive: true });
-execFileSync(process.execPath, [join(root, 'packages', 'playground', 'build.mjs'), '--sandbox', out], { stdio: 'inherit' });
+execFileSync(process.execPath, [join(root, 'packages', 'playground', 'build.mjs'), '--sandbox', out], {
+  stdio: 'inherit',
+});
 console.log(`site built into ${out}`);
