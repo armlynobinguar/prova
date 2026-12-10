@@ -225,3 +225,36 @@ h1 em {
   font-size: 12px;
   color: var(--muted);
 }
+
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 28px 0 8px;
+}
+
+.try span {
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 420px;
+}
+
+.try-btn {
+  display: inline-block;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 12px 22px;
+}
+
+.try-btn:hover {
+  filter: brightness(1.05);
+}
+
+.try-btn:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
