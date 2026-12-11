@@ -8,6 +8,14 @@ export interface ChallengeRequest {
   homeDomain: string | undefined;
 }
 
+let impostor: Keypair | null = null;
+
+/** The key "wrong signing key" challenges are signed with: one per process, never in stellar.toml. */
+export function impostorKey(): Keypair {
+  impostor ??= Keypair.random();
+  return impostor;
+}
+
 export type ChallengeResult =
   { ok: true; transaction: string; networkPassphrase: string } | { ok: false; error: string };
 
@@ -44,8 +52,9 @@ export function buildChallenge(
   if (network === Networks.PUBLIC) {
     return { ok: false, error: 'Prova never builds challenges for the public network' };
   }
+  const signer = rules.wrongSigningKey ? impostorKey() : Keypair.fromSecret(config.signingSecret);
   const transaction = WebAuth.buildChallengeTx(
-    Keypair.fromSecret(config.signingSecret),
+    signer,
     account,
     config.homeDomain,
     config.challengeTtlSeconds,
