@@ -115,6 +115,15 @@ describe('KYC status flow', () => {
     expect(view.status).toBe('NEEDS_INFO');
     expect(Object.keys(view.fields!)).toEqual(expect.arrayContaining(['id_type', 'id_number']));
   });
+
+  it('marks a demanded field required even when the type lists it as optional', () => {
+    const rules = defaultKycRules({ extraRequired: { 'sep31-sender': ['birth_date'] } });
+    const c = customer();
+    applyFields(c, sender, rules, 0);
+    const view = viewCustomer(c, c.type, rules, 0);
+    expect(view.fields!.birth_date!.optional).toBeUndefined();
+    expect(view.fields!.mobile_number!.optional).toBe(true);
+  });
 });
 
 describe('field rejections', () => {

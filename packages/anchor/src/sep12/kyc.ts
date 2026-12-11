@@ -40,7 +40,10 @@ export function requiredFields(rules: KycRules, type: string): Sep9Field[] {
 }
 
 function typeFor(rules: KycRules, type: string) {
-  return { required: requiredFields(rules, type), optional: CUSTOMER_TYPES[type]?.optional ?? [] };
+  const required = requiredFields(rules, type);
+  // A field the rules demand is required, even if the type lists it as optional.
+  const optional = (CUSTOMER_TYPES[type]?.optional ?? []).filter((f) => !required.includes(f));
+  return { required, optional };
 }
 
 /** Checks every KYC value in a request body. Returns the first problem, or null. */
