@@ -5,6 +5,8 @@ import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
+import { injectFaults, type Sleep } from './faults/middleware.ts';
+import { defaultFaultRules, type FaultRules } from './faults/rules.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
 import { authRulesFromConfig, type AuthRules } from './sep10/rules.ts';
@@ -30,6 +32,10 @@ export interface AppDeps {
   now?: () => number;
   /** How SEP-10 behaves. Defaults to PROVA_JWT_TTL_SECONDS. Kept by reference. */
   auth?: AuthRules;
+  /** Outages and latency. Defaults to none. Kept by reference. */
+  faults?: FaultRules;
+  /** Waits out added latency. Tests pass a fake. */
+  sleep?: Sleep;
   /** SEP-12 customers. Defaults to memory. */
   customers?: CustomerStore;
   /** How SEP-12 decides. Defaults to the PROVA_KYC_* settings. Kept by reference: change it and the next request sees it. */
@@ -64,6 +70,7 @@ export function createAnchor(deps: AppDeps) {
   const now = deps.now ?? Date.now;
   const customers = deps.customers ?? new MemoryCustomerStore();
   const auth = deps.auth ?? authRulesFromConfig(config);
+  const faults = deps.faults ?? defaultFaultRules();
   const kyc = deps.kyc ?? kycRulesFromConfig(config);
   const quotes = deps.quotes ?? new MemoryQuoteStore();
   const market = deps.market ?? marketFromConfig(config);
@@ -88,6 +95,8 @@ export function createAnchor(deps: AppDeps) {
     await next();
   });
   app.use('*', recordCalls(calls, now));
+  // After recording, so a failed call is still on the record for a check to judge.
+  app.use('*', injectFaults(faults, now, deps.sleep));
 
   app.get('/health', (c) =>
     c.json({ status: 'ok', homeDomain: config.homeDomain, network: config.networkPassphrase, signingKey }),
