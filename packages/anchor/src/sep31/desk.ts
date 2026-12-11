@@ -27,8 +27,11 @@ export interface DeskDeps {
  * happen in `receive` and `tick` only, so a test drives the whole flow by
  * moving the clock and calling `tick`.
  */
+export type StatusListener = (tx: Transaction, from: Sep31Status) => void;
+
 export class Sep31Desk {
   private inFlight = new Set<Promise<unknown>>();
+  private listeners = new Set<StatusListener>();
 
   constructor(private readonly deps: DeskDeps) {}
 
@@ -151,13 +154,22 @@ export class Sep31Desk {
     }
   }
 
+  /** Calls `listener` after every status change, e.g. for a scenario step. Returns an unsubscribe. */
+  onStatus(listener: StatusListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   /** Waits for callbacks still being sent. Tests call it before reading the callback log. */
   async flush(): Promise<void> {
     while (this.inFlight.size > 0) await Promise.all([...this.inFlight]);
   }
 
   private move(tx: Transaction, to: Sep31Status, message?: string): void {
-    if (moveTo(tx, to, this.deps.now(), message)) this.notify(tx);
+    const from = tx.status;
+    if (!moveTo(tx, to, this.deps.now(), message)) return;
+    this.notify(tx);
+    for (const listener of this.listeners) listener(tx, from);
   }
 
   private notify(tx: Transaction): void {

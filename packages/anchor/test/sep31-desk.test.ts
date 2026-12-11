@@ -209,3 +209,18 @@ describe('Sep31Desk duplicate callbacks', () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe('Sep31Desk status listeners', () => {
+  it('hears every change with the status it came from, until it unsubscribes', () => {
+    const { desk, pay } = setup();
+    const heard: string[] = [];
+    const stop = desk.onStatus((tx, from) => heard.push(`${from}>${tx.status}`));
+    const tx = desk.open(request, 'acct');
+    desk.receive(pay(tx.stellarMemo));
+    expect(heard).toEqual(['pending_sender>pending_receiver', 'pending_receiver>completed']);
+    stop();
+    const other = desk.open(request, 'acct');
+    desk.receive(pay(other.stellarMemo));
+    expect(heard).toHaveLength(2);
+  });
+});
