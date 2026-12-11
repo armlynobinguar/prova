@@ -25,11 +25,15 @@ export function sep10Routes(
     if (c.req.query('client_domain')) {
       return sepError(c, 400, 'client_domain is not supported by Prova yet');
     }
-    const result = buildChallenge(config, {
-      account: c.req.query('account'),
-      memo: c.req.query('memo'),
-      homeDomain: c.req.query('home_domain'),
-    });
+    const result = buildChallenge(
+      config,
+      {
+        account: c.req.query('account'),
+        memo: c.req.query('memo'),
+        homeDomain: c.req.query('home_domain'),
+      },
+      rules,
+    );
     if (!result.ok) return sepError(c, 400, result.error);
     return c.json({ transaction: result.transaction, network_passphrase: result.networkPassphrase });
   });

@@ -1,5 +1,6 @@
-import { Keypair, StrKey, WebAuth } from '@stellar/stellar-sdk';
+import { Keypair, Networks, StrKey, WebAuth } from '@stellar/stellar-sdk';
 import type { AnchorConfig } from '../config.ts';
+import { defaultAuthRules, type AuthRules } from './rules.ts';
 
 export interface ChallengeRequest {
   account: string | undefined;
@@ -15,7 +16,11 @@ export type ChallengeResult =
  * carry their own memo, so a separate memo is refused for them. Contract
  * accounts (C...) use SEP-45, which Prova does not serve yet.
  */
-export function buildChallenge(config: AnchorConfig, req: ChallengeRequest): ChallengeResult {
+export function buildChallenge(
+  config: AnchorConfig,
+  req: ChallengeRequest,
+  rules: Pick<AuthRules, 'challengeNetwork' | 'wrongSigningKey'> = defaultAuthRules(),
+): ChallengeResult {
   const { account, memo, homeDomain } = req;
   if (!account) return { ok: false, error: 'account is required' };
   if (StrKey.isValidContract(account)) {
@@ -33,12 +38,18 @@ export function buildChallenge(config: AnchorConfig, req: ChallengeRequest): Cha
     return { ok: false, error: `home_domain must be ${config.homeDomain}` };
   }
 
+  // A scenario can build the challenge for another test network. The response
+  // still names the anchor's network, as a misconfigured anchor would.
+  const network = rules.challengeNetwork ?? config.networkPassphrase;
+  if (network === Networks.PUBLIC) {
+    return { ok: false, error: 'Prova never builds challenges for the public network' };
+  }
   const transaction = WebAuth.buildChallengeTx(
     Keypair.fromSecret(config.signingSecret),
     account,
     config.homeDomain,
     config.challengeTtlSeconds,
-    config.networkPassphrase,
+    network,
     config.homeDomain,
     memo ?? null,
   );
