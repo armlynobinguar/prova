@@ -8,6 +8,7 @@ import { sepError } from './errors.ts';
 import { injectFaults, type Sleep } from './faults/middleware.ts';
 import { coreScenarios } from './scenarios/core.ts';
 import { ScenarioEngine } from './scenarios/engine.ts';
+import { scenarioRoutes } from './scenarios/routes.ts';
 import type { Scenario } from './scenarios/types.ts';
 import { defaultFaultRules, type FaultRules } from './faults/rules.ts';
 import { sep1Routes } from './sep1/routes.ts';
@@ -158,6 +159,7 @@ export function createAnchor(deps: AppDeps) {
   });
 
   app.route('/_prova', provaSep31Routes(desk, transactions, payments, callbacks, config, now));
+  app.route('/_prova', scenarioRoutes(scenarios));
 
   app.notFound((c) => sepError(c, 404, `No route for ${c.req.method} ${c.req.path}`));
   app.onError((err, c) => {
