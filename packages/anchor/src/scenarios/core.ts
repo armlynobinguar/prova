@@ -11,6 +11,7 @@ const DISCOVERY = 'Discovery · SEP-1';
 const AUTH = 'Auth · SEP-10';
 const KYC = 'KYC · SEP-12';
 const QUOTES = 'Quotes · SEP-38';
+const PAYMENTS = 'Payments · SEP-31';
 
 export function discoveryScenarios(): Scenario[] {
   return [
@@ -161,7 +162,97 @@ export function quoteScenarios(config: AnchorConfig): Scenario[] {
   ];
 }
 
+export function paymentScenarios(): Scenario[] {
+  return [
+    {
+      id: 'sep31.happy-path',
+      code: 'S31',
+      group: PAYMENTS,
+      name: 'Happy path',
+      does: 'completes the transfer once it is paid',
+      expect: 'shows the transfer as completed',
+      steps: [],
+    },
+    {
+      id: 'sep31.duplicate-callback',
+      code: 'S31',
+      group: PAYMENTS,
+      name: 'Duplicate callback',
+      does: 'sends every status callback twice',
+      expect: 'acts on each status once',
+      steps: [
+        {
+          name: 'Every callback twice',
+          when: { on: 'start' },
+          do: [{ set: 'sep31', to: { callbackCopies: 2 } }],
+        },
+      ],
+    },
+    {
+      id: 'sep31.refund',
+      code: 'S31',
+      group: PAYMENTS,
+      name: 'Payout rejected, refund',
+      does: 'takes the payment, then fails the payout and refunds it',
+      expect: 'stops polling at refunded and tells the user',
+      steps: [
+        {
+          name: 'Refund once paid',
+          when: { on: 'status', status: 'pending_receiver' },
+          do: [
+            {
+              set: 'sep31',
+              to: {
+                payout: {
+                  status: 'refunded',
+                  message: 'The receiver’s bank rejected the payout; the payment was refunded',
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'sep31.memo-mismatch',
+      code: 'S31',
+      group: PAYMENTS,
+      name: 'Memo mismatch',
+      does: 'matches a payment only by the exact memo and amount it asked for',
+      expect: 'pays with the memo and amount from the transaction',
+      steps: [
+        {
+          name: 'Match strictly',
+          when: { on: 'start' },
+          do: [{ set: 'sep31', to: { amountMismatch: 'error' } }],
+        },
+      ],
+    },
+    {
+      id: 'sep31.anchor-5xx',
+      code: 'S31',
+      group: PAYMENTS,
+      name: 'Anchor 5xx',
+      does: 'fails every SEP-31 request with 503 for 30 s, from the first transaction POST',
+      expect: 'backs off and retries instead of giving up or hammering',
+      steps: [
+        {
+          name: 'Down for 30 s',
+          when: { on: 'request', path: '/sep31/transactions', method: 'POST' },
+          do: [{ outage: { seconds: 30, paths: ['/sep31'], status: 503 } }],
+        },
+      ],
+    },
+  ];
+}
+
 /** Every core scenario, in the order they are listed and run. */
 export function coreScenarios(config: AnchorConfig): Scenario[] {
-  return [...discoveryScenarios(), ...authScenarios(), ...kycScenarios(), ...quoteScenarios(config)];
+  return [
+    ...discoveryScenarios(),
+    ...authScenarios(),
+    ...kycScenarios(),
+    ...quoteScenarios(config),
+    ...paymentScenarios(),
+  ];
 }
