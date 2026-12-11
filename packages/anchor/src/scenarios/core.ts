@@ -9,6 +9,8 @@ import type { Scenario } from './types.ts';
 
 const DISCOVERY = 'Discovery · SEP-1';
 const AUTH = 'Auth · SEP-10';
+const KYC = 'KYC · SEP-12';
+const QUOTES = 'Quotes · SEP-38';
 
 export function discoveryScenarios(): Scenario[] {
   return [
@@ -79,7 +81,87 @@ export function authScenarios(): Scenario[] {
   ];
 }
 
+export function kycScenarios(): Scenario[] {
+  return [
+    {
+      id: 'sep12.needs-info',
+      code: 'S12',
+      group: KYC,
+      name: 'Needs more info',
+      does: 'asks senders for 2 extra fields: birth date and address',
+      expect: 'reads the new fields from NEEDS_INFO and sends them',
+      steps: [
+        {
+          name: 'Senders need 2 more fields',
+          when: { on: 'start' },
+          do: [{ set: 'kyc', to: { extraRequired: { 'sep31-sender': ['birth_date', 'address'] } } }],
+        },
+      ],
+    },
+    {
+      id: 'sep12.rejected',
+      code: 'S12',
+      group: KYC,
+      name: 'Customer rejected',
+      does: 'answers REJECTED for every complete customer',
+      expect: 'stops the transfer and tells the user why',
+      steps: [
+        {
+          name: 'Reject every customer',
+          when: { on: 'start' },
+          do: [
+            {
+              set: 'kyc',
+              to: {
+                outcome: { status: 'REJECTED', message: 'Rejected by Prova: the customer failed screening' },
+              },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+export function quoteScenarios(config: AnchorConfig): Scenario[] {
+  const usdc = `stellar:USDC:${config.usdcIssuer}`;
+  // The first fiat currency that isn't USD: the pair a remittance app most likely asks for.
+  const fiat = Object.keys(config.fiatRates).find((c) => c !== 'USD') ?? 'USD';
+  return [
+    {
+      id: 'sep38.quote-expires',
+      code: 'S38',
+      group: QUOTES,
+      name: 'Quote expires',
+      does: 'expires quotes 5 s after they are made, before most apps submit',
+      expect: 'asks for a new quote instead of sending an expired one',
+      steps: [
+        {
+          name: 'Quotes last 5 s',
+          when: { on: 'start' },
+          do: [{ set: 'market', to: { quoteTtlSeconds: 5 } }],
+        },
+      ],
+    },
+    {
+      id: 'sep38.pair-declined',
+      code: 'S38',
+      group: QUOTES,
+      name: 'Pair declined',
+      does: `has no price for USDC to ${fiat}`,
+      expect: 'shows the pair as unavailable instead of failing later',
+      steps: [
+        {
+          name: `No price for USDC/${fiat}`,
+          when: { on: 'start' },
+          do: [{ set: 'market', to: { declinedPairs: [[usdc, `iso4217:${fiat}`]] } }],
+        },
+      ],
+    },
+  ];
+}
+
 /** Every core scenario, in the order they are listed and run. */
-export function coreScenarios(_config: AnchorConfig): Scenario[] {
-  return [...discoveryScenarios(), ...authScenarios()];
+export function coreScenarios(config: AnchorConfig): Scenario[] {
+  return [...discoveryScenarios(), ...authScenarios(), ...kycScenarios(), ...quoteScenarios(config)];
 }
