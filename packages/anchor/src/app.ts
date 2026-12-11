@@ -7,6 +7,7 @@ import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
+import { authRulesFromConfig, type AuthRules } from './sep10/rules.ts';
 import { statusOf } from './sep12/kyc.ts';
 import { kycRulesFromConfig, type KycRules } from './sep12/rules.ts';
 import { sep12Routes } from './sep12/routes.ts';
@@ -27,6 +28,8 @@ export interface AppDeps {
   calls?: CallStore;
   /** Milliseconds since epoch. Injected so tests can move time. */
   now?: () => number;
+  /** How SEP-10 behaves. Defaults to PROVA_JWT_TTL_SECONDS. Kept by reference. */
+  auth?: AuthRules;
   /** SEP-12 customers. Defaults to memory. */
   customers?: CustomerStore;
   /** How SEP-12 decides. Defaults to the PROVA_KYC_* settings. Kept by reference: change it and the next request sees it. */
@@ -60,6 +63,7 @@ export function createAnchor(deps: AppDeps) {
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
   const customers = deps.customers ?? new MemoryCustomerStore();
+  const auth = deps.auth ?? authRulesFromConfig(config);
   const kyc = deps.kyc ?? kycRulesFromConfig(config);
   const quotes = deps.quotes ?? new MemoryQuoteStore();
   const market = deps.market ?? marketFromConfig(config);
@@ -90,7 +94,7 @@ export function createAnchor(deps: AppDeps) {
   );
 
   app.route('/', sep1Routes(config));
-  app.route('/', sep10Routes(config, now));
+  app.route('/', sep10Routes(config, now, auth));
   app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
   app.route('/sep38', sep38Routes({ config, market, quotes, now }));
   app.route('/sep31', sep31Routes({ config, desk, market, quotes, customers, kyc, now }));

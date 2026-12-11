@@ -5,11 +5,19 @@ import type { AnchorConfig } from '../config.ts';
 import { sepError } from '../errors.ts';
 import { buildChallenge } from './challenge.ts';
 import { UsedChallenges } from './replay.ts';
+import { authRulesFromConfig, type AuthRules } from './rules.ts';
 import { claimsFor, issueToken } from './token.ts';
 import { verifyChallenge } from './verify.ts';
 
-/** SEP-10 web authentication: GET /auth for a challenge, POST /auth for a token. */
-export function sep10Routes(config: AnchorConfig, now: () => number) {
+/**
+ * SEP-10 web authentication: GET /auth for a challenge, POST /auth for a token.
+ * `rules` is read on every request, so a scenario can change it mid-run.
+ */
+export function sep10Routes(
+  config: AnchorConfig,
+  now: () => number,
+  rules: AuthRules = authRulesFromConfig(config),
+) {
   const used = new UsedChallenges(config.challengeTtlSeconds);
   const routes = new Hono<AnchorEnv>();
 
@@ -36,7 +44,7 @@ export function sep10Routes(config: AnchorConfig, now: () => number) {
       return sepError(c, 400, 'Challenge rejected: this challenge was already used');
     }
     c.set('account', verified.account);
-    const token = await issueToken(config, claimsFor(config, verified, nowSeconds));
+    const token = await issueToken(config, claimsFor(config, verified, nowSeconds, rules.jwtTtlSeconds));
     return c.json({ token });
   });
 
