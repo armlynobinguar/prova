@@ -6,6 +6,9 @@ import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
 import { injectFaults, type Sleep } from './faults/middleware.ts';
+import { coreScenarios } from './scenarios/core.ts';
+import { ScenarioEngine } from './scenarios/engine.ts';
+import type { Scenario } from './scenarios/types.ts';
 import { defaultFaultRules, type FaultRules } from './faults/rules.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
@@ -52,6 +55,8 @@ export interface AppDeps {
   payments?: PaymentLog;
   /** Callbacks sent. Defaults to memory. */
   callbacks?: CallbackLog;
+  /** Scenarios the engine can run. Defaults to the 14 core scenarios. */
+  scenarios?: Scenario[];
   /** Sends callbacks. Defaults to the global fetch; tests pass a fake. */
   fetch?: Fetch;
 }
@@ -77,9 +82,10 @@ export function createAnchor(deps: AppDeps) {
   const transactions = deps.transactions ?? new MemoryTransactionStore();
   const payments = deps.payments ?? new MemoryPaymentLog();
   const callbacks = deps.callbacks ?? new MemoryCallbackLog();
+  const sep31 = deps.sep31 ?? sep31RulesFromConfig(config);
   const desk = new Sep31Desk({
     store: transactions,
-    rules: deps.sep31 ?? sep31RulesFromConfig(config),
+    rules: sep31,
     payments,
     callbacks,
     receivingAccount: config.receivingAccount,
@@ -87,6 +93,12 @@ export function createAnchor(deps: AppDeps) {
     now,
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
   });
+  const scenarios = new ScenarioEngine(
+    { auth, kyc, market, sep31, faults },
+    now,
+    deps.scenarios ?? coreScenarios(config),
+  );
+  desk.onStatus((tx) => scenarios.onStatus(tx.status));
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
@@ -95,6 +107,13 @@ export function createAnchor(deps: AppDeps) {
     await next();
   });
   app.use('*', recordCalls(calls, now));
+  // A scenario step a request fires applies to that very request, so it goes before the faults.
+  app.use('*', async (c, next) => {
+    const path = c.req.path;
+    if (!path.startsWith('/_prova') && !path.startsWith('/playground'))
+      scenarios.onRequest(c.req.method, path);
+    await next();
+  });
   // After recording, so a failed call is still on the record for a check to judge.
   app.use('*', injectFaults(faults, now, deps.sleep));
 
@@ -146,5 +165,5 @@ export function createAnchor(deps: AppDeps) {
     return sepError(c, 500, 'Prova hit an internal error. The call was recorded.');
   });
 
-  return { app, desk };
+  return { app, desk, scenarios };
 }
