@@ -161,20 +161,30 @@ export class Sep31Desk {
   }
 
   private notify(tx: Transaction): void {
-    if (!tx.callbackUrl) return;
+    const url = tx.callbackUrl;
+    if (!url) return;
+    // Taken now: by the time a copy goes out, the transaction may have moved on.
     const body = JSON.stringify({ transaction: this.view(tx) });
-    const sending = sendCallback({
-      url: tx.callbackUrl,
+    const event = tx.status;
+    // The same body each time, as a retrying anchor sends it; copies go one after another.
+    const copies = Math.max(1, Math.floor(this.deps.rules.callbackCopies));
+    let chain: Promise<unknown> = this.send(tx.id, url, event, body);
+    for (let i = 1; i < copies; i++) chain = chain.then(() => this.send(tx.id, url, event, body));
+    this.inFlight.add(chain);
+    void chain.finally(() => this.inFlight.delete(chain));
+  }
+
+  private send(subject: string, url: string, event: string, body: string) {
+    return sendCallback({
+      url,
       body,
       secret: this.deps.signingSecret,
       sep: 'SEP-31',
-      subject: tx.id,
-      event: tx.status,
+      subject,
+      event,
       log: this.deps.callbacks,
       now: this.deps.now,
       ...(this.deps.fetch ? { fetch: this.deps.fetch } : {}),
     });
-    this.inFlight.add(sending);
-    void sending.finally(() => this.inFlight.delete(sending));
   }
 }
