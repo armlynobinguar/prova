@@ -221,6 +221,37 @@ await app.request('/sep12/customer?type=sep31-receiver', { headers: { authorizat
 `rejectFields` (reject a field's first value), `verifyFields` (demand a verification code),
 `extraRequired` fields and `processingSeconds`.
 
+## Scenarios
+
+A scenario is a script of steps that change the anchor's rules while your app runs against it. Each step
+fires once, when its trigger happens: at the start, on the nth request to a path, when a SEP-31
+transaction reaches a status, or a number of seconds in. Stopping the scenario puts every rule back.
+
+Start one with `POST /_prova/scenarios/{id}/start`, stop it with `DELETE /_prova/scenarios/active`.
+`GET /_prova/scenarios/log` shows each step that fired, when, and what it changed: the evidence a check
+cites. The 14 core scenarios:
+
+| Id                         | Prova…                                                  | A good app…                          |
+| -------------------------- | ------------------------------------------------------- | ------------------------------------ |
+| `sep1.toml`                | serves a valid stellar.toml                             | reads its endpoints and signing key  |
+| `sep10.challenge`          | issues a challenge and a token for it                   | signs the challenge and gets a JWT   |
+| `sep10.jwt-expires`        | issues tokens that expire after 60 s                    | re-authenticates once and carries on |
+| `sep10.wrong-network`      | builds the challenge for futurenet while naming testnet | refuses to sign the challenge        |
+| `sep10.bad-signature`      | signs the challenge with a key that isn't `SIGNING_KEY` | refuses to sign the challenge        |
+| `sep12.needs-info`         | asks senders for birth date and address                 | reads `NEEDS_INFO` and sends them    |
+| `sep12.rejected`           | answers `REJECTED` for every complete customer          | stops and tells the user why         |
+| `sep38.quote-expires`      | expires quotes 5 s after they are made                  | asks for a new quote                 |
+| `sep38.pair-declined`      | has no price for USDC to the first fiat currency        | shows the pair as unavailable        |
+| `sep31.happy-path`         | completes the transfer once it is paid                  | shows it as completed                |
+| `sep31.duplicate-callback` | sends every status callback twice                       | acts on each status once             |
+| `sep31.refund`             | takes the payment, then fails the payout and refunds it | stops polling at `refunded`          |
+| `sep31.memo-mismatch`      | matches a payment only by its exact memo and amount     | pays with the memo it was given      |
+| `sep31.anchor-5xx`         | answers 503 on SEP-31 for 30 s from the first POST      | backs off and retries                |
+
+In a test, `createAnchor` returns the engine as `scenarios`: call `scenarios.start('sep31.refund')`, and
+`scenarios.tick()` after moving the clock for timer steps. Pass your own `scenarios` to `createAnchor` to
+script others with the same steps.
+
 ## Endpoints
 
 | Endpoint                        | What it does                                                    |
@@ -284,6 +315,10 @@ Prova's own inspection API, not part of any SEP:
 | `GET /_prova/payments`                                                    | Every payment seen, matched, mismatched or not          |
 | `GET /_prova/callbacks`                                                   | Every callback sent and what the receiver answered      |
 | `DELETE /_prova/{calls,customers,quotes,transactions,payments,callbacks}` | Clear one of them                                       |
+| `GET /_prova/scenarios`                                                   | The scenarios, and the one running                      |
+| `POST /_prova/scenarios/{id}/start`                                       | Start one, stopping any other                           |
+| `DELETE /_prova/scenarios/active`                                         | Stop it and put every rule back                         |
+| `GET /_prova/scenarios/log`                                               | Each step that fired and what it changed                |
 
 ## Configuration
 
