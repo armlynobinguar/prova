@@ -24,6 +24,11 @@ export interface Sep31Rules {
    * transaction; `accept` takes what arrived, as some anchors do.
    */
   amountMismatch: 'error' | 'accept';
+  /**
+   * How many times each callback is sent. Anchors retry, so a sender must cope
+   * with the same status arriving twice: 2 tests that it acts once.
+   */
+  callbackCopies: number;
 }
 
 export function defaultSep31Rules(overrides: Partial<Sep31Rules> = {}): Sep31Rules {
@@ -34,6 +39,7 @@ export function defaultSep31Rules(overrides: Partial<Sep31Rules> = {}): Sep31Rul
     deliverySeconds: 0,
     payout: { status: 'completed' },
     amountMismatch: 'error',
+    callbackCopies: 1,
     ...overrides,
   };
 }

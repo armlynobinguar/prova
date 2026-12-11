@@ -15,12 +15,13 @@ export function claimsFor(
   config: AnchorConfig,
   who: { account: string; memo: string | null; challengeHash: string },
   nowSeconds: number,
+  ttlSeconds = config.jwtTtlSeconds,
 ): AuthClaims {
   return {
     iss: `${config.publicUrl}/auth`,
     sub: who.memo ? `${who.account}:${who.memo}` : who.account,
     iat: nowSeconds,
-    exp: nowSeconds + config.jwtTtlSeconds,
+    exp: nowSeconds + ttlSeconds,
     jti: who.challengeHash,
   };
 }

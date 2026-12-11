@@ -5,8 +5,15 @@ import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
 import type { AnchorConfig } from './config.ts';
 import { sepError } from './errors.ts';
+import { injectFaults, type Sleep } from './faults/middleware.ts';
+import { coreScenarios } from './scenarios/core.ts';
+import { ScenarioEngine } from './scenarios/engine.ts';
+import { scenarioRoutes } from './scenarios/routes.ts';
+import type { Scenario } from './scenarios/types.ts';
+import { defaultFaultRules, type FaultRules } from './faults/rules.ts';
 import { sep1Routes } from './sep1/routes.ts';
 import { sep10Routes } from './sep10/routes.ts';
+import { authRulesFromConfig, type AuthRules } from './sep10/rules.ts';
 import { statusOf } from './sep12/kyc.ts';
 import { kycRulesFromConfig, type KycRules } from './sep12/rules.ts';
 import { sep12Routes } from './sep12/routes.ts';
@@ -27,6 +34,12 @@ export interface AppDeps {
   calls?: CallStore;
   /** Milliseconds since epoch. Injected so tests can move time. */
   now?: () => number;
+  /** How SEP-10 behaves. Defaults to PROVA_JWT_TTL_SECONDS. Kept by reference. */
+  auth?: AuthRules;
+  /** Outages and latency. Defaults to none. Kept by reference. */
+  faults?: FaultRules;
+  /** Waits out added latency. Tests pass a fake. */
+  sleep?: Sleep;
   /** SEP-12 customers. Defaults to memory. */
   customers?: CustomerStore;
   /** How SEP-12 decides. Defaults to the PROVA_KYC_* settings. Kept by reference: change it and the next request sees it. */
@@ -43,6 +56,8 @@ export interface AppDeps {
   payments?: PaymentLog;
   /** Callbacks sent. Defaults to memory. */
   callbacks?: CallbackLog;
+  /** Scenarios the engine can run. Defaults to the 14 core scenarios. */
+  scenarios?: Scenario[];
   /** Sends callbacks. Defaults to the global fetch; tests pass a fake. */
   fetch?: Fetch;
 }
@@ -60,15 +75,18 @@ export function createAnchor(deps: AppDeps) {
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
   const customers = deps.customers ?? new MemoryCustomerStore();
+  const auth = deps.auth ?? authRulesFromConfig(config);
+  const faults = deps.faults ?? defaultFaultRules();
   const kyc = deps.kyc ?? kycRulesFromConfig(config);
   const quotes = deps.quotes ?? new MemoryQuoteStore();
   const market = deps.market ?? marketFromConfig(config);
   const transactions = deps.transactions ?? new MemoryTransactionStore();
   const payments = deps.payments ?? new MemoryPaymentLog();
   const callbacks = deps.callbacks ?? new MemoryCallbackLog();
+  const sep31 = deps.sep31 ?? sep31RulesFromConfig(config);
   const desk = new Sep31Desk({
     store: transactions,
-    rules: deps.sep31 ?? sep31RulesFromConfig(config),
+    rules: sep31,
     payments,
     callbacks,
     receivingAccount: config.receivingAccount,
@@ -76,6 +94,12 @@ export function createAnchor(deps: AppDeps) {
     now,
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
   });
+  const scenarios = new ScenarioEngine(
+    { auth, kyc, market, sep31, faults },
+    now,
+    deps.scenarios ?? coreScenarios(config),
+  );
+  desk.onStatus((tx) => scenarios.onStatus(tx.status));
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
   const app = new Hono<AnchorEnv>();
 
@@ -84,13 +108,22 @@ export function createAnchor(deps: AppDeps) {
     await next();
   });
   app.use('*', recordCalls(calls, now));
+  // A scenario step a request fires applies to that very request, so it goes before the faults.
+  app.use('*', async (c, next) => {
+    const path = c.req.path;
+    if (!path.startsWith('/_prova') && !path.startsWith('/playground'))
+      scenarios.onRequest(c.req.method, path);
+    await next();
+  });
+  // After recording, so a failed call is still on the record for a check to judge.
+  app.use('*', injectFaults(faults, now, deps.sleep));
 
   app.get('/health', (c) =>
     c.json({ status: 'ok', homeDomain: config.homeDomain, network: config.networkPassphrase, signingKey }),
   );
 
   app.route('/', sep1Routes(config));
-  app.route('/', sep10Routes(config, now));
+  app.route('/', sep10Routes(config, now, auth));
   app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
   app.route('/sep38', sep38Routes({ config, market, quotes, now }));
   app.route('/sep31', sep31Routes({ config, desk, market, quotes, customers, kyc, now }));
@@ -126,6 +159,7 @@ export function createAnchor(deps: AppDeps) {
   });
 
   app.route('/_prova', provaSep31Routes(desk, transactions, payments, callbacks, config, now));
+  app.route('/_prova', scenarioRoutes(scenarios));
 
   app.notFound((c) => sepError(c, 404, `No route for ${c.req.method} ${c.req.path}`));
   app.onError((err, c) => {
@@ -133,5 +167,5 @@ export function createAnchor(deps: AppDeps) {
     return sepError(c, 500, 'Prova hit an internal error. The call was recorded.');
   });
 
-  return { app, desk };
+  return { app, desk, scenarios };
 }

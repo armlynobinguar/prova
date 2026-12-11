@@ -169,3 +169,58 @@ describe('Sep31Desk', () => {
     expect(callbacks.list().map((c) => c.event)).toEqual(['completed', 'pending_receiver', 'pending_sender']);
   });
 });
+
+/** How many times each status was announced. */
+const tally = (events: string[]) =>
+  events.reduce<Record<string, number>>((t, e) => ({ ...t, [e]: (t[e] ?? 0) + 1 }), {});
+
+describe('Sep31Desk duplicate callbacks', () => {
+  it('sends every status change as many times as the rules say, same body each time', async () => {
+    const { desk, pay, sent } = setup({ callbackCopies: 2 });
+    const tx = desk.open(request, 'acct');
+    desk.setCallback(tx, 'https://wallet.test/cb');
+    desk.receive(pay(tx.stellarMemo));
+    await desk.flush();
+    const status = (s: { body: string }) =>
+      (JSON.parse(s.body) as { transaction: { status: string } }).transaction.status;
+    expect(tally(sent.map(status))).toEqual({ pending_sender: 2, pending_receiver: 2, completed: 2 });
+    const completed = sent.filter((s) => status(s) === 'completed');
+    expect(completed[0]!.body).toBe(completed[1]!.body);
+  });
+
+  it('logs each copy with the status it announced', async () => {
+    const { desk, pay, callbacks } = setup({ callbackCopies: 3 });
+    const tx = desk.open(request, 'acct');
+    desk.setCallback(tx, 'https://wallet.test/cb');
+    desk.receive(pay(tx.stellarMemo));
+    await desk.flush();
+    expect(tally(callbacks.list().map((c) => c.event))).toEqual({
+      pending_sender: 3,
+      pending_receiver: 3,
+      completed: 3,
+    });
+  });
+
+  it('sends once by default', async () => {
+    const { desk, sent } = setup();
+    const tx = desk.open(request, 'acct');
+    desk.setCallback(tx, 'https://wallet.test/cb');
+    await desk.flush();
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe('Sep31Desk status listeners', () => {
+  it('hears every change with the status it came from, until it unsubscribes', () => {
+    const { desk, pay } = setup();
+    const heard: string[] = [];
+    const stop = desk.onStatus((tx, from) => heard.push(`${from}>${tx.status}`));
+    const tx = desk.open(request, 'acct');
+    desk.receive(pay(tx.stellarMemo));
+    expect(heard).toEqual(['pending_sender>pending_receiver', 'pending_receiver>completed']);
+    stop();
+    const other = desk.open(request, 'acct');
+    desk.receive(pay(other.stellarMemo));
+    expect(heard).toHaveLength(2);
+  });
+});

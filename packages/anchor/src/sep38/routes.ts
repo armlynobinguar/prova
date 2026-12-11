@@ -7,7 +7,7 @@ import type { AnchorConfig } from '../config.ts';
 import { sepError } from '../errors.ts';
 import { parseAsset } from './assets.ts';
 import { formatDecimal, parseDecimal } from './decimal.ts';
-import { canTrade, findAsset, type Market, type MarketAsset } from './market.ts';
+import { canTrade, findAsset, isDeclined, type Market, type MarketAsset } from './market.ts';
 import { marketPrice, priceOf, readPriceRequest, type PriceParams } from './pricing.ts';
 import type { QuoteBody, QuoteStore } from './quotes.ts';
 
@@ -89,7 +89,8 @@ export function sep38Routes({ config, market, quotes, now }: Sep38Deps) {
     const counterMethod = bySell ? params.buy_delivery_method : params.sell_delivery_method;
 
     const counters = market.assets.filter((a) => {
-      if (!(bySell ? canTrade(asset, a) : canTrade(a, asset))) return false;
+      const [s, b] = bySell ? [asset, a] : [a, asset];
+      if (!canTrade(s, b) || isDeclined(market, s, b)) return false;
       const methods = bySell ? a.buyDeliveryMethods : a.sellDeliveryMethods;
       if (counterMethod !== undefined && !methods?.some((m) => m.name === counterMethod)) return false;
       if (

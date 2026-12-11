@@ -6,14 +6,18 @@ import { mountPlayground } from './playground.ts';
 
 try {
   const config = loadConfig();
-  const { app, desk } = createAnchor({ config });
+  const { app, desk, scenarios } = createAnchor({ config });
   mountPlayground(app);
   serve({ fetch: app.fetch, port: config.port }, () => {
     console.log(`prova anchor on ${config.publicUrl} (home domain ${config.homeDomain})`);
   });
 
   // Payouts complete and quotes expire on time even when nobody is asking.
-  setInterval(() => desk.tick(), 1000).unref();
+  // Scenario timer steps fire on time too.
+  setInterval(() => {
+    desk.tick();
+    scenarios.tick();
+  }, 1000).unref();
 
   if (config.watchPayments) {
     const watcher = new PaymentWatcher({

@@ -1,6 +1,6 @@
 import { parseAsset } from './assets.ts';
 import { div, formatDecimal, fromInt, mul, mulDiv, parseDecimal, round, type Decimal } from './decimal.ts';
-import { canTrade, findAsset, type Market, type MarketAsset } from './market.ts';
+import { canTrade, findAsset, isDeclined, type Market, type MarketAsset } from './market.ts';
 
 /** Prices are quoted to this many decimals, then used as quoted, so clients can redo the sums. */
 export const PRICE_DECIMALS = 10;
@@ -54,6 +54,9 @@ export function readPriceRequest(market: Market, params: PriceParams, firm: bool
   if (!buy.ok) return buy;
   if (!canTrade(sell.value, buy.value)) {
     return fail(`Prova does not trade ${sell.value.asset} for ${buy.value.asset}`);
+  }
+  if (isDeclined(market, sell.value, buy.value)) {
+    return fail(`Prova has no price for ${sell.value.asset} to ${buy.value.asset} right now`);
   }
 
   if ((params.sell_amount === undefined) === (params.buy_amount === undefined)) {

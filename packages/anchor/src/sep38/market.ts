@@ -29,6 +29,11 @@ export interface Market {
   feeBps: number;
   /** Seconds from POST /quote to `expires_at`. */
   quoteTtlSeconds: number;
+  /**
+   * Pairs with no price right now, in either direction, as asset ids. Both assets
+   * stay listed, so a client sees the pair it wanted is the one that's missing.
+   */
+  declinedPairs?: [string, string][];
 }
 
 const COUNTRIES: Record<string, string[]> = { USD: ['USA'], PHP: ['PHL'], MXN: ['MEX'] };
@@ -69,4 +74,11 @@ export function findAsset(market: Market, asset: string): MarketAsset | undefine
 /** Prova trades Stellar assets against fiat and against each other, never fiat for fiat. */
 export function canTrade(sell: MarketAsset, buy: MarketAsset): boolean {
   return sell.asset !== buy.asset && (sell.asset.startsWith('stellar:') || buy.asset.startsWith('stellar:'));
+}
+
+/** Whether a scenario has taken the price for this pair away, whichever way round. */
+export function isDeclined(market: Market, sell: MarketAsset, buy: MarketAsset): boolean {
+  return (market.declinedPairs ?? []).some(
+    ([a, b]) => (a === sell.asset && b === buy.asset) || (a === buy.asset && b === sell.asset),
+  );
 }

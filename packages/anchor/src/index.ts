@@ -44,3 +44,8 @@ export {
   type Transaction,
   type TransactionView,
 } from './sep31/transaction.ts';
+export { defaultAuthRules, FUTURENET_PASSPHRASE, type AuthRules } from './sep10/rules.ts';
+export { defaultFaultRules, type FaultRules, type Outage } from './faults/rules.ts';
+export { coreScenarios } from './scenarios/core.ts';
+export { ScenarioEngine, type ActiveScenario } from './scenarios/engine.ts';
+export type { Action, Levers, Scenario, ScenarioCode, Step, StepRecord, Trigger } from './scenarios/types.ts';

@@ -52,18 +52,18 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 
 ## How Prova says no
 
-| When you want to test…                  | …Prova                                                    |       |
-| --------------------------------------- | --------------------------------------------------------- | ----- |
-| a customer who needs more documents     | answers `NEEDS_INFO` and lists the missing fields         | ✅    |
-| KYC that takes a while                  | keeps the customer `PROCESSING` for as long as you set    | ✅    |
-| a sender or receiver who fails KYC      | answers `REJECTED`, per account or per customer type      | ✅    |
-| a field the anchor won't accept         | rejects its first value and asks again                    | ✅    |
-| a quote that runs out mid-transfer      | expires it at the exact millisecond of `expires_at`       | ✅    |
-| a rate that moves                       | changes prices between two calls; firm quotes keep theirs | ✅    |
-| a login that's too slow or replayed     | refuses expired and reused SEP-10 challenges              | ✅    |
-| a payment that's short, late or missing | matches Horizon payments by memo and amount               | ✅    |
-| a callback that never comes             | sends signed callbacks and logs what your server answered | ✅    |
-| a refund or an outage                   | scripted scenarios, step by step                          | day 4 |
+| When you want to test…                  | …Prova                                                    |     |
+| --------------------------------------- | --------------------------------------------------------- | --- |
+| a customer who needs more documents     | answers `NEEDS_INFO` and lists the missing fields         | ✅  |
+| KYC that takes a while                  | keeps the customer `PROCESSING` for as long as you set    | ✅  |
+| a sender or receiver who fails KYC      | answers `REJECTED`, per account or per customer type      | ✅  |
+| a field the anchor won't accept         | rejects its first value and asks again                    | ✅  |
+| a quote that runs out mid-transfer      | expires it at the exact millisecond of `expires_at`       | ✅  |
+| a rate that moves                       | changes prices between two calls; firm quotes keep theirs | ✅  |
+| a login that's too slow or replayed     | refuses expired and reused SEP-10 challenges              | ✅  |
+| a payment that's short, late or missing | matches Horizon payments by memo and amount               | ✅  |
+| a callback that never comes             | sends signed callbacks and logs what your server answered | ✅  |
+| a refund or an outage                   | runs one of 14 scripted scenarios, step by step           | ✅  |
 
 ## What you can do
 
@@ -95,7 +95,7 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - [x] Workspace, mock anchor, SEP-1 and SEP-10 (strict challenges, replay guard, every call recorded)
 - [x] SEP-12 customers (`NEEDS_INFO`, `PROCESSING`, `ACCEPTED`, `REJECTED`) and SEP-38 quotes with `expires_at`
 - [x] SEP-31 transactions, Horizon payment matching by memo and amount, signed callbacks
-- [ ] Scenario engine and the 14 core scenarios
+- [x] Scenario engine and the 14 core scenarios
 - [ ] Runner, checks and the `prova` CLI, with JSON and HTML reports
 - [ ] Web app: runs, call inspector, scenarios, settings and run comparison
 - [ ] Browser extension: DevTools panel, popup and welcome page
