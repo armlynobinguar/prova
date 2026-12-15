@@ -2,4 +2,21 @@
  * @prova/runner: runs an app against Prova's scenarios, one fresh mock anchor
  * per scenario, and gives each scenario a verdict with the evidence behind it.
  */
-export {};
+export type {
+  AppUnderTest,
+  CheckResult,
+  DeliveredCallback,
+  Evidence,
+  Note,
+  RunContext,
+  RunReport,
+  ScenarioResult,
+  Verdict,
+} from './types.ts';
+export { runApp, scenarioIds, type SuiteOptions } from './suite.ts';
+export { runScenario, type RunOptions, type ScenarioRun } from './run.ts';
+export { CHECKS, checkFor, type Check } from './checks/index.ts';
+export { demoApp, type DemoOptions } from './demo/app.ts';
+export { toHtml } from './report/html.ts';
+export { toJson } from './report/json.ts';
+export { refusals, resultLine, totals } from './report/text.ts';
