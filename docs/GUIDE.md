@@ -252,6 +252,9 @@ In a test, `createAnchor` returns the engine as `scenarios`: call `scenarios.sta
 `scenarios.tick()` after moving the clock for timer steps. Pass your own `scenarios` to `createAnchor` to
 script others with the same steps.
 
+To run your app through all of them and get a verdict for each, use the [runner](RUNNER.md): `pnpm prova run
+my-app.ts`.
+
 ## Endpoints
 
 | Endpoint                        | What it does                                                    |

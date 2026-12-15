@@ -109,7 +109,7 @@ Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error.
 - run: pnpm prova run my-app.ts --html prova-report.html
 ```
 
-Evidence in a report includes your app's request bodies, up to 8 KB each. The run uses a throwaway key
+The JSON report keeps your app's request bodies, up to 8 KB each (`--no-evidence` drops them). The run uses a throwaway key
 and made-up customers, but don't put real personal data in an app you run through it.
 
 ## From code
