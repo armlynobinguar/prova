@@ -61,8 +61,9 @@ export function checkDuplicateCallbacks(ev: Evidence): CheckResult {
   const twice = [...counts].filter(([, n]) => n > 1);
   const sent = ev.callbacks.length;
   if (twice.length > 0) {
-    const [status, n] = twice[0]!;
-    return refused(ev, `Acted on ${status} ${n} times: the anchor sends each callback twice, so act on a status once`, [
+    const names = twice.map(([status]) => status);
+    const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+    return refused(ev, `Acted on ${listed} more than once: the anchor sends each callback twice, so act on a status once`, [
       `The anchor sent ${sent} callbacks; ${ev.delivered.length} reached the app`,
       ...acted.map((x) => citeNote(ev, x)),
     ]);

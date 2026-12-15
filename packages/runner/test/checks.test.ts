@@ -129,7 +129,7 @@ describe('duplicate callbacks', () => {
 
   it('refuses acting on a status twice', () => {
     const notes = ['pending_receiver', 'completed', 'completed'].map((detail, i) => ({ at: i, kind: 'status', detail }));
-    expect(checkDuplicateCallbacks(evidence({ calls: [open], notes })).reason).toMatch(/Acted on completed 2 times/);
+    expect(checkDuplicateCallbacks(evidence({ calls: [open], notes })).reason).toMatch(/^Acted on completed more than once/);
   });
 
   it('strikes acting on each status once', () => {
