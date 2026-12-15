@@ -1,5 +1,6 @@
 import type { CallbackRecord, CallRecord, PaymentRecord, StepRecord, TransactionView } from '@prova/anchor';
 import type { Keypair } from '@stellar/stellar-sdk';
+import type { WarpRecord } from './pacing.ts';
 
 /** What your app tells Prova it did, so a check can hold it to the scenario's `expect`. */
 export interface Note {
@@ -71,6 +72,8 @@ export interface Evidence {
   transactions: (TransactionView & { history: { status: string; at: number; message?: string }[] })[];
   /** What your app said it did. */
   notes: Note[];
+  /** Pauses Prova added to the run, like a user waiting between screens. */
+  warps: WarpRecord[];
   /** What your app threw, if it threw. */
   error: string | null;
   /** True when the app was still running at the time limit. */
