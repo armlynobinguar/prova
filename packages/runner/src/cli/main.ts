@@ -1,0 +1,95 @@
+import { existsSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { coreScenarios, loadConfig } from '@prova/anchor';
+import { Keypair } from '@stellar/stellar-sdk';
+import { demoApp } from '../demo/app.ts';
+import { ANCHOR_URL } from '../harness.ts';
+import { toHtml } from '../report/html.ts';
+import { toJson } from '../report/json.ts';
+import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
+import { runApp } from '../suite.ts';
+import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
+import { loadApp } from './load.ts';
+import { APP_TEMPLATE } from './template.ts';
+
+export interface CliIo {
+  out: (text: string) => void;
+  err: (text: string) => void;
+  cwd: string;
+  /** Whether to print colours. */
+  colour: boolean;
+}
+
+async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
+  const app = c.demo ? demoApp() : await loadApp(c.app!, io.cwd);
+  const paint = io.colour ? COLOURS : PLAIN;
+  if (!c.quiet) io.out(`Running ${app.name} against Prova’s scenarios\n\n`);
+  const report = await runApp(app, {
+    timeoutMs: c.timeoutMs,
+    ...(c.only.length ? { only: c.only } : {}),
+    ...(c.quiet ? {} : { onResult: (r) => io.out(`${resultLine(r, paint)}\n`) }),
+  }).catch((e: unknown) => {
+    // An unknown --only id is the user's typo, not a crash.
+    if (e instanceof Error && /^No scenario called/.test(e.message)) throw new UsageError(e.message);
+    throw e;
+  });
+  if (!c.quiet && report.refused > 0) io.out(`\n${refusals(report, paint)}\n`);
+  io.out(`\n${totals(report, paint)}\n`);
+  for (const [file, text] of [
+    [c.html, () => toHtml(report)],
+    [c.json, () => toJson(report, { evidence: c.evidence })],
+  ] as const) {
+    if (!file) continue;
+    const path = resolve(io.cwd, file);
+    writeFileSync(path, text());
+    io.out(`Wrote ${path}\n`);
+  }
+  return report.refused > 0 ? 1 : 0;
+}
+
+function list(io: CliIo): number {
+  const scenarios = coreScenarios(
+    loadConfig({
+      PROVA_PUBLIC_URL: ANCHOR_URL,
+      PROVA_SIGNING_SECRET: Keypair.random().secret(),
+      PROVA_JWT_SECRET: 'x'.repeat(48),
+    }),
+  );
+  for (const s of scenarios)
+    io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
+  return 0;
+}
+
+function init(file: string, io: CliIo): number {
+  const path = resolve(io.cwd, file);
+  if (existsSync(path)) throw new UsageError(`${path} already exists: pick another name`);
+  writeFileSync(path, APP_TEMPLATE);
+  io.out(`Wrote ${path}\nFill in run(), then: prova run ${file}\n`);
+  return 0;
+}
+
+/** Runs one command and returns the exit code: 0 all struck, 1 something refused, 2 usage or crash. */
+export async function main(args: string[], io: CliIo): Promise<number> {
+  try {
+    const command = parseArgs(args);
+    switch (command.kind) {
+      case 'help':
+        io.out(USAGE);
+        return 0;
+      case 'list':
+        return list(io);
+      case 'init':
+        return init(command.file, io);
+      case 'run':
+        return await run(command, io);
+    }
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    io.err(
+      e instanceof UsageError
+        ? `prova: ${message}\n`
+        : `prova: ${e instanceof Error ? (e.stack ?? message) : message}\n`,
+    );
+    return 2;
+  }
+}

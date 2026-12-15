@@ -24,6 +24,22 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test
+      # Prova's own demo app through the prova command: it must be refused exactly twice (exit 1).
+      - name: Run the demo app against every scenario
+        run: |
+          set +e
+          pnpm --silent prova run --demo --html prova-report.html --json prova-report.json
+          code=$?
+          set -e
+          test "$code" = 1
+          node -e "const r = require('./prova-report.json'); if (r.struck !== 12 || r.refused !== 2) { console.error(r.struck, r.refused); process.exit(1); }"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prova-report
+          path: |
+            prova-report.html
+            prova-report.json
+          retention-days: 14
       # The playground ships as a browser bundle: make sure it still builds.
       - run: pnpm build:playground
       # useprova.dev as Vercel builds it: the landing page and the playground sandbox.

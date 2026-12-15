@@ -1,0 +1,98 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { main } from '../src/cli/main.ts';
+import type { RunReport } from '../src/types.ts';
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'prova-cli-'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+async function prova(...args: string[]) {
+  let out = '';
+  let err = '';
+  const code = await main(args, { out: (t) => (out += t), err: (t) => (err += t), cwd: dir, colour: false });
+  return { code, out, err };
+}
+
+describe('prova run', () => {
+  it('prints the verdicts, writes both reports and exits 1 when something is refused', async () => {
+    const r = await prova('run', '--demo', '--html', 'report.html', '--json', 'report.json', '--no-evidence');
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('✗ refused  S10  JWT expires mid-flow');
+    expect(r.out).toMatch(/12 struck, 2 refused of 14 scenarios/);
+    expect(readFileSync(join(dir, 'report.html'), 'utf8')).toContain('12/14 scenarios');
+    const json = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as RunReport;
+    expect(json).toMatchObject({ version: 1, struck: 12, refused: 2 });
+  });
+
+  it('exits 0 when every scenario it ran is struck', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep1.toml,sep31.happy-path', '--quiet');
+    expect(r.code).toBe(0);
+    expect(r.out.trim()).toMatch(/^Prova demo remittance app: 2 struck, 0 refused of 2 scenarios/);
+  });
+
+  it('runs an app file', async () => {
+    writeFileSync(
+      join(dir, 'app.mjs'),
+      `export default { name: 'Tiny', async run(ctx) { await ctx.fetch(ctx.baseUrl + '/.well-known/stellar.toml'); await ctx.fetch(ctx.baseUrl + '/auth'); } };`,
+    );
+    const r = await prova('run', 'app.mjs', '--only', 'sep1.toml');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Tiny: 1 struck');
+  });
+
+  it.each([
+    [['run', 'missing.ts'], /No file at/],
+    [['run', '--demo', '--only', 'sep1.tmol'], /No scenario called sep1.tmol/],
+    [['run'], /needs an app file/],
+  ])('explains %j and exits 2', async (args, message) => {
+    const r = await prova(...(args as string[]));
+    expect(r.code).toBe(2);
+    expect(r.err).toMatch(message as RegExp);
+  });
+
+  it('refuses a file that exports no app', async () => {
+    writeFileSync(join(dir, 'not-an-app.mjs'), 'export const x = 1;');
+    const r = await prova('run', 'not-an-app.mjs');
+    expect(r.code).toBe(2);
+    expect(r.err).toMatch(/must export default an app/);
+  });
+});
+
+describe('prova list and init', () => {
+  it('lists the 14 scenarios', async () => {
+    const r = await prova('list');
+    expect(r.code).toBe(0);
+    expect(r.out.trim().split('\n')).toHaveLength(14);
+  });
+
+  it('writes a starter app once', async () => {
+    expect((await prova('init')).code).toBe(0);
+    const again = await prova('init');
+    expect(again.code).toBe(2);
+    expect(again.err).toMatch(/already exists/);
+  });
+});
+
+describe('the prova command', () => {
+  it('runs a freshly scaffolded TypeScript app', async () => {
+    await prova('init', 'my-app.ts');
+    const bin = fileURLToPath(new URL('../bin/prova.mjs', import.meta.url));
+    const r = spawnSync(process.execPath, [bin, 'run', 'my-app.ts', '--only', 'sep1.toml'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1' },
+    });
+    expect(r.stderr).toBe('');
+    // The starter reads the toml and stops there, so even discovery is refused: it has to be filled in.
+    expect(r.stdout).toContain('My remittance app: 0 struck, 1 refused');
+    expect(r.stdout).toContain('Read stellar.toml, then never called an endpoint it lists');
+    expect(r.status).toBe(1);
+  }, 30_000);
+});

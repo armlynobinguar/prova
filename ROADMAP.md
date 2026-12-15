@@ -9,7 +9,7 @@ Each day is one branch and one pull request.
 - [x] **Day 3 · SEP-31 and payments.** Transactions, Horizon payment matching by memo and amount, status
       flow, signed callbacks.
 - [x] **Day 4 · Scenario engine.** Step-based scenarios and the 14 core scenarios.
-- [ ] **Day 5 · Runner, checks, CLI.** Struck / refused verdicts with evidence, `npx prova run`, JSON and
+- [x] **Day 5 · Runner, checks, CLI.** Struck / refused verdicts with evidence, `npx prova run`, JSON and
       HTML reports, a demo app that refuses two scenarios.
 - [ ] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector.
 - [ ] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.

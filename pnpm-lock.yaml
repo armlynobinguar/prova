@@ -248,6 +248,18 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/runner:
+    dependencies:
+      '@prova/anchor':
+        specifier: workspace:*
+        version: link:../anchor
+      '@stellar/stellar-sdk':
+        specifier: ^14.6.1
+        version: 14.6.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':

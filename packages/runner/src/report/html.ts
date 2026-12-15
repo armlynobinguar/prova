@@ -1,0 +1,153 @@
+import type { Evidence, RunReport, ScenarioResult } from '../types.ts';
+
+const HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Everything in a report comes from a run, some of it from the app under test: escape all of it. */
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => HTML[c]!);
+
+const CSS = `
+:root{--ink:#0b1716;--panel:#10201e;--line:#1e3330;--text:#e6efec;--muted:#8fa39e;--lime:#d7ff3a;--coral:#ff6a4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font:15px/1.55 Geist,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:1080px;margin:0 auto;padding:56px 24px 96px}
+h1,h2,.stamp{font-family:Newsreader,Georgia,serif;font-weight:600;letter-spacing:-.01em}
+h1{font-size:44px;line-height:1.1;margin:6px 0 8px}
+h2{font-size:24px;margin:48px 0 12px}
+.eyebrow{font:500 12px/1 'Geist Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.head{display:flex;gap:32px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.meta{color:var(--muted);margin:0}
+.stamp{flex:none;border:3px solid;border-radius:12px;padding:14px 22px;font-size:30px;transform:rotate(-4deg);text-align:center}
+.stamp small{display:block;font:500 11px/1.4 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em}
+.stamp.struck{color:var(--lime);border-color:var(--lime)}
+.stamp.refused{color:var(--coral);border-color:var(--coral)}
+.counts{display:flex;gap:12px;margin:28px 0 0}
+.count{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;min-width:140px}
+.count b{display:block;font-size:30px;font-family:Newsreader,Georgia,serif}
+.count.struck b{color:var(--lime)}.count.refused b{color:var(--coral)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+summary{cursor:pointer;display:flex;gap:14px;align-items:center;padding:14px 18px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .code{font:500 12px 'Geist Mono',ui-monospace,monospace;color:var(--muted);width:34px}
+summary .name{font-weight:600}
+summary .why{color:var(--muted);margin-left:auto;text-align:right;max-width:52%}
+.chip{font:600 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:7px 10px;flex:none}
+.chip.struck{background:var(--lime);color:var(--ink)}.chip.refused{background:var(--coral);color:var(--ink)}
+.body{border-top:1px solid var(--line);padding:16px 18px 20px}
+.body dl{display:grid;grid-template-columns:120px 1fr;gap:6px 16px;margin:0 0 16px}
+.body dt{color:var(--muted)}.body dd{margin:0}
+.reason{font-size:17px;margin:0 0 12px}
+.cited{margin:0 0 18px;padding:12px 16px;background:var(--ink);border-radius:8px;border-left:3px solid var(--line)}
+.cited li,td,th{font:13px/1.6 'Geist Mono',ui-monospace,Menlo,Consolas,monospace}
+.cited ul{margin:0;padding-left:18px}
+h3{font-size:13px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;color:var(--muted);font-weight:500}
+td,th{padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td.path{white-space:normal;word-break:break-all}
+.ok{color:var(--lime)}.bad{color:var(--coral)}
+footer{margin-top:64px;color:var(--muted);font-size:13px}
+a{color:inherit}
+@media (max-width:640px){main{padding:32px 16px}h1{font-size:32px}summary{flex-wrap:wrap}summary .why{margin:0;max-width:none;text-align:left;flex-basis:100%}.body dl{grid-template-columns:1fr}}
+@media print{body{background:#fff;color:#111}details{break-inside:avoid}details>.body{display:block}}
+`;
+
+const clock = (ms: number) => `+${(ms / 1000).toFixed(1)} s`;
+
+function evidenceTables(ev: Evidence): string {
+  const t0 = Math.min(...[...ev.calls, ...ev.steps, ...ev.notes, ...ev.callbacks].map((x) => x.at), Infinity);
+  const at = (t: number) => clock(Number.isFinite(t0) ? t - t0 : 0);
+  const parts: string[] = [];
+  if (ev.calls.length) {
+    parts.push(`<h3>Calls your app made (${ev.calls.length})</h3><div class="scroll"><table>
+<tr><th>When</th><th>Request</th><th>Path</th><th>Status</th><th>SEP</th></tr>
+${ev.calls
+  .map(
+    (c) =>
+      `<tr><td>${at(c.at)}</td><td>${esc(c.method)}</td><td class="path">${esc(c.path + c.query)}</td><td class="${c.status >= 400 ? 'bad' : 'ok'}">${c.status}</td><td>${esc(c.sep)}</td></tr>`,
+  )
+  .join('\n')}
+</table></div>`);
+  }
+  if (ev.steps.length) {
+    parts.push(`<h3>Scenario steps that fired</h3><div class="scroll"><table>
+${ev.steps
+  .map(
+    (s) =>
+      `<tr><td>${at(s.at)}</td><td>${esc(s.step)}</td><td>${esc(s.trigger)}</td><td class="path">${esc(s.did.join(', ') || 'no change')}</td></tr>`,
+  )
+  .join('\n')}
+</table></div>`);
+  }
+  if (ev.callbacks.length) {
+    parts.push(`<h3>Callbacks the anchor sent (${ev.callbacks.length})</h3><div class="scroll"><table>
+${ev.callbacks
+  .map(
+    (c) =>
+      `<tr><td>${at(c.at)}</td><td>${esc(c.event)}</td><td class="path">${esc(c.url)}</td><td class="${c.responseStatus && c.responseStatus < 400 ? 'ok' : 'bad'}">${esc(c.responseStatus ?? c.error ?? 'no answer')}</td></tr>`,
+  )
+  .join('\n')}
+</table></div>`);
+  }
+  if (ev.notes.length) {
+    parts.push(`<h3>What the app said it did</h3><div class="scroll"><table>
+${ev.notes.map((n) => `<tr><td>${at(n.at)}</td><td>${esc(n.kind)}</td><td class="path">${esc(n.detail)}</td></tr>`).join('\n')}
+</table></div>`);
+  }
+  return parts.join('\n');
+}
+
+function scenarioCard(r: ScenarioResult): string {
+  return `<details id="${esc(r.id)}"${r.verdict === 'refused' ? ' open' : ''}>
+<summary><span class="chip ${r.verdict}">${r.verdict}</span><span class="code">${esc(r.code)}</span><span class="name">${esc(r.name)}</span><span class="why">${esc(r.reason)}</span></summary>
+<div class="body">
+<p class="reason">${esc(r.reason)}</p>
+<dl><dt>The anchor</dt><dd>${esc(r.does)}</dd><dt>A good app</dt><dd>${esc(r.expect)}</dd><dt>Time</dt><dd>${r.durationMs} ms real, ${(r.virtualMs / 1000).toFixed(1)} s simulated</dd></dl>
+<div class="cited"><ul>${r.cited.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>
+${evidenceTables(r.evidence)}
+</div>
+</details>`;
+}
+
+/** The report as one self-contained HTML page: nothing to host, nothing to install. */
+export function toHtml(report: RunReport): string {
+  const verdict = report.refused === 0 ? 'struck' : 'refused';
+  const groups = [...new Set(report.results.map((r) => r.group))];
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(report.app)} · Prova report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet">
+<style>${CSS}</style>
+</head>
+<body>
+<main>
+<div class="head">
+<div>
+<div class="eyebrow">Prova · SEP-31 compatibility report</div>
+<h1>${esc(report.app)}</h1>
+<p class="meta">Run ${esc(report.startedAt)} in ${(report.durationMs / 1000).toFixed(1)} s, against a fresh mock anchor for each scenario.</p>
+</div>
+<div class="stamp ${verdict}" aria-label="Verdict: ${verdict}">${verdict === 'struck' ? 'Struck' : 'Refused'}<small>${report.struck}/${report.results.length} scenarios</small></div>
+</div>
+<div class="counts">
+<div class="count struck"><b>${report.struck}</b>struck</div>
+<div class="count refused"><b>${report.refused}</b>refused</div>
+</div>
+${groups
+  .map(
+    (g) => `<h2>${esc(g)}</h2>
+${report.results
+  .filter((r) => r.group === g)
+  .map(scenarioCard)
+  .join('\n')}`,
+  )
+  .join('\n')}
+<footer>Struck: the app did what a good app does. Refused: it didn’t, with the evidence above. Made with Prova, the mock Stellar anchor: <a href="https://useprova.dev">useprova.dev</a></footer>
+</main>
+</body>
+</html>
+`;
+}

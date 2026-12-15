@@ -78,6 +78,9 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
   anchor, signs in with a throwaway test key, and shows each request with a curl to repeat it.
 - **Pay without a wallet.** Watch Horizon for real testnet payments, or tell Prova a payment arrived and
   watch the transaction go `pending_receiver`, then `completed`, with a signed callback at each step.
+- **Find out which scenarios your app handles.** `prova run my-app.ts` puts it through all 14 in under a
+  second and calls each one struck or refused, with the requests, steps and callbacks that prove it, in the
+  terminal, as JSON for CI or as one HTML page. [How the runner works](docs/RUNNER.md).
 - **See exactly what your app sent.** Every request is kept with its SEP, status, timing, body and
   account, ready for a check to judge.
 - **Trust the run.** KYC and quotes are deterministic: the same inputs give the same answers, every time.
@@ -96,7 +99,7 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - [x] SEP-12 customers (`NEEDS_INFO`, `PROCESSING`, `ACCEPTED`, `REJECTED`) and SEP-38 quotes with `expires_at`
 - [x] SEP-31 transactions, Horizon payment matching by memo and amount, signed callbacks
 - [x] Scenario engine and the 14 core scenarios
-- [ ] Runner, checks and the `prova` CLI, with JSON and HTML reports
+- [x] Runner, checks and the `prova` CLI, with JSON and HTML reports, and a demo app refused twice on purpose
 - [ ] Web app: runs, call inspector, scenarios, settings and run comparison
 - [ ] Browser extension: DevTools panel, popup and welcome page
 - [ ] Signed reports anchored on testnet, a verify page, share links and a GitHub Action
