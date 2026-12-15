@@ -1,0 +1,76 @@
+/** `prova run` and friends, parsed. */
+export type Command =
+  | { kind: 'run'; app: string | null; demo: boolean; only: string[]; json: string | null; html: string | null; evidence: boolean; timeoutMs: number; quiet: boolean }
+  | { kind: 'list' }
+  | { kind: 'init'; file: string }
+  | { kind: 'help' };
+
+export class UsageError extends Error {}
+
+export const USAGE = `prova: run your app against a mock Stellar anchor that says no on demand.
+
+  prova run <app.ts>     Run your app against all 14 scenarios and print the verdicts
+  prova run --demo       Run Prova's demo app, which is refused twice on purpose
+  prova list             List the scenarios and what each expects of your app
+  prova init [app.ts]    Write a starter app to fill in (default prova.app.ts)
+
+Options for run:
+  --only <id,id>         Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
+  --html <file>          Also write the report as one HTML page
+  --json <file>          Also write the report as JSON
+  --no-evidence          Leave the raw calls and steps out of the JSON
+  --timeout <seconds>    Real time each scenario gets (default 15)
+  --quiet                Print only the totals
+
+Exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
+`;
+
+const value = (args: string[], i: number, flag: string): string => {
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith('--')) throw new UsageError(`${flag} needs a value`);
+  return v;
+};
+
+/** Parses the arguments after `prova`. Throws UsageError with a message worth printing. */
+export function parseArgs(args: string[]): Command {
+  const [command, ...rest] = args;
+  if (command === undefined || command === 'help' || command === '--help' || command === '-h') return { kind: 'help' };
+  if (command === 'list') return { kind: 'list' };
+  if (command === 'init') {
+    if (rest.length > 1) throw new UsageError('init takes one file name');
+    return { kind: 'init', file: rest[0] ?? 'prova.app.ts' };
+  }
+  if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
+
+  const run: Extract<Command, { kind: 'run' }> = {
+    kind: 'run',
+    app: null,
+    demo: false,
+    only: [],
+    json: null,
+    html: null,
+    evidence: true,
+    timeoutMs: 15_000,
+    quiet: false,
+  };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    if (a === '--demo') run.demo = true;
+    else if (a === '--quiet' || a === '-q') run.quiet = true;
+    else if (a === '--no-evidence') run.evidence = false;
+    else if (a === '--only') run.only.push(...value(rest, i++, a).split(',').map((s) => s.trim()).filter(Boolean));
+    else if (a === '--json') run.json = value(rest, i++, a);
+    else if (a === '--html') run.html = value(rest, i++, a);
+    else if (a === '--timeout') {
+      const seconds = Number(value(rest, i++, a));
+      if (!(seconds > 0)) throw new UsageError('--timeout must be a positive number of seconds');
+      run.timeoutMs = seconds * 1000;
+    } else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
+    else if (run.app !== null) throw new UsageError(`One app per run: got ${run.app} and ${a}`);
+    else run.app = a;
+  }
+  if (run.demo && run.app !== null) throw new UsageError('Pass an app file or --demo, not both');
+  if (!run.demo && run.app === null) throw new UsageError('prova run needs an app file, or --demo');
+  return run;
+}
