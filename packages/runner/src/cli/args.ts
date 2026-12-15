@@ -1,6 +1,16 @@
 /** `prova run` and friends, parsed. */
 export type Command =
-  | { kind: 'run'; app: string | null; demo: boolean; only: string[]; json: string | null; html: string | null; evidence: boolean; timeoutMs: number; quiet: boolean }
+  | {
+      kind: 'run';
+      app: string | null;
+      demo: boolean;
+      only: string[];
+      json: string | null;
+      html: string | null;
+      evidence: boolean;
+      timeoutMs: number;
+      quiet: boolean;
+    }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
   | { kind: 'help' };
@@ -34,7 +44,8 @@ const value = (args: string[], i: number, flag: string): string => {
 /** Parses the arguments after `prova`. Throws UsageError with a message worth printing. */
 export function parseArgs(args: string[]): Command {
   const [command, ...rest] = args;
-  if (command === undefined || command === 'help' || command === '--help' || command === '-h') return { kind: 'help' };
+  if (command === undefined || command === 'help' || command === '--help' || command === '-h')
+    return { kind: 'help' };
   if (command === 'list') return { kind: 'list' };
   if (command === 'init') {
     if (rest.length > 1) throw new UsageError('init takes one file name');
@@ -58,7 +69,13 @@ export function parseArgs(args: string[]): Command {
     if (a === '--demo') run.demo = true;
     else if (a === '--quiet' || a === '-q') run.quiet = true;
     else if (a === '--no-evidence') run.evidence = false;
-    else if (a === '--only') run.only.push(...value(rest, i++, a).split(',').map((s) => s.trim()).filter(Boolean));
+    else if (a === '--only')
+      run.only.push(
+        ...value(rest, i++, a)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      );
     else if (a === '--json') run.json = value(rest, i++, a);
     else if (a === '--html') run.html = value(rest, i++, a);
     else if (a === '--timeout') {

@@ -66,8 +66,10 @@ function context(ev: Evidence): string[] {
   const lines: string[] = [];
   if (ev.error) lines.push(`The app threw: ${ev.error}`);
   if (ev.timedOut) lines.push('The app was still running at the time limit and was stopped');
-  for (const w of ev.warps) lines.push(`Prova paused ${w.seconds} s (${seconds(w.at - startOf(ev))}): ${w.why}`);
-  for (const s of ev.steps) lines.push(`Step “${s.step}” fired ${s.trigger}: ${s.did.join(', ') || 'no change'}`);
+  for (const w of ev.warps)
+    lines.push(`Prova paused ${w.seconds} s (${seconds(w.at - startOf(ev))}): ${w.why}`);
+  for (const s of ev.steps)
+    lines.push(`Step “${s.step}” fired ${s.trigger}: ${s.did.join(', ') || 'no change'}`);
   return lines;
 }
 

@@ -23,7 +23,11 @@ export interface WarpRecord {
  */
 export const WARPS: Readonly<Record<string, readonly Warp[]>> = {
   'sep10.jwt-expires': [
-    { after: { method: 'POST', path: '/auth' }, seconds: 61, why: 'The user waits a minute after logging in' },
+    {
+      after: { method: 'POST', path: '/auth' },
+      seconds: 61,
+      why: 'The user waits a minute after logging in',
+    },
   ],
   'sep38.quote-expires': [
     { after: { method: 'POST', path: '/sep38/quote' }, seconds: 6, why: 'The user reads the quote for 6 s' },

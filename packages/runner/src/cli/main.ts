@@ -49,9 +49,14 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
 
 function list(io: CliIo): number {
   const scenarios = coreScenarios(
-    loadConfig({ PROVA_PUBLIC_URL: ANCHOR_URL, PROVA_SIGNING_SECRET: Keypair.random().secret(), PROVA_JWT_SECRET: 'x'.repeat(48) }),
+    loadConfig({
+      PROVA_PUBLIC_URL: ANCHOR_URL,
+      PROVA_SIGNING_SECRET: Keypair.random().secret(),
+      PROVA_JWT_SECRET: 'x'.repeat(48),
+    }),
   );
-  for (const s of scenarios) io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
+  for (const s of scenarios)
+    io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
   return 0;
 }
 
@@ -80,7 +85,11 @@ export async function main(args: string[], io: CliIo): Promise<number> {
     }
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    io.err(e instanceof UsageError ? `prova: ${message}\n` : `prova: ${e instanceof Error ? (e.stack ?? message) : message}\n`);
+    io.err(
+      e instanceof UsageError
+        ? `prova: ${message}\n`
+        : `prova: ${e instanceof Error ? (e.stack ?? message) : message}\n`,
+    );
     return 2;
   }
 }

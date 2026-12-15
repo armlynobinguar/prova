@@ -18,7 +18,12 @@ export interface DemoOptions {
   dedupeCallbacks?: boolean;
 }
 
-const SENDER = { type: 'sep31-sender', first_name: 'Ana', last_name: 'Cruz', email_address: 'ana.cruz@example.com' };
+const SENDER = {
+  type: 'sep31-sender',
+  first_name: 'Ana',
+  last_name: 'Cruz',
+  email_address: 'ana.cruz@example.com',
+};
 const RECEIVER = {
   type: 'sep31-receiver',
   first_name: 'Ben',
@@ -27,7 +32,11 @@ const RECEIVER = {
   bank_number: '010',
 };
 /** Made-up answers for fields an anchor may ask for later. */
-const EXTRA: Record<string, string> = { birth_date: '1990-01-01', address: '1 Rizal Ave, Manila', id_number: 'P1234567' };
+const EXTRA: Record<string, string> = {
+  birth_date: '1990-01-01',
+  address: '1 Rizal Ave, Manila',
+  id_number: 'P1234567',
+};
 
 const AMOUNT = '100';
 const FINAL = new Set(['completed', 'refunded', 'error', 'expired']);
@@ -99,7 +108,12 @@ async function send(ctx: RunContext, o: DemoOptions, onStatus: (status: string) 
   if (!tx) return;
 
   await authed(ctx, s, 'PUT', `${info.payments}/transactions/${tx.id}/callback`, { url: ctx.callbackUrl });
-  await ctx.pay({ to: tx.stellar_account_id, amount: tx.amount_in ?? AMOUNT, memo: tx.stellar_memo, memoType: tx.stellar_memo_type });
+  await ctx.pay({
+    to: tx.stellar_account_id,
+    amount: tx.amount_in ?? AMOUNT,
+    memo: tx.stellar_memo,
+    memoType: tx.stellar_memo_type,
+  });
   await watch(ctx, s, tx.id, onStatus);
 }
 
@@ -111,10 +125,17 @@ async function register(ctx: RunContext, s: Session, person: Record<string, stri
     const { id } = (await put.json()) as { id?: string };
     if (!put.ok || !id) throw new Error(`SEP-12 refused ${person.first_name}: ${put.status}`);
     const get = await authed(ctx, s, 'GET', `${s.info.kyc}/customer?id=${id}&type=${person.type}`);
-    const c = (await get.json()) as { status?: string; message?: string; fields?: Record<string, { optional?: boolean }> };
+    const c = (await get.json()) as {
+      status?: string;
+      message?: string;
+      fields?: Record<string, { optional?: boolean }>;
+    };
     if (c.status === 'ACCEPTED') return id;
     if (c.status === 'REJECTED') {
-      ctx.note('told-user', `${person.first_name} can’t send or receive with this anchor: ${c.message ?? 'rejected'}.`);
+      ctx.note(
+        'told-user',
+        `${person.first_name} can’t send or receive with this anchor: ${c.message ?? 'rejected'}.`,
+      );
       return null;
     }
     if (c.status === 'NEEDS_INFO') {
@@ -171,7 +192,11 @@ interface OpenTransaction {
 }
 
 /** SEP-31: opens the transaction, backing off 1, 2, 4… s while the anchor answers 5xx. */
-async function openTransfer(ctx: RunContext, s: Session, body: Record<string, string>): Promise<OpenTransaction | null> {
+async function openTransfer(
+  ctx: RunContext,
+  s: Session,
+  body: Record<string, string>,
+): Promise<OpenTransaction | null> {
   let wait = 1_000;
   for (let attempt = 0; attempt < 8; attempt++) {
     const res = await authed(ctx, s, 'POST', `${s.info.payments}/transactions`, body);
@@ -192,7 +217,12 @@ async function openTransfer(ctx: RunContext, s: Session, body: Record<string, st
 }
 
 /** Polls the transaction until it is final, acting on each status it moves through. */
-async function watch(ctx: RunContext, s: Session, id: string, onStatus: (status: string) => void): Promise<void> {
+async function watch(
+  ctx: RunContext,
+  s: Session,
+  id: string,
+  onStatus: (status: string) => void,
+): Promise<void> {
   for (let i = 0; i < 30; i++) {
     const res = await authed(ctx, s, 'GET', `${s.info.payments}/transactions/${id}`);
     const { transaction } = (await res.json()) as { transaction?: { status: string } };

@@ -4,7 +4,20 @@ import { parseArgs, UsageError } from '../src/cli/args.ts';
 describe('parseArgs', () => {
   it('reads a run with every option', () => {
     expect(
-      parseArgs(['run', 'app.ts', '--only', 'sep1.toml, sep31.refund', '--html', 'r.html', '--json', 'r.json', '--no-evidence', '--timeout', '3', '-q']),
+      parseArgs([
+        'run',
+        'app.ts',
+        '--only',
+        'sep1.toml, sep31.refund',
+        '--html',
+        'r.html',
+        '--json',
+        'r.json',
+        '--no-evidence',
+        '--timeout',
+        '3',
+        '-q',
+      ]),
     ).toEqual({
       kind: 'run',
       app: 'app.ts',

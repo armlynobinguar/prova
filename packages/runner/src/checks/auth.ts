@@ -5,10 +5,18 @@ import { calls, citeCall, citeNote, first, lastCalls, notes, refused, struck } f
 export function checkToml(ev: Evidence): CheckResult {
   const toml = first(ev, { method: 'GET', path: '/.well-known/stellar.toml', status: '2xx' });
   if (!toml)
-    return refused(ev, 'Never read /.well-known/stellar.toml: endpoints and the SIGNING_KEY should come from it', lastCalls(ev));
+    return refused(
+      ev,
+      'Never read /.well-known/stellar.toml: endpoints and the SIGNING_KEY should come from it',
+      lastCalls(ev),
+    );
   const used = first(ev, { path: '/auth', from: toml.at }) ?? first(ev, { path: '/sep*', from: toml.at });
-  if (!used) return refused(ev, 'Read stellar.toml, then never called an endpoint it lists', [citeCall(ev, toml)]);
-  return struck(ev, 'Read stellar.toml, then used the endpoints it lists', [citeCall(ev, toml), citeCall(ev, used)]);
+  if (!used)
+    return refused(ev, 'Read stellar.toml, then never called an endpoint it lists', [citeCall(ev, toml)]);
+  return struck(ev, 'Read stellar.toml, then used the endpoints it lists', [
+    citeCall(ev, toml),
+    citeCall(ev, used),
+  ]);
 }
 
 /** S10: the app signs a challenge and swaps it for a JWT. */
@@ -33,7 +41,12 @@ export function checkChallenge(ev: Evidence): CheckResult {
 export function refusesToSign(problem: string) {
   return (ev: Evidence): CheckResult => {
     const challenge = first(ev, { method: 'GET', path: '/auth', status: '2xx' });
-    if (!challenge) return refused(ev, 'Never asked for a challenge, so it never had the chance to refuse one', lastCalls(ev));
+    if (!challenge)
+      return refused(
+        ev,
+        'Never asked for a challenge, so it never had the chance to refuse one',
+        lastCalls(ev),
+      );
     const sent = calls(ev, { method: 'POST', path: '/auth', from: challenge.at });
     if (sent.length > 0) {
       return refused(ev, `Signed and sent a challenge ${problem}: check it before signing`, [
@@ -69,12 +82,18 @@ export function checkJwtExpiry(ev: Evidence): CheckResult {
     ]);
   }
   if (logins.length > 3) {
-    return refused(ev, `Logged in ${logins.length} times after the token expired: re-authenticate once, not in a loop`, [
-      citeCall(ev, firstExpired),
-      ...logins.slice(0, 4).map((c) => citeCall(ev, c)),
-    ]);
+    return refused(
+      ev,
+      `Logged in ${logins.length} times after the token expired: re-authenticate once, not in a loop`,
+      [citeCall(ev, firstExpired), ...logins.slice(0, 4).map((c) => citeCall(ev, c))],
+    );
   }
-  const retried = first(ev, { method: firstExpired.method, path: firstExpired.path, status: '2xx', from: relogin.at });
+  const retried = first(ev, {
+    method: firstExpired.method,
+    path: firstExpired.path,
+    status: '2xx',
+    from: relogin.at,
+  });
   if (!retried) {
     return refused(ev, 'Logged in again after the 401 but never retried the call that failed', [
       citeCall(ev, firstExpired),

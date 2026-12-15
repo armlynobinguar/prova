@@ -13,7 +13,10 @@ import { UsageError } from './args.ts';
 export async function loadApp(file: string, cwd = process.cwd()): Promise<AppUnderTest> {
   const path = resolve(cwd, file);
   if (!existsSync(path)) throw new UsageError(`No file at ${path}`);
-  const mod = (await tsImport(pathToFileURL(path).href, import.meta.url)) as { default?: unknown; app?: unknown };
+  const mod = (await tsImport(pathToFileURL(path).href, import.meta.url)) as {
+    default?: unknown;
+    app?: unknown;
+  };
   // A file compiled as CommonJS keeps its exports one level down, under `default`.
   const inner = (mod.default as { default?: unknown } | undefined)?.default;
   const candidate = inner ?? mod.default ?? mod.app;

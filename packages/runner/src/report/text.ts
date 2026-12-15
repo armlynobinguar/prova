@@ -9,7 +9,12 @@ export interface Paint {
 }
 
 const wrap = (open: string) => (s: string) => `\x1b[${open}m${s}\x1b[0m`;
-export const COLOURS: Paint = { lime: wrap('38;5;191'), coral: wrap('38;5;203'), dim: wrap('2'), bold: wrap('1') };
+export const COLOURS: Paint = {
+  lime: wrap('38;5;191'),
+  coral: wrap('38;5;203'),
+  dim: wrap('2'),
+  bold: wrap('1'),
+};
 export const PLAIN: Paint = { lime: (s) => s, coral: (s) => s, dim: (s) => s, bold: (s) => s };
 
 /** One line per scenario, as it finishes: "✓ struck   S10  JWT expires mid-flow". */

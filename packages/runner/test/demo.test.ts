@@ -45,6 +45,8 @@ describe('the demo app', () => {
   it('only runs the scenarios asked for, and refuses unknown ones', async () => {
     const report = await runApp(demoApp(), { only: ['sep31.refund', 'sep1.toml'] });
     expect(report.results.map((r) => r.id)).toEqual(['sep1.toml', 'sep31.refund']);
-    await expect(runApp(demoApp(), { only: ['sep99.nope'] })).rejects.toThrow(/No scenario called sep99.nope/);
+    await expect(runApp(demoApp(), { only: ['sep99.nope'] })).rejects.toThrow(
+      /No scenario called sep99.nope/,
+    );
   });
 });

@@ -46,7 +46,8 @@ export function createHarness(o: HarnessOptions) {
   const transactions = new MemoryTransactionStore();
 
   const sendCallback = async (url: string, init: RequestInit): Promise<Response> => {
-    if (url.startsWith(APP_URL) && o.deliver) return new Response(null, { status: await o.deliver(url, init) });
+    if (url.startsWith(APP_URL) && o.deliver)
+      return new Response(null, { status: await o.deliver(url, init) });
     // A callback URL outside the run can't be reached: say so the way a dead host would.
     throw new TypeError(`fetch failed: ${new URL(url).host} is outside the Prova run`);
   };

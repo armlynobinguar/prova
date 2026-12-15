@@ -35,7 +35,11 @@ class RunStopped extends Error {
  * the app do its whole flow, stops the scenario, and keeps everything that
  * happened as evidence for the scenario's check.
  */
-export async function runScenario(app: AppUnderTest, scenarioId: string, o: RunOptions = {}): Promise<ScenarioRun> {
+export async function runScenario(
+  app: AppUnderTest,
+  scenarioId: string,
+  o: RunOptions = {},
+): Promise<ScenarioRun> {
   const clock = new VirtualClock(o.clockStart);
   const started = Date.now();
   const virtualStart = clock.now();
@@ -97,7 +101,8 @@ export async function runScenario(app: AppUnderTest, scenarioId: string, o: RunO
           ...(p.asset !== undefined ? { asset: p.asset } : {}),
         }),
       });
-      if (!res.ok) throw new Error(`Prova refused the payment: ${((await res.json()) as { error?: string }).error}`);
+      if (!res.ok)
+        throw new Error(`Prova refused the payment: ${((await res.json()) as { error?: string }).error}`);
       return (await res.json()) as PaymentRecord;
     },
     note: (kind, detail) => notes.push({ at: clock.now(), kind, detail }),
@@ -137,7 +142,9 @@ export async function runScenario(app: AppUnderTest, scenarioId: string, o: RunO
     callbacks: harness.callbacks.list(ALL).reverse(),
     delivered,
     payments: harness.payments.list(ALL).reverse(),
-    transactions: harness.transactions.list().map((tx) => ({ ...harness.desk.view(tx), history: tx.history })),
+    transactions: harness.transactions
+      .list()
+      .map((tx) => ({ ...harness.desk.view(tx), history: tx.history })),
     notes,
     warps: pace.records,
     error,

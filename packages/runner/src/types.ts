@@ -41,7 +41,13 @@ export interface RunContext {
    * Pays a SEP-31 transaction the way Horizon would report it: no wallet, no funds.
    * Pass exactly what the anchor asked for, or anything else to see it refused.
    */
-  pay: (payment: { to: string; amount: string; memo?: string; memoType?: string; asset?: string }) => Promise<PaymentRecord>;
+  pay: (payment: {
+    to: string;
+    amount: string;
+    memo?: string;
+    memoType?: string;
+    asset?: string;
+  }) => Promise<PaymentRecord>;
   /** Tells Prova what your app did. Checks read these. */
   note: (kind: Note['kind'], detail: string) => void;
   /** Which scenario is running. A real app ignores this; it is here for logs. */

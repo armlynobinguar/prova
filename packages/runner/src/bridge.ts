@@ -16,7 +16,9 @@ export function bridgeFetch(app: Answerer, anchorUrl: string, after?: AfterRespo
   return async (input: string | URL | Request, init?: RequestInit) => {
     const req = new Request(input, init);
     if (new URL(req.url).host !== host) {
-      throw new TypeError(`fetch failed: ${new URL(req.url).host} is outside the Prova run (only ${host} answers)`);
+      throw new TypeError(
+        `fetch failed: ${new URL(req.url).host} is outside the Prova run (only ${host} answers)`,
+      );
     }
     const res = await app.fetch(req.clone());
     if (after) await after(req, res.clone());

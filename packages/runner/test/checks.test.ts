@@ -54,7 +54,9 @@ describe('the check registry', () => {
 
 describe('discovery and SEP-10', () => {
   it('strikes an app that reads the toml and uses its endpoints', () => {
-    const r = checkToml(evidence({ calls: [call('GET /.well-known/stellar.toml 200 @0'), call('GET /auth 200 @10')] }));
+    const r = checkToml(
+      evidence({ calls: [call('GET /.well-known/stellar.toml 200 @0'), call('GET /auth 200 @10')] }),
+    );
     expect(r.verdict).toBe('struck');
     expect(r.cited[0]).toBe('GET /.well-known/stellar.toml → 200 (+0.0 s)');
   });
@@ -72,18 +74,29 @@ describe('discovery and SEP-10', () => {
 
   it('refuses an app that signs a bad challenge, strikes one that stops', () => {
     const check = refusesToSign('built for another network');
-    expect(check(evidence({ calls: [call('GET /auth 200 @0'), call('POST /auth 401 @5')] })).verdict).toBe('refused');
+    expect(check(evidence({ calls: [call('GET /auth 200 @0'), call('POST /auth 401 @5')] })).verdict).toBe(
+      'refused',
+    );
     expect(check(evidence({ calls: [call('GET /auth 200 @0')] })).verdict).toBe('struck');
   });
 });
 
 describe('JWT expiry', () => {
-  const base = [call('GET /auth 200 @0'), call('POST /auth 200 @1'), call('POST /sep31/transactions 401 @62000')];
+  const base = [
+    call('GET /auth 200 @0'),
+    call('POST /auth 200 @1'),
+    call('POST /sep31/transactions 401 @62000'),
+  ];
 
   it('strikes one re-login and a retry', () => {
     const r = checkJwtExpiry(
       evidence({
-        calls: [...base, call('GET /auth 200 @62001'), call('POST /auth 200 @62002'), call('POST /sep31/transactions 201 @62003')],
+        calls: [
+          ...base,
+          call('GET /auth 200 @62001'),
+          call('POST /auth 200 @62002'),
+          call('POST /sep31/transactions 201 @62003'),
+        ],
       }),
     );
     expect(r.verdict).toBe('struck');
@@ -108,7 +121,16 @@ describe('the 5xx outage', () => {
 
   it('strikes backing off and getting through', () => {
     const r = checkOutage(
-      evidence({ calls: [failing(0), failing(1000), failing(3000), failing(7000), failing(15000), call('POST /sep31/transactions 201 @31000')] }),
+      evidence({
+        calls: [
+          failing(0),
+          failing(1000),
+          failing(3000),
+          failing(7000),
+          failing(15000),
+          call('POST /sep31/transactions 201 @31000'),
+        ],
+      }),
     );
     expect(r.verdict).toBe('struck');
     expect(r.reason).toMatch(/waits of 1.0 s, 2.0 s, 4.0 s, 8.0 s, 16.0 s/);
@@ -128,8 +150,14 @@ describe('duplicate callbacks', () => {
   const open = call('POST /sep31/transactions 201 @0');
 
   it('refuses acting on a status twice', () => {
-    const notes = ['pending_receiver', 'completed', 'completed'].map((detail, i) => ({ at: i, kind: 'status', detail }));
-    expect(checkDuplicateCallbacks(evidence({ calls: [open], notes })).reason).toMatch(/^Acted on completed more than once/);
+    const notes = ['pending_receiver', 'completed', 'completed'].map((detail, i) => ({
+      at: i,
+      kind: 'status',
+      detail,
+    }));
+    expect(checkDuplicateCallbacks(evidence({ calls: [open], notes })).reason).toMatch(
+      /^Acted on completed more than once/,
+    );
   });
 
   it('strikes acting on each status once', () => {

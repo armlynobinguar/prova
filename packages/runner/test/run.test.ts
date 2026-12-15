@@ -62,7 +62,11 @@ describe('runScenario', () => {
       {
         name: 'payer',
         async run(ctx) {
-          const record = await ctx.pay({ to: 'GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX', amount: '1', memo: '1' });
+          const record = await ctx.pay({
+            to: 'GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX',
+            amount: '1',
+            memo: '1',
+          });
           ctx.note('paid', record.outcome);
         },
       },
