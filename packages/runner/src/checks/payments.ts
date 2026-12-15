@@ -109,7 +109,8 @@ export function checkOutage(ev: Evidence): CheckResult {
   const firstFailure = failures[0];
   if (!firstFailure) return refused(ev, 'Never sent a SEP-31 transaction, so the outage never hit it', lastCalls(ev));
   const recovered = first(ev, { method: 'POST', path: '/sep31/transactions', status: '2xx', from: firstFailure.at });
-  const during = calls(ev, { path: '/sep31/*', from: firstFailure.at, ...(recovered ? { before: recovered.at + 1 } : {}) });
+  // The failed tries, then the one that got through: calls after that are the app carrying on.
+  const during = [...failures, ...(recovered ? [recovered] : [])];
   const gaps = during.slice(1).map((c, i) => c.at - during[i]!.at);
   const shortest = gaps.length ? Math.min(...gaps) : Infinity;
   if (during.length > 15 || shortest < 500) {
