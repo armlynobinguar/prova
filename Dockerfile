@@ -12,6 +12,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/anchor/package.json packages/anchor/
 COPY packages/playground/package.json packages/playground/
 COPY packages/runner/package.json packages/runner/
+COPY packages/extension/package.json packages/extension/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build:playground
