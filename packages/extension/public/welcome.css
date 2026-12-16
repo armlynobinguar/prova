@@ -1,0 +1,128 @@
+body {
+  font-size: 15px;
+  line-height: 1.55;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 32px 56px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.top .brand {
+  font-size: 22px;
+}
+h1 {
+  max-width: 760px;
+  font: 600 clamp(38px, 6vw, 64px) / 1 var(--serif);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  list-style: none;
+}
+ol > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+ol p {
+  color: #c9c4b8;
+  font-size: 14px;
+}
+h2 {
+  font: 600 22px var(--sans);
+}
+.step-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 34px;
+  background: var(--ink-3);
+  clip-path: var(--hallmark);
+  font: 14px var(--mono);
+}
+.is-done .step-mark {
+  background: var(--lime);
+  color: var(--ink);
+}
+main .btn {
+  min-height: 40px;
+  font-size: 14px;
+}
+main .btn-sm {
+  min-height: 28px;
+  font-size: 12px;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.field {
+  display: flex;
+  gap: 8px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgb(237 233 223 / 28%);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 13px var(--mono);
+}
+ol .said {
+  color: var(--amber);
+  font-size: 13px;
+}
+ol .said.is-ok {
+  color: var(--lime);
+}
+.said:empty,
+.sites:empty {
+  display: none;
+}
+.sites {
+  width: 100%;
+}
+.sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.next {
+  font-size: 17px;
+}
+kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 0.85em;
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to Prova</title>
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="welcome.css" />
+    <script type="module" src="welcome.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <img src="icons/icon.svg" alt="" width="30" height="30" />
+        <span class="brand">Prova</span>
+        <span class="quiet mono">for DevTools</span>
+      </div>
+      <h1>Every SEP call, checked as you click.</h1>
+      <ol>
+        <li id="step-pin">
+          <span class="step-mark" data-n="1">1</span>
+          <h2>Pin Prova</h2>
+          <p>
+            Click the puzzle piece in Chrome’s toolbar, then the pin next to Prova. Its badge counts the
+            problems in the tab you’re on.
+          </p>
+        </li>
+        <li id="step-sites">
+          <span class="step-mark" data-n="2">2</span>
+          <h2>Allow your app</h2>
+          <p>Prova runs only on sites you allow. Reload your app once after allowing it.</p>
+          <button id="allow-local" type="button" class="btn">Allow localhost</button>
+          <form id="site-form">
+            <label for="site">Or another site</label>
+            <div class="field">
+              <input id="site" type="text" inputmode="url" placeholder="https://staging.example.com" />
+              <button type="submit" class="btn">Allow</button>
+            </div>
+            <p id="site-said" class="said" role="alert"></p>
+          </form>
+          <ul id="sites" class="plain sites" aria-label="Allowed sites"></ul>
+        </li>
+        <li id="step-anchor">
+          <span class="step-mark" data-n="3">3</span>
+          <h2>Connect your anchor</h2>
+          <p>Optional. Run scenarios and send a tab to Prova. Start an anchor with <code>pnpm dev</code>.</p>
+          <form id="anchor-form">
+            <label for="anchor-url">Your Prova anchor</label>
+            <div class="field">
+              <input id="anchor-url" type="text" inputmode="url" />
+              <button type="submit" class="btn">Connect</button>
+            </div>
+            <p id="anchor-said" class="said" role="status"></p>
+          </form>
+        </li>
+      </ol>
+      <p class="next">
+        Then open your app, press <kbd>F12</kbd> (<kbd>⌥⌘I</kbd> on a Mac) and pick the
+        <strong>Prova</strong> tab.
+      </p>
+      <p class="quiet">
+        Nothing leaves your browser: calls are kept in memory until you clear them or close the tab.
+      </p>
+    </main>
+  </body>
+</html>
