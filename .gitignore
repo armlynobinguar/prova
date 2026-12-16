@@ -19,3 +19,6 @@ playwright-report/
 
 # useprova.dev build output
 dist-site/
+
+# The extension as its browser tests load it
+dist-e2e/
