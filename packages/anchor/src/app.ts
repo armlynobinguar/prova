@@ -1,5 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
+import { allowBrowsers } from './cors.ts';
 import { provaSep31Routes } from './sep31/inspect.ts';
 import { recordCalls, type CallVariables } from './calls/middleware.ts';
 import { MemoryCallStore, type CallStore } from './calls/store.ts';
@@ -107,6 +108,8 @@ export function createAnchor(deps: AppDeps) {
     c.set('account', null);
     await next();
   });
+  // Before recording, so a browser's preflights don't show up as calls your app made.
+  app.use('*', allowBrowsers());
   app.use('*', recordCalls(calls, now));
   // A scenario step a request fires applies to that very request, so it goes before the faults.
   app.use('*', async (c, next) => {
