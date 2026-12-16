@@ -5,8 +5,10 @@ export interface AnchorConfig {
   port: number;
   /** Base URL clients reach the anchor on, e.g. https://acme.useprova.dev */
   publicUrl: string;
-  /** Host part of publicUrl. Used as the SEP-10 home domain and web auth domain. */
+  /** The SEP-10 home domain in every challenge. Defaults to publicUrl's host. */
   homeDomain: string;
+  /** Host part of publicUrl: the SEP-10 web auth domain, where WEB_AUTH_ENDPOINT lives. */
+  webAuthDomain: string;
   networkPassphrase: string;
   /** Secret seed of the SEP-10 signing key (S...). Never logged. */
   signingSecret: string;
@@ -119,11 +121,17 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
 
   const port = positiveInt(env, 'PORT', 8080, problems);
   const publicUrl = (env.PROVA_PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
-  let homeDomain = '';
+  let webAuthDomain = '';
   try {
-    homeDomain = new URL(publicUrl).host;
+    webAuthDomain = new URL(publicUrl).host;
   } catch {
     problems.push(`PROVA_PUBLIC_URL must be an absolute URL, got "${publicUrl}"`);
+  }
+
+  // Standing in for another anchor (the extension can route a tab here): wallets check the challenge names it.
+  const homeDomain = env.PROVA_HOME_DOMAIN?.trim() || webAuthDomain;
+  if (/[/\s]/.test(homeDomain)) {
+    problems.push(`PROVA_HOME_DOMAIN must be a bare domain like anchor.example.com, got "${homeDomain}"`);
   }
 
   const networkPassphrase = env.PROVA_NETWORK_PASSPHRASE ?? Networks.TESTNET;
@@ -189,6 +197,7 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
     port,
     publicUrl,
     homeDomain,
+    webAuthDomain,
     networkPassphrase,
     signingSecret,
     jwtSecret,

@@ -27,7 +27,7 @@ export function verifyChallenge(
       serverAccount,
       config.networkPassphrase,
       config.homeDomain,
-      config.homeDomain,
+      config.webAuthDomain,
     );
     const maxTime = Number(tx.timeBounds?.maxTime ?? 0);
     if (maxTime > 0 && nowSeconds > maxTime) {
@@ -42,7 +42,7 @@ export function verifyChallenge(
       config.networkPassphrase,
       [signer],
       config.homeDomain,
-      config.homeDomain,
+      config.webAuthDomain,
     );
     return { ok: true, account: clientAccountID, memo, challengeHash: tx.hash().toString('hex') };
   } catch (err) {

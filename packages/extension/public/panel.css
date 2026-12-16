@@ -1,0 +1,174 @@
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.record {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 12px var(--mono);
+  cursor: pointer;
+}
+.record.is-on .dot {
+  background: var(--coral);
+}
+.anchor {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}
+.anchor span {
+  color: var(--lime);
+}
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 14px;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink-2);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(280px, 2fr) 3fr;
+  min-height: 0;
+}
+.list {
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 1px solid rgb(237 233 223 / 7%);
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+}
+.row:hover {
+  background: rgb(237 233 223 / 4%);
+}
+.row[aria-pressed='true'] {
+  background: rgb(237 233 223 / 9%);
+}
+.row:focus-visible {
+  outline-offset: -2px;
+}
+.method {
+  width: 48px;
+  color: var(--muted);
+  font: 11px var(--mono);
+  text-align: left;
+}
+.count,
+.status {
+  font: 11px var(--mono);
+}
+.status {
+  width: 40px;
+  text-align: right;
+}
+.status.is-bad {
+  color: var(--coral);
+}
+#detail {
+  overflow: auto;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 24px;
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.detail h2 {
+  font: 600 19px var(--sans);
+}
+.detail .quiet {
+  overflow-wrap: anywhere;
+}
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.check-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sign {
+  width: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.is-ok {
+  color: var(--lime);
+}
+.is-bad {
+  color: var(--coral);
+}
+.is-note {
+  color: var(--amber);
+}
+.ref {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.detail pre {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--ink-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* DevTools docked to the side leaves little width: the call goes under the list. */
+@media (max-width: 640px) {
+  main {
+    grid-template-rows: minmax(120px, 2fr) 3fr;
+    grid-template-columns: 1fr;
+  }
+  .list {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

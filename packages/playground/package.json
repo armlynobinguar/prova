@@ -6,6 +6,13 @@
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./dom": "./src/ui/dom.ts",
+    "./format": "./src/ui/format.ts",
+    "./toml": "./src/flow/toml.ts",
+    "./units": "./src/flow/units.ts"
+  },
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit -p .",

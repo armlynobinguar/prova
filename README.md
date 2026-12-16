@@ -50,6 +50,12 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 
 <img src="docs/images/playground.png" alt="Prova's playground: options, the eight steps with their results, the transaction's status timeline and the request inspector" />
 
+### Check your app in DevTools
+
+<img src="docs/images/extension-panel.png" alt="Prova for DevTools: a transfer's calls, and a payment one stroop short with the check it failed" />
+
+`pnpm build:extension`, then load `packages/extension/dist` in Chrome. [How to set it up](docs/EXTENSION.md).
+
 ## How Prova says no
 
 | When you want to test…                  | …Prova                                                    |     |
@@ -81,6 +87,9 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - **Find out which scenarios your app handles.** `prova run my-app.ts` puts it through all 14 in under a
   second and calls each one struck or refused, with the requests, steps and callbacks that prove it, in the
   terminal, as JSON for CI or as one HTML page. [How the runner works](docs/RUNNER.md).
+- **Check calls as you click.** [Prova for DevTools](docs/EXTENSION.md) is a Chrome extension that lists every
+  SEP call your app makes and says what's wrong with it: a reused challenge, an expired quote, a payment with
+  the wrong memo. It works with any anchor, and can send a tab to Prova with no change to your app.
 - **See exactly what your app sent.** Every request is kept with its SEP, status, timing, body and
   account, ready for a check to judge.
 - **Trust the run.** KYC and quotes are deterministic: the same inputs give the same answers, every time.
@@ -101,7 +110,7 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - [x] Scenario engine and the 14 core scenarios
 - [x] Runner, checks and the `prova` CLI, with JSON and HTML reports, and a demo app refused twice on purpose
 - [ ] Web app: runs, call inspector, scenarios, settings and run comparison
-- [ ] Browser extension: DevTools panel, popup and welcome page
+- [x] Browser extension: DevTools panel, popup and welcome page
 - [ ] Signed reports anchored on testnet, a verify page, share links and a GitHub Action
 - [ ] Launch
 
@@ -129,9 +138,12 @@ The [guide](docs/GUIDE.md) has the full walkthrough (a SEP-10 login in TypeScrip
 call log), how to run Prova inside your tests, every endpoint and every setting.
 
 ```
-packages/anchor/   the mock anchor (Hono on Node): SEP-1, 10, 12 and 38, call recording
-site/              the landing page at useprova.dev
-docs/              the guide and the README images
+packages/anchor/     the mock anchor (Hono on Node): SEP-1, 10, 12, 31 and 38, scenarios, call recording
+packages/playground/ the browser walkthrough
+packages/runner/     the prova command and its checks
+packages/extension/  Prova for DevTools, the Chrome extension
+site/                the landing page at useprova.dev
+docs/                the guide and the README images
 ```
 
 ### Docker

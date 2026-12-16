@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Somebody's app</title>
+  </head>
+  <body>
+    <h1>Somebody’s app</h1>
+    <button id="fetch">Read the anchor with fetch</button>
+    <button id="xhr">Read the anchor with XMLHttpRequest</button>
+    <button id="quote">Ask for a quote without logging in</button>
+    <button id="other">Call something else</button>
+    <pre id="out"></pre>
+    <script>
+      const TOML = 'https://testanchor.stellar.org/.well-known/stellar.toml';
+      const out = document.getElementById('out');
+      const read = (toml, key) => new RegExp(`^${key}="(.*)"$`, 'm').exec(toml)[1];
+      let toml = '';
+      const on = (id, run) =>
+        document.getElementById(id).addEventListener('click', () =>
+          Promise.resolve()
+            .then(run)
+            .then(
+              (text) => (out.textContent = text),
+              (err) => (out.textContent = `error: ${err.message}`),
+            ),
+        );
+      on('fetch', async () => {
+        toml = await (await fetch(TOML)).text();
+        return read(toml, 'WEB_AUTH_ENDPOINT');
+      });
+      on(
+        'xhr',
+        () =>
+          new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', TOML);
+            xhr.setRequestHeader('accept', 'text/plain');
+            xhr.onload = () => resolve(`xhr ${read(xhr.responseText, 'WEB_AUTH_ENDPOINT')}`);
+            xhr.onerror = () => reject(new Error('xhr failed'));
+            xhr.send();
+          }),
+      );
+      on('quote', async () => {
+        const res = await fetch(`${read(toml, 'ANCHOR_QUOTE_SERVER')}/quote`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ sell_asset: 'USDC', buy_asset: 'iso4217:PHP', sell_amount: '10' }),
+        });
+        return `quote ${res.status}`;
+      });
+      on('other', async () => `other ${(await fetch('/index.html')).status}`);
+    </script>
+  </body>
+</html>

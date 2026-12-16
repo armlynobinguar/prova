@@ -13,7 +13,8 @@ Each day is one branch and one pull request.
       HTML reports, a demo app that refuses two scenarios.
 - [ ] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector.
 - [ ] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.
-- [ ] **Day 8 · Browser extension.** DevTools panel, popup, welcome page.
+- [x] **Day 8 · Browser extension.** DevTools panel, popup, welcome page. Built ahead of days 6 and 7, as it
+      needs neither.
 - [ ] **Day 9 · Trust and CI.** Signed reports anchored on testnet, verify page, share links, GitHub Action.
 - [ ] **Day 10 · Launch.** Landing, docs, onboarding, states, deploy, demo.
 

@@ -306,7 +306,9 @@ A missing or not-yet-complete customer answers `400 { "error": "customer_info_ne
 Customers still `PROCESSING` or `REJECTED`, amounts outside the limits, and quotes that expired, belong to
 someone else or don't match the amount are refused with a message that says which.
 
-Prova's own inspection API, not part of any SEP:
+The SEP endpoints answer web pages on any origin (CORS), as the SEPs ask.
+
+Prova's own inspection API, not part of any SEP. Web pages on other origins can't read it:
 
 | Endpoint                                                                  | What it does                                            |
 | ------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -327,27 +329,28 @@ Prova's own inspection API, not part of any SEP:
 
 Set in `.env` (see [.env.example](../.env.example)):
 
-| Variable                       | Default                 | What it does                                               |
-| ------------------------------ | ----------------------- | ---------------------------------------------------------- |
-| `PORT`                         | `8080`                  | Port the anchor listens on                                 |
-| `PROVA_PUBLIC_URL`             | `http://localhost:8080` | Where clients reach it; its host is the SEP-10 home domain |
-| `PROVA_SIGNING_SECRET`         | from `pnpm keys`        | SEP-10 signing key (never logged)                          |
-| `PROVA_JWT_SECRET`             | from `pnpm keys`        | Secret the SEP-10 JWTs are signed with                     |
-| `PROVA_NETWORK_PASSPHRASE`     | Stellar testnet         | Any test network; the public network is refused            |
-| `PROVA_JWT_TTL_SECONDS`        | `86400`                 | How long a SEP-10 token lasts                              |
-| `PROVA_CHALLENGE_TTL_SECONDS`  | `900`                   | How long a SEP-10 challenge can be signed for              |
-| `PROVA_KYC_PROCESSING_SECONDS` | `0`                     | How long a complete customer stays `PROCESSING`            |
-| `PROVA_KYC_OUTCOME`            | `ACCEPTED`              | `ACCEPTED` or `REJECTED` once processing ends              |
-| `PROVA_QUOTE_TTL_SECONDS`      | `300`                   | Seconds from `POST /quote` to `expires_at`                 |
-| `PROVA_QUOTE_FEE_BPS`          | `50`                    | Fee in basis points of the sell amount                     |
-| `PROVA_USDC_ISSUER`            | Circle's testnet USDC   | The USDC Prova quotes                                      |
-| `PROVA_FIAT_RATES`             | `PHP:58.25,MXN:18.40`   | Fiat units per 1 USD; USD is always 1                      |
-| `PROVA_RECEIVING_ACCOUNT`      | the signing account     | Where senders pay SEP-31 transactions                      |
-| `PROVA_SEP31_MIN_AMOUNT`       | `1`                     | Smallest `amount` accepted, in USDC                        |
-| `PROVA_SEP31_MAX_AMOUNT`       | `10000`                 | Largest `amount` accepted, in USDC                         |
-| `PROVA_DELIVERY_SECONDS`       | `0`                     | How long a paid transaction stays `pending_receiver`       |
-| `PROVA_HORIZON_URL`            | Stellar testnet Horizon | Where payments are read from                               |
-| `PROVA_WATCH_PAYMENTS`         | `false`                 | Poll Horizon; off, pay through `POST /_prova/payments`     |
+| Variable                       | Default                 | What it does                                           |
+| ------------------------------ | ----------------------- | ------------------------------------------------------ |
+| `PORT`                         | `8080`                  | Port the anchor listens on                             |
+| `PROVA_PUBLIC_URL`             | `http://localhost:8080` | Where clients reach it                                 |
+| `PROVA_HOME_DOMAIN`            | that URL's host         | The SEP-10 home domain, to stand in for another anchor |
+| `PROVA_SIGNING_SECRET`         | from `pnpm keys`        | SEP-10 signing key (never logged)                      |
+| `PROVA_JWT_SECRET`             | from `pnpm keys`        | Secret the SEP-10 JWTs are signed with                 |
+| `PROVA_NETWORK_PASSPHRASE`     | Stellar testnet         | Any test network; the public network is refused        |
+| `PROVA_JWT_TTL_SECONDS`        | `86400`                 | How long a SEP-10 token lasts                          |
+| `PROVA_CHALLENGE_TTL_SECONDS`  | `900`                   | How long a SEP-10 challenge can be signed for          |
+| `PROVA_KYC_PROCESSING_SECONDS` | `0`                     | How long a complete customer stays `PROCESSING`        |
+| `PROVA_KYC_OUTCOME`            | `ACCEPTED`              | `ACCEPTED` or `REJECTED` once processing ends          |
+| `PROVA_QUOTE_TTL_SECONDS`      | `300`                   | Seconds from `POST /quote` to `expires_at`             |
+| `PROVA_QUOTE_FEE_BPS`          | `50`                    | Fee in basis points of the sell amount                 |
+| `PROVA_USDC_ISSUER`            | Circle's testnet USDC   | The USDC Prova quotes                                  |
+| `PROVA_FIAT_RATES`             | `PHP:58.25,MXN:18.40`   | Fiat units per 1 USD; USD is always 1                  |
+| `PROVA_RECEIVING_ACCOUNT`      | the signing account     | Where senders pay SEP-31 transactions                  |
+| `PROVA_SEP31_MIN_AMOUNT`       | `1`                     | Smallest `amount` accepted, in USDC                    |
+| `PROVA_SEP31_MAX_AMOUNT`       | `10000`                 | Largest `amount` accepted, in USDC                     |
+| `PROVA_DELIVERY_SECONDS`       | `0`                     | How long a paid transaction stays `pending_receiver`   |
+| `PROVA_HORIZON_URL`            | Stellar testnet Horizon | Where payments are read from                           |
+| `PROVA_WATCH_PAYMENTS`         | `false`                 | Poll Horizon; off, pay through `POST /_prova/payments` |
 
 ## How Prova differs from a real anchor
 
@@ -376,6 +379,7 @@ pnpm typecheck
 pnpm lint
 pnpm format:check
 pnpm build:playground && pnpm e2e   # the playground in a real browser, desktop and phone
+pnpm e2e:extension                  # the extension in Chromium
 ```
 
 `pnpm e2e` starts its own anchor with throwaway keys on port 8091 (`PROVA_E2E_PORT` to change it) and
@@ -397,6 +401,7 @@ packages/playground/ the browser walkthrough at /playground
   src/flow/        the steps, usable without a browser
   src/ui/          the page
   e2e/             Playwright tests
+packages/extension/ the Chrome extension, see EXTENSION.md
 site/              the landing page at useprova.dev
 ```
 
