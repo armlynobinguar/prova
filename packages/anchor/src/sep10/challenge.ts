@@ -59,7 +59,7 @@ export function buildChallenge(
     config.homeDomain,
     config.challengeTtlSeconds,
     network,
-    config.homeDomain,
+    config.webAuthDomain,
     memo ?? null,
   );
   return { ok: true, transaction, networkPassphrase: config.networkPassphrase };
