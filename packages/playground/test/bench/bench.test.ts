@@ -204,3 +204,17 @@ describe('scenarios', () => {
     expect(w.scenarios.state.problem).toBe('The anchor answered 404');
   });
 });
+
+describe('identify', () => {
+  it('names a request of the collection, however it was written, and any other by its path', async () => {
+    const { bench, run } = world();
+    await run('toml');
+    const written = { method: 'GET', url: `${ORIGIN}/sep38/info`, params: [], headers: [], body: '' };
+    expect(bench.identify(written)).toEqual({ id: 'quote-info', title: 'See what it trades' });
+    expect(bench.identify({ ...written, url: `${ORIGIN}/health` })).toEqual({
+      id: null,
+      title: 'GET /health',
+    });
+    expect(bench.identify({ ...written, url: '{{nope}}/x' })).toEqual({ id: null, title: 'GET {{nope}}/x' });
+  });
+});

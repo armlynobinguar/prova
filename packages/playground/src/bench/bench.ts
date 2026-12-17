@@ -151,6 +151,14 @@ export class Bench {
     return this.take(sent, requestId, title, false);
   }
 
+  /** Which of the collection's requests a draft amounts to, and what to call it. */
+  identify(draft: Draft): { id: string | null; title: string } {
+    const built = this.build(draft);
+    const template = built.ok ? requestById(matchOf(built.request, this.endpoints)) : undefined;
+    const path = built.ok ? new URL(built.request.url).pathname : draft.url;
+    return { id: template?.id ?? null, title: template?.title ?? `${draft.method} ${path}` };
+  }
+
   /** The requests that fill these names, with those that fill what they need in turn, in order. */
   fillersFor(names: readonly string[]): Template[] {
     const found = new Set<Template>();
