@@ -27,16 +27,10 @@ export function curlOf(call: SepCall): string {
   const { origin, pathname, search } = new URL(call.url);
   return toCurl(
     {
-      id: 0,
-      step: call.route,
       method: call.method,
       path: pathname + search,
       headers: call.bearer ? { authorization: 'Bearer' } : {},
       requestBody: call.requestBody,
-      status: call.status,
-      responseBody: call.responseBody,
-      ms: call.ms,
-      at: call.at,
     },
     origin,
   );
