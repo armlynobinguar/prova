@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli/main.ts';
+import { RunStore } from '../src/runs/store.ts';
 import type { RunReport } from '../src/types.ts';
 
 let dir: string;
@@ -29,6 +30,22 @@ describe('prova run', () => {
     expect(readFileSync(join(dir, 'report.html'), 'utf8')).toContain('12/14 scenarios');
     const json = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as RunReport;
     expect(json).toMatchObject({ version: 1, struck: 12, refused: 2 });
+  });
+
+  it('keeps each run for the dashboard, unless told not to', async () => {
+    const first = await prova('run', '--demo', '--only', 'sep1.toml');
+    expect(first.out).toContain('Kept as run 1 in');
+    await prova('run', '--demo', '--only', 'sep1.toml', '--quiet');
+    await prova('run', '--demo', '--only', 'sep1.toml', '--no-save');
+    const { runs } = await new RunStore(join(dir, '.prova', 'runs')).list();
+    expect(runs.map((r) => r.number)).toEqual([2, 1]);
+  });
+
+  it('still gives its verdict when the run can’t be kept', async () => {
+    writeFileSync(join(dir, 'taken'), 'a file, not a folder');
+    const r = await prova('run', '--demo', '--only', 'sep1.toml', '--runs', 'taken');
+    expect(r.code).toBe(0);
+    expect(r.err).toMatch(/couldn’t keep the run/);
   });
 
   it('exits 0 when every scenario it ran is struck', async () => {

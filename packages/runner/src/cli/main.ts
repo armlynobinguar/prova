@@ -7,6 +7,8 @@ import { ANCHOR_URL } from '../harness.ts';
 import { toHtml } from '../report/html.ts';
 import { toJson } from '../report/json.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
+import { originOf } from '../runs/origin.ts';
+import { RunStore } from '../runs/store.ts';
 import { runApp } from '../suite.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
@@ -43,6 +45,16 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
     const path = resolve(io.cwd, file);
     writeFileSync(path, text());
     io.out(`Wrote ${path}\n`);
+  }
+  if (c.runs !== null) {
+    const dir = resolve(io.cwd, c.runs);
+    try {
+      const run = await new RunStore(dir).save(report, originOf(io.cwd));
+      if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
+    } catch (e) {
+      // A read-only folder shouldn't turn a verdict into a crash.
+      io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
+    }
   }
   return report.refused > 0 ? 1 : 0;
 }
