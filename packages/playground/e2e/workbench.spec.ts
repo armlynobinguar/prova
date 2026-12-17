@@ -187,10 +187,15 @@ test('works from the keyboard alone', async ({ page, isMobile }) => {
   const tabs = page.getByRole('tablist', { name: 'Open requests' });
   await tabs.getByRole('tab', { name: /Read stellar.toml/ }).focus();
   await page.keyboard.press('ArrowLeft');
+  // The terminal loads, but leaves the keyboard in the row.
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeVisible();
+  await expect(tabs.getByRole('tab', { name: 'Terminal' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
   await expect(tabs.getByRole('tab', { name: 'Guided run' })).toBeFocused();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Walk a SEP-31 transfer');
   await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Delete');
-  await expect(tabs.getByRole('tab')).toHaveCount(1);
+  await expect(tabs.getByRole('tab')).toHaveCount(2);
   await expect(tabs.getByRole('tab', { name: 'Guided run' })).toBeFocused();
 });
