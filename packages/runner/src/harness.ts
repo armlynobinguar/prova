@@ -6,6 +6,7 @@ import {
   MemoryPaymentLog,
   MemoryTransactionStore,
   type AnchorConfig,
+  type CallRecord,
   type Scenario,
 } from '@prova/anchor';
 import { Keypair } from '@stellar/stellar-sdk';
@@ -26,6 +27,10 @@ export interface HarnessOptions {
   scenarios?: Scenario[];
   /** Where callbacks to APP_URL go. Returns the HTTP status to answer with. */
   deliver?: (url: string, init: RequestInit) => Promise<number>;
+  /** Told about each call once the anchor has answered it. */
+  onCall?: (call: CallRecord) => void;
+  /** Told as each callback starts, with the id its record will have. */
+  onCallback?: (id: number) => void;
 }
 
 /**
@@ -41,11 +46,18 @@ export function createHarness(o: HarnessOptions) {
     ...o.env,
   });
   const calls = new MemoryCallStore();
+  const record = calls.record.bind(calls);
+  calls.record = (call) => {
+    record(call);
+    o.onCall?.(call);
+  };
   const callbacks = new MemoryCallbackLog();
   const payments = new MemoryPaymentLog();
   const transactions = new MemoryTransactionStore();
 
+  let sent = 0;
   const sendCallback = async (url: string, init: RequestInit): Promise<Response> => {
+    o.onCallback?.(++sent);
     if (url.startsWith(APP_URL) && o.deliver)
       return new Response(null, { status: await o.deliver(url, init) });
     // A callback URL outside the run can't be reached: say so the way a dead host would.

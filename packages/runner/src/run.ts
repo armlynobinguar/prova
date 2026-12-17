@@ -3,6 +3,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { bridgeFetch } from './bridge.ts';
 import { VirtualClock } from './clock.ts';
 import { ANCHOR_URL, APP_URL, createHarness } from './harness.ts';
+import { RunOrder } from './order.ts';
 import { pacer, WARPS } from './pacing.ts';
 import type { AppUnderTest, DeliveredCallback, Evidence, Note, RunContext } from './types.ts';
 
@@ -48,8 +49,12 @@ export async function runScenario(
   let stopped = false;
   let ctx: RunContext | null = null;
 
+  // Steps are read from the harness, which needs the order first: nothing fires until it's there.
+  const order = new RunOrder(() => harness.scenarios.log().length);
   const harness = createHarness({
     clock,
+    onCall: (call) => order.add(`call:${call.id}`),
+    onCallback: (id) => order.add(`callback:${id}`),
     ...(o.env ? { env: o.env } : {}),
     deliver: async (url, init) => {
       const text = typeof init.body === 'string' ? init.body : '';
@@ -74,7 +79,11 @@ export async function runScenario(
   }
 
   const pace = pacer(clock, WARPS[scenario.id]);
-  const anchorFetch = bridgeFetch(harness.app, ANCHOR_URL, (req, res) => pace.after(req, res));
+  const anchorFetch = bridgeFetch(harness.app, ANCHOR_URL, (req, res) => {
+    const before = pace.records.length;
+    pace.after(req, res);
+    for (let i = before; i < pace.records.length; i++) order.add(`warp:${i}`);
+  });
 
   ctx = {
     baseUrl: ANCHOR_URL,
@@ -90,6 +99,8 @@ export async function runScenario(
     },
     now: clock.now,
     pay: async (p) => {
+      // A payment's callbacks go out before it is logged, so its place is held from the start.
+      const placed = order.hold();
       const res = await harness.app.request('/_prova/payments', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -103,9 +114,14 @@ export async function runScenario(
       });
       if (!res.ok)
         throw new Error(`Prova refused the payment: ${((await res.json()) as { error?: string }).error}`);
-      return (await res.json()) as PaymentRecord;
+      const record = (await res.json()) as PaymentRecord;
+      placed(`payment:${record.payment.id}`);
+      return record;
     },
-    note: (kind, detail) => notes.push({ at: clock.now(), kind, detail }),
+    note: (kind, detail) => {
+      order.add(`note:${notes.length}`);
+      notes.push({ at: clock.now(), kind, detail });
+    },
     scenario: { id: scenario.id, name: scenario.name },
   };
 
@@ -147,6 +163,7 @@ export async function runScenario(
       .map((tx) => ({ ...harness.desk.view(tx), history: tx.history })),
     notes,
     warps: pace.records,
+    order: order.list(),
     error,
     timedOut,
   };
