@@ -10,6 +10,11 @@ export interface Exchange {
   requestBody: unknown;
   status: number;
   responseBody: unknown;
+  /** The answer as it came, and its headers. */
+  raw: string;
+  answerHeaders: [string, string][];
+  /** The token it carried, whole. Only for what reads it in this page: never shown or kept. */
+  token: string | null;
   /** Milliseconds the request took. */
   ms: number;
   at: number;
@@ -96,6 +101,9 @@ export class RecordingClient {
       requestBody: o.body ?? null,
       status: res.status,
       responseBody: body,
+      raw,
+      answerHeaders: [...res.headers],
+      token: o.token ?? null,
       ms: this.now() - started,
       at: started,
     };
