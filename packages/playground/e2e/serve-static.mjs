@@ -13,6 +13,8 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.map': 'application/json',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
 
 createServer(async (req, res) => {
@@ -28,6 +30,8 @@ createServer(async (req, res) => {
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
   } catch {
-    res.writeHead(404).end('Not found');
+    // As Vercel does: the site's own 404.html, when it has one.
+    const lost = await readFile(join(root, '404.html')).catch(() => 'Not found');
+    res.writeHead(404, { 'content-type': TYPES['.html'] }).end(lost);
   }
 }).listen(Number(port), () => console.log(`serving ${root} on ${port}`));
