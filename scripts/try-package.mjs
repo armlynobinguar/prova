@@ -78,15 +78,14 @@ try {
     !packed.files.some((f) => /\.(map|ts)$/.test(f.path) && f.path !== 'index.d.ts'),
     'only what people need',
   );
-  writeFileSync(join(dir, 'package.json'), '{ "name": "someones-app", "private": true, "type": "module" }\n');
-  run('npm', [
-    'install',
-    '--no-audit',
-    '--no-fund',
-    `./${packed.filename}`,
-    `typescript@"${typescript}"`,
-    '@types/node@24',
-  ]);
+  const project = {
+    name: 'someones-app',
+    private: true,
+    type: 'module',
+    devDependencies: { useprova: `file:${packed.filename}`, typescript, '@types/node': '24' },
+  };
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(project, null, 2));
+  run('npm', ['install', '--no-audit', '--no-fund']);
   step(`installs: ${(packed.size / 1024).toFixed(0)} KB, ${packed.files.length} files`);
 
   assert.equal(run('npx', ['useprova', '--version']).trim(), version);
