@@ -1,13 +1,27 @@
 import type { Playground } from '../flow/runner.ts';
-import { STEPS } from '../flow/steps.ts';
+import { requestById } from '../bench/collection.ts';
+import { STEPS, type StepId } from '../flow/steps.ts';
 import { fill, h } from './dom.ts';
 import { STATE_LABEL } from './format.ts';
+
+/** The request each step is about: the one to open and try by hand. */
+const REQUEST: Record<StepId, string> = {
+  toml: 'toml',
+  auth: 'token',
+  sender: 'sender',
+  receiver: 'receiver',
+  quote: 'quote',
+  transfer: 'transfer',
+  pay: 'pay',
+  watch: 'status',
+};
 
 /** The eight steps, each with its SEP, what it does, its result and a button to run it. */
 export function renderSteps(
   root: HTMLElement,
   pg: Playground,
-  onRun: (id: (typeof STEPS)[number]['id']) => void,
+  onRun: (id: StepId) => void,
+  onOpen: (requestId: string) => void,
 ): void {
   const next = pg.nextStep();
   const items = STEPS.map((step, i) => {
@@ -41,6 +55,12 @@ export function renderSteps(
           ),
         result && !result.ok && result.hint && h('p', { class: 'hint' }, result.hint),
         h('p', { class: 'check' }, h('b', {}, 'In your app: '), step.check),
+        (state === 'done' || state === 'failed') &&
+          h(
+            'button',
+            { type: 'button', class: 'link', onclick: () => onOpen(REQUEST[step.id]) },
+            `Open “${requestById(REQUEST[step.id])!.title}”`,
+          ),
       ),
       h(
         'button',

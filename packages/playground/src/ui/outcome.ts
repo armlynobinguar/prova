@@ -3,7 +3,13 @@ import { STEPS } from '../flow/steps.ts';
 import { fill, h } from './dom.ts';
 
 /** Where the walkthrough stands, in one line beside the buttons, with what to do next once it ends. */
-export function renderOutcome(root: HTMLElement, pg: Playground, requests: number, runsUrl: string): void {
+export function renderOutcome(
+  root: HTMLElement,
+  pg: Playground,
+  requests: number,
+  runsUrl: string,
+  showGuide: () => void,
+): void {
   const done = STEPS.filter((s) => ['done', 'skipped'].includes(pg.status[s.id].state)).length;
   const at = STEPS.findIndex((s) => ['failed', 'running'].includes(pg.status[s.id].state));
   const step = STEPS[at];
@@ -14,7 +20,7 @@ export function renderOutcome(root: HTMLElement, pg: Playground, requests: numbe
       root,
       h('span', { class: 'pip is-refused', 'aria-hidden': 'true' }),
       h('p', {}, h('b', {}, `Stopped at step ${at + 1}: ${step.title}. `), state.result.error),
-      h('a', { href: `#step-${step.id}` }, 'See the step'),
+      h('a', { href: `#step-${step.id}`, onclick: showGuide }, 'See the step'),
     );
   } else if (step) {
     fill(root, h('p', {}, `Step ${at + 1} of ${STEPS.length}: ${step.title}`));
