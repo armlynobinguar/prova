@@ -45,10 +45,11 @@ exactly how your integration held up.
 ### Try it in the browser
 
 Open [useprova.dev/playground](https://useprova.dev/playground), or run `pnpm dev` and open
-<http://localhost:8080/playground>: eight steps from SEP-10 login to a completed SEP-31 transfer, every
-request shown, nothing on a real network. On the site, a private Prova anchor runs right in your tab.
+<http://localhost:8080/playground>. One button walks a whole SEP-31 transfer. Then open any of its requests,
+change it, pick how the anchor should fail and send it yourself. Nothing touches a real network, and on the
+site a private Prova anchor runs right in your tab. [What it can do](docs/GUIDE.md#playground).
 
-<img src="docs/images/playground.png" alt="Prova's playground: options, the eight steps with their results, the transaction's status timeline and the request inspector" />
+<img src="docs/images/playground.png" alt="Prova's playground: the requests of a transfer on the left, one open for editing, and under it an answer that says REJECTED, checked against SEP-12" />
 
 ### See every run, down to the call
 
@@ -89,7 +90,8 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm da
 - **Run it inside your tests.** The anchor is a plain Hono app, so a test can run it in-process with no
   ports, no network and a clock it controls.
 - **Walk a transfer in the browser.** The playground runs every step of a SEP-31 transfer against your
-  anchor, signs in with a throwaway test key, and shows each request with a curl to repeat it.
+  anchor with a throwaway test key. Edit and resend any request, make the anchor fail, see which SEP rule was
+  broken, and copy it as curl, TypeScript or a Prova test.
 - **Pay without a wallet.** Watch Horizon for real testnet payments, or tell Prova a payment arrived and
   watch the transaction go `pending_receiver`, then `completed`, with a signed callback at each step.
 - **Find out which scenarios your app handles.** `prova run my-app.ts` puts it through all 14 in under a

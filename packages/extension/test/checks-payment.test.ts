@@ -9,7 +9,7 @@ import {
   TransactionBuilder,
 } from '@stellar/stellar-base';
 import { describe, expect, it } from 'vitest';
-import { judge } from '../src/checks/index.ts';
+import { judge } from '@prova/checks';
 import { ANCHOR, call, checksOf } from './world.ts';
 
 const anchor = Keypair.random().publicKey();

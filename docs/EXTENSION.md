@@ -78,10 +78,10 @@ Two things to know:
 ## Working on it
 
 ```
+packages/checks/   the spec checks, and what a tab has learned so far
 packages/extension/
   src/page/        runs in the page: wraps fetch and XMLHttpRequest
   src/content/     passes calls from the page to the extension
-  src/checks/      the spec checks, and what a tab has learned so far
   src/log/         calls into the lines the panel and popup show
   src/background/  the service worker: tabs, allowed sites, the anchor's scenarios, the badge
   src/ui/          panel, popup and welcome page

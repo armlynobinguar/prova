@@ -19,13 +19,13 @@ export function hallmark(code: string, verdict: Verdict): HTMLElement {
 
 /** A command to type, with a button that copies it. */
 export function command(text: string): HTMLElement {
-  const copy = h('button', { type: 'button', class: 'btn' }, 'Copy command');
+  const copy = h('button', { type: 'button', class: 'btn' }, 'Copy');
   copy.addEventListener('click', () => {
     navigator.clipboard.writeText(text).then(
       () => (copy.textContent = 'Copied'),
       () => (copy.textContent = 'Copy failed'),
     );
-    setTimeout(() => (copy.textContent = 'Copy command'), 1500);
+    setTimeout(() => (copy.textContent = 'Copy'), 1500);
   });
   return h('div', { class: 'actions' }, h('code', { class: 'cmd' }, text), copy);
 }

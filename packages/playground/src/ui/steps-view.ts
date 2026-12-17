@@ -1,13 +1,27 @@
 import type { Playground } from '../flow/runner.ts';
-import { STEPS } from '../flow/steps.ts';
+import { requestById } from '../bench/collection.ts';
+import { STEPS, type StepId } from '../flow/steps.ts';
 import { fill, h } from './dom.ts';
 import { STATE_LABEL } from './format.ts';
+
+/** The request each step is about: the one to open and try by hand. */
+const REQUEST: Record<StepId, string> = {
+  toml: 'toml',
+  auth: 'token',
+  sender: 'sender',
+  receiver: 'receiver',
+  quote: 'quote',
+  transfer: 'transfer',
+  pay: 'pay',
+  watch: 'status',
+};
 
 /** The eight steps, each with its SEP, what it does, its result and a button to run it. */
 export function renderSteps(
   root: HTMLElement,
   pg: Playground,
-  onRun: (id: (typeof STEPS)[number]['id']) => void,
+  onRun: (id: StepId) => void,
+  onOpen: (requestId: string) => void,
 ): void {
   const next = pg.nextStep();
   const items = STEPS.map((step, i) => {
@@ -17,6 +31,7 @@ export function renderSteps(
     return h(
       'li',
       {
+        id: `step-${step.id}`,
         class: `step is-${state}${step.id === next ? ' is-next' : ''}`,
         'aria-current': step.id === next ? 'step' : undefined,
       },
@@ -27,8 +42,8 @@ export function renderSteps(
         h(
           'div',
           { class: 'step-head' },
-          h('span', { class: 'sep' }, step.sep),
           h('h3', {}, step.title),
+          h('span', { class: 'sep' }, step.sep),
           h('span', { class: `state state-${state}` }, STATE_LABEL[state]),
         ),
         h('p', { class: 'does' }, step.does),
@@ -39,7 +54,13 @@ export function renderSteps(
             result.ok ? result.summary : result.error,
           ),
         result && !result.ok && result.hint && h('p', { class: 'hint' }, result.hint),
-        h('p', { class: 'check' }, h('b', {}, 'Check: '), step.check),
+        h('p', { class: 'check' }, h('b', {}, 'In your app: '), step.check),
+        (state === 'done' || state === 'failed') &&
+          h(
+            'button',
+            { type: 'button', class: 'link', onclick: () => onOpen(REQUEST[step.id]) },
+            `Open “${requestById(REQUEST[step.id])!.title}”`,
+          ),
       ),
       h(
         'button',

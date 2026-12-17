@@ -1,5 +1,5 @@
 import { anchorUrl, DEFAULT_ANCHOR_URL } from '../shared/anchor-url.ts';
-import { isSepCall } from '../shared/call.ts';
+import { isSepCall } from '@prova/checks/call';
 import type { PageConfig } from '../shared/config.ts';
 import type { ContentMessage, Message, UiMessage } from '../shared/messages.ts';
 import type { TabView } from '../shared/view.ts';

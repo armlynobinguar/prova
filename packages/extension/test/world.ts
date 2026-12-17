@@ -1,11 +1,11 @@
 import { Keypair } from '@stellar/stellar-base';
 import { createAnchor, defaultSep31Rules, loadConfig } from '@prova/anchor';
 import { Playground, RecordingClient, type Options } from '@prova/playground';
-import { judge, type Judged } from '../src/checks/index.ts';
+import { judge, type Judged } from '@prova/checks';
 import { Capture } from '../src/page/capture.ts';
 import { PageChannel, TO_EXTENSION, TO_PAGE } from '../src/page/channel.ts';
 import { hookFetch } from '../src/page/fetch.ts';
-import type { SepCall } from '../src/shared/call.ts';
+import type { SepCall } from '@prova/checks/call';
 import { IDLE_CONFIG, type PageConfig } from '../src/shared/config.ts';
 
 export const ANCHOR = 'https://acme.prova.test';

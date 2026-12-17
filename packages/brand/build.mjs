@@ -1,0 +1,58 @@
+// What every page's build takes from here: brand.css, its fonts, the icon and the shared header.
+import { cpSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+
+const ASSETS = join(here, 'assets');
+export const SITE = 'https://useprova.dev';
+
+/** The mark and the name. The mark is inline, so a page needs no path to it, and silent: the name is beside it. */
+export const LOGO = `${readFileSync(join(ASSETS, 'icon.svg'), 'utf8')
+  .replace('<svg ', '<svg width="28" height="28" aria-hidden="true" ')
+  .trim()}<span>Prova</span>`;
+
+/** Copies brand.css, fonts/ and favicon.svg into a page's folder. */
+export function copyBrand(out) {
+  mkdirSync(join(out, 'fonts'), { recursive: true });
+  cpSync(join(here, 'brand.css'), join(out, 'brand.css'));
+  for (const font of ['newsreader', 'geist', 'geist-mono']) {
+    const file = require.resolve(`@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`);
+    cpSync(file, join(out, 'fonts', `${font}.woff2`));
+  }
+  cpSync(join(ASSETS, 'icon.svg'), join(out, 'favicon.svg'));
+}
+
+/**
+ * The header on every page: the logo, the three places to go and a slot for where you are.
+ * `site` is '' on useprova.dev, so previews link to themselves, and the full address elsewhere.
+ * @param {{ site: string, current?: 'playground' | 'runs', runs?: { href: string, label: string }, home?: { href: string, label: string }, place?: string }} o
+ */
+export function header({ site, current, runs, home, place = '' }) {
+  const link = (id, href, label) =>
+    `<a href="${href}"${id === current ? ' aria-current="page"' : ''}>${label}</a>`;
+  const at = home ?? { href: `${site}/`, label: 'Prova home' };
+  const list = runs ?? { href: `${site}/runs`, label: 'Sample runs' };
+  return `<header class="top">
+      <div class="top-in">
+        <a class="logo" href="${at.href}" aria-label="${at.label}">${LOGO}</a>
+        <nav class="nav" aria-label="Prova">
+          ${link('playground', `${site}/playground`, 'Playground')}
+          ${link('runs', list.href, list.label)}
+          ${link('devtools', `${site}/#devtools`, 'DevTools')}
+        </nav>
+        <div class="place" id="place">${place}</div>
+      </div>
+    </header>`;
+}
+
+/** Puts values in a page's %NAME% slots. A slot nobody filled is a mistake in the build. */
+export function fillSlots(html, values) {
+  const filled = html.replace(/%([A-Z]+)%/g, (slot, name) => values[name] ?? slot);
+  const left = filled.match(/%[A-Z]+%/);
+  if (left) throw new Error(`Nothing for ${left[0]} in the page`);
+  return filled;
+}

@@ -1,5 +1,5 @@
-import type { SepCall } from '../shared/call.ts';
-import type { Route } from '../shared/sep.ts';
+import type { SepCall } from '@prova/checks/call';
+import type { Route } from '@prova/checks/sep';
 
 const TITLES: Record<Route, string | Record<string, string>> = {
   toml: 'Discovery',

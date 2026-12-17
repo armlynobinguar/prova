@@ -2,7 +2,7 @@ import { h } from '@prova/playground/dom';
 import type { Mark } from '../log/rows.ts';
 import type { ScenarioInfo, ScenarioView } from '../shared/view.ts';
 
-/** The small hallmark beside a call: lime when struck, coral when not. The word is for screen readers. */
+/** The small hallmark beside a call: lime when struck, coral and scored through when not. The word is for screen readers. */
 export function stamp(ok: boolean): HTMLElement {
   return h(
     'span',
@@ -46,6 +46,16 @@ export function keepFocus(root: HTMLElement, draw: () => void): void {
     : undefined;
   draw();
   if (key) root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus();
+}
+
+/** What a window says when the extension itself doesn't answer. */
+export function noAnswer(about: string, then: string): HTMLElement {
+  return h(
+    'div',
+    { class: 'notice', role: 'alert' },
+    h('p', {}, h('strong', {}, `Prova can’t see ${about}.`)),
+    h('p', { class: 'quiet' }, then),
+  );
 }
 
 interface ScenarioActions {

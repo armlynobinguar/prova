@@ -6,7 +6,7 @@ import { pay, paymentAmount } from '../src/flow/pay.ts';
 import { quote } from '../src/flow/quote.ts';
 import type { Options } from '../src/flow/session.ts';
 import { openTransfer } from '../src/flow/transfer.ts';
-import { isAmount, parseUnits } from '../src/flow/units.ts';
+import { isAmount, parseUnits } from '@prova/checks/units';
 import { anchorUnderTest } from './anchor.ts';
 
 async function opened(options: Partial<Options> = {}) {

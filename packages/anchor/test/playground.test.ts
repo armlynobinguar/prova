@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +13,9 @@ function built() {
   writeFileSync(join(dir, 'playground.js'), 'console.log(1)');
   writeFileSync(join(dir, 'playground.css'), 'body{}');
   writeFileSync(join(dir, 'secret.txt'), 'nope');
+  mkdirSync(join(dir, 'fonts'));
+  writeFileSync(join(dir, 'fonts', 'geist.woff2'), 'font');
+  writeFileSync(join(dir, 'fonts', 'other.woff2'), 'nope');
   return dir;
 }
 
@@ -29,12 +32,16 @@ describe('/playground', () => {
     expect((await app.request('/playground/playground.css')).headers.get('content-type')).toMatch(
       /text\/css/,
     );
+    const font = await app.request('/playground/fonts/geist.woff2');
+    expect(font.headers.get('content-type')).toBe('font/woff2');
   });
 
   it('serves nothing outside its list of files', async () => {
     const app = mountPlayground(createApp({ config: testConfig() }), built());
     expect((await app.request('/playground/secret.txt')).status).toBe(404);
     expect((await app.request('/playground/..%2Fpackage.json')).status).toBe(404);
+    expect((await app.request('/playground/fonts/other.woff2')).status).toBe(404);
+    expect((await app.request('/playground/fonts/..%2Fsecret.txt')).status).toBe(404);
   });
 
   it('explains how to build it when it is missing', async () => {

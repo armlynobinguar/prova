@@ -1,7 +1,7 @@
-import { readTomlTop } from '@prova/playground/toml';
-import type { SepCall } from '../shared/call.ts';
-import { endpointsOf, sepRoute, TOML_PATH, type Endpoints } from '../shared/sep.ts';
-import { bearerOf, claimsOf, redact } from '../shared/token.ts';
+import { readTomlTop } from '@prova/checks/toml';
+import type { SepCall } from '@prova/checks/call';
+import { endpointsOf, sepRoute, TOML_PATH, type Endpoints } from '@prova/checks/sep';
+import { bearerOf, claimsOf, redact } from '@prova/checks/token';
 import type { PageChannel } from './channel.ts';
 
 /** What a hook saw of one request, before anyone decided whether it matters. */

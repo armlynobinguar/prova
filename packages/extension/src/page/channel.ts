@@ -1,5 +1,5 @@
 import { readConfig, IDLE_CONFIG, type PageConfig } from '../shared/config.ts';
-import type { SepCall } from '../shared/call.ts';
+import type { SepCall } from '@prova/checks/call';
 
 /** Events between the page's world and the extension's. Details are JSON text: objects don't cross worlds. */
 export const TO_EXTENSION = 'prova:to-extension';

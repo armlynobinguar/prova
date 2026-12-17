@@ -15,10 +15,8 @@
     "@prova/runner": "workspace:*"
   },
   "devDependencies": {
-    "@fontsource-variable/geist": "^5.2.8",
-    "@fontsource-variable/geist-mono": "^5.2.7",
-    "@fontsource-variable/newsreader": "^5.2.8",
     "@playwright/test": "^1.65.2",
+    "@prova/brand": "workspace:*",
     "esbuild": "^0.28.2"
   }
 }

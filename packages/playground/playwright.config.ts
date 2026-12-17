@@ -30,6 +30,11 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /sandbox/ },
     { name: 'phone', use: { ...devices['Pixel 7'] }, testIgnore: /sandbox/ },
     { name: 'sandbox', use: { ...devices['Desktop Chrome'], baseURL: SITE_URL }, testMatch: /sandbox/ },
+    {
+      name: 'sandbox-phone',
+      use: { ...devices['Pixel 7'], baseURL: SITE_URL },
+      testMatch: /sandbox-scenarios/,
+    },
   ],
   webServer: [
     {

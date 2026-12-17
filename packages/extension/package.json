@@ -12,6 +12,7 @@
     "e2e": "node build.mjs --e2e && playwright test"
   },
   "dependencies": {
+    "@prova/checks": "workspace:*",
     "@prova/playground": "workspace:*",
     "@stellar/stellar-base": "^14.1.0",
     "buffer": "^6.0.3"

@@ -3,27 +3,36 @@
 //   node build.mjs --at <dir>  <dir>/runs, for a site that has it at /runs (useprova.dev)
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { copyBrand, fillSlots, header, SITE } from '@prova/brand/build';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
 const flag = process.argv.indexOf('--at');
 const site = flag === -1 ? null : process.argv[flag + 1];
 if (flag !== -1 && !site) throw new Error('--at needs a folder, e.g. --at ../../dist-site');
 const out = site ? join(resolve(site), 'runs') : join(here, 'dist');
 
 rmSync(out, { recursive: true, force: true });
-mkdirSync(join(out, 'fonts'), { recursive: true });
+mkdirSync(out, { recursive: true });
 cpSync(join(here, 'public'), out, { recursive: true });
-// Absolute paths: a static host may answer /runs without its trailing slash.
+copyBrand(out);
 const page = readFileSync(join(here, 'public', 'index.html'), 'utf8');
-writeFileSync(join(out, 'index.html'), page.replaceAll('%BASE%', site ? '/runs/' : '/'));
-for (const font of ['newsreader', 'geist', 'geist-mono']) {
-  const file = require.resolve(`@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`);
-  cpSync(file, join(out, 'fonts', `${font}.woff2`));
-}
+writeFileSync(
+  join(out, 'index.html'),
+  fillSlots(page, {
+    // Absolute paths: a static host may answer /runs without its trailing slash.
+    BASE: site ? '/runs/' : '/',
+    HEADER: site
+      ? header({ site: '', current: 'runs', runs: { href: '#/', label: 'Sample runs' } })
+      : header({
+          site: SITE,
+          current: 'runs',
+          runs: { href: '#/', label: 'Your runs' },
+          home: { href: '#/', label: 'Prova, all runs' },
+        }),
+  }),
+);
 
 await build({
   absWorkingDir: here,

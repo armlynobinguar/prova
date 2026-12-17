@@ -1,103 +1,20 @@
-/* Prova dashboard. Same tokens as useprova.dev: teal ink, lime, coral; Newsreader, Geist, Geist Mono. */
-@font-face {
-  font-family: Newsreader;
-  src: url('fonts/newsreader.woff2') format('woff2');
-  font-weight: 200 800;
-  font-display: swap;
-}
-@font-face {
-  font-family: Geist;
-  src: url('fonts/geist.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Geist Mono';
-  src: url('fonts/geist-mono.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-:root {
-  color-scheme: dark;
-  --ink: #0b1716;
-  --ink-2: #0f1f1d;
-  --ink-3: #1d3330;
-  --paper: #ede9df;
-  --soft: #c9c4b8;
-  --muted: #93a39f;
-  --lime: #d7ff3a;
-  --coral: #ff6a4d;
-  --amber: #f0c24a;
-  --line: rgb(237 233 223 / 0.14);
-  --line-2: rgb(237 233 223 / 0.28);
-  --serif: Newsreader, Georgia, serif;
-  --sans: Geist, system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, Consolas, monospace;
-  /* The hallmark: a punch struck into silver. */
-  --hall: polygon(18% 0, 82% 0, 100% 30%, 100% 70%, 82% 100%, 18% 100%, 0 70%, 0 30%);
-}
-
-* {
-  box-sizing: border-box;
-}
-
+/* The dashboard's own pieces. Colours, type, header and small hallmarks come from brand.css. */
 body {
-  margin: 0;
-  background: var(--ink);
-  color: var(--paper);
-  font: 15px/1.55 var(--sans);
+  font-size: 15px;
 }
-
-a {
-  color: var(--lime);
+main a {
   text-decoration: none;
 }
-a:hover {
+main a:hover {
   text-decoration: underline;
 }
-
-button,
-select {
-  font: inherit;
+main a.btn:hover {
+  text-decoration: none;
 }
-
-h1,
-h2,
-h3,
-p,
-pre,
-dl,
-dd,
-ul,
-ol {
-  margin: 0;
-  padding: 0;
-}
-
-ul,
-ol {
-  list-style: none;
-}
-
-:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
-}
-h1:focus {
-  outline: none;
-}
-
-.skip {
-  position: absolute;
-  left: -999px;
-}
-.skip:focus {
-  left: 12px;
-  top: 12px;
-  padding: 6px 10px;
-  background: var(--lime);
-  color: var(--ink);
+.btn {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
 }
 
 .eyebrow {
@@ -121,34 +38,6 @@ h1:focus {
 }
 .scripted {
   color: var(--amber);
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--paper);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.btn:hover {
-  border-color: var(--paper);
-  text-decoration: none;
-}
-.btn-go {
-  border-color: var(--lime);
-  background: var(--lime);
-  color: var(--ink);
-  font-weight: 600;
-}
-.btn:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .chip {
@@ -185,62 +74,11 @@ h1:focus {
   background: var(--coral);
 }
 
-/* Header */
-.bar {
-  border-bottom: 1px solid var(--line);
-}
-.bar-in {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 14px 32px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--paper);
-  font: 600 20px var(--serif);
-}
-.brand:hover {
-  text-decoration: none;
-}
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--muted);
-  font: 13px var(--mono);
-}
-.crumbs > * + *::before {
-  content: '/';
-  margin-right: 8px;
-  color: var(--muted);
-}
-.crumbs a {
-  color: var(--muted);
-}
-.grow {
-  flex: 1;
-}
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.dot {
+.dot-busy {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 4px rgb(215 255 58 / 0.15);
-}
-.dot-sample {
   background: var(--amber);
-  box-shadow: 0 0 0 4px rgb(240 194 74 / 0.15);
 }
 
 /* States: empty, error, running */
@@ -287,24 +125,14 @@ h1:focus {
 .state progress::-moz-progress-bar {
   background: var(--lime);
 }
-.cmd {
-  max-width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgb(215 255 58 / 0.08);
-  color: var(--lime);
-  font: 13px/1.6 var(--mono);
-  overflow-wrap: anywhere;
-}
-
 /* Runs */
 .runs {
   display: flex;
   flex-direction: column;
   gap: 36px;
-  max-width: 1280px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 40px 32px 56px;
+  padding: 40px var(--gutter) 56px;
 }
 .headline {
   display: flex;
@@ -373,6 +201,7 @@ h1:focus {
   margin-bottom: 12px;
 }
 .list-head h2 {
+  font-family: var(--sans);
   font-size: 26px;
   font-weight: 600;
 }
@@ -493,13 +322,54 @@ select {
   color: var(--paper);
 }
 
+/* A state on its own page */
+main > .state {
+  width: min(640px, calc(100% - 2 * var(--gutter)));
+  margin: 40px max(var(--gutter), calc((100% - var(--wide)) / 2));
+}
+main > .alert {
+  max-width: var(--wide);
+  margin: 16px auto 0;
+}
+
 /* One run */
+.bar {
+  border-bottom: 1px solid var(--line);
+}
+.bar-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 12px var(--gutter);
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 13px var(--mono);
+}
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.crumbs > * + *::before {
+  margin-right: 8px;
+  content: '/';
+}
+.grow {
+  flex: 1;
+}
 .run {
   display: grid;
   grid-template-columns: 270px minmax(0, 1fr) 400px;
-  max-width: 1360px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 var(--gutter);
 }
 .run > * {
   min-width: 0;
@@ -532,16 +402,6 @@ select {
 }
 .scenarios span:nth-child(2) {
   flex: 1;
-}
-.pip {
-  flex: none;
-  width: 12px;
-  height: 9px;
-  clip-path: var(--hall);
-  background: var(--lime);
-}
-.is-refused .pip {
-  background: var(--coral);
 }
 .story {
   display: flex;
@@ -617,6 +477,12 @@ select {
 }
 .timeline button[aria-pressed='true'] {
   background: rgb(237 233 223 / 0.12);
+  outline: 1px solid var(--paper);
+  outline-offset: -1px;
+}
+.timeline button[aria-pressed='true']:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
 }
 .legend {
   color: var(--muted);
@@ -634,6 +500,7 @@ select {
   overflow-wrap: anywhere;
 }
 .inspector h3 {
+  font-family: var(--sans);
   margin-bottom: 6px;
   color: var(--muted);
   font-size: 12px;
@@ -690,49 +557,138 @@ select {
   }
 }
 @media (max-width: 800px) {
-  .bar-in,
-  .runs {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
   .headline h1 {
     font-size: 44px;
   }
-  .marks {
-    grid-template-columns: 1fr 1fr;
+  /* What is refused now comes before the history of runs. */
+  .split > aside {
+    order: -1;
   }
-  .marks li {
-    padding: 14px 12px;
-    gap: 10px;
+  .split > * {
+    flex-basis: 100% !important;
   }
   .run {
     display: block;
-    padding: 0 16px;
   }
   .run > * {
-    padding: 18px 0;
+    padding: 14px 0;
     border: 0;
   }
+  /* The scenarios in one line to swipe, open at the one on show */
   .scenarios ul {
-    max-height: 220px;
-    overflow: auto;
+    position: relative;
+    display: flex;
+    gap: 8px;
+    margin: 8px calc(-1 * var(--gutter)) 0;
+    padding: 2px var(--gutter) 8px;
+    overflow-x: auto;
+  }
+  .scenarios li {
+    flex: none;
+  }
+  .scenarios a {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px 0 12px;
     border: 1px solid var(--line);
+    white-space: nowrap;
   }
-  .timeline button {
-    grid-template-columns: 1fr auto;
-    gap: 2px 10px;
+  .scenarios a[aria-current] {
+    border-color: var(--paper);
   }
-  .timeline .what {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-  .timeline .who {
+  .scenarios .mono {
     display: none;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+  .runs {
+    gap: 24px;
+    padding-top: 28px;
+  }
+  .headline > div:first-child {
+    flex-basis: 100%;
+  }
+  .actions .btn {
+    flex: 1 1 auto;
+  }
   .marks {
     grid-template-columns: 1fr;
+  }
+  .marks li {
+    padding: 10px 14px;
+  }
+  .marks .hall {
+    width: 46px;
+    height: 34px;
+  }
+  .marks div {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  /* A row becomes a small card, so nothing hides off the side. */
+  table {
+    min-width: 0;
+  }
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    align-items: start;
+    padding: 14px 16px;
+  }
+  tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  td,
+  td:first-child,
+  td:last-child {
+    padding: 0;
+    border: 0;
+  }
+  td:nth-child(2) {
+    text-align: right;
+  }
+  td.commit {
+    grid-row: 3;
+  }
+  td.is-empty {
+    display: none;
+  }
+  td small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .bar .grow {
+    display: none;
+  }
+  .bar .dim {
+    flex: 1 1 100%;
+    order: 1;
+  }
+  .bar .btn {
+    flex: 1 1 auto;
+    order: 2;
+  }
+  .timeline button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .timeline .what {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .timeline .who {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

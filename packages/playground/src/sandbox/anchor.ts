@@ -24,7 +24,9 @@ export function sandboxAnchor(origin: string): { send: FetchLike; signingKey: st
     PROVA_JWT_SECRET: randomHex(32),
     PROVA_DELIVERY_SECONDS: SANDBOX_DELIVERY_SECONDS,
   });
-  const { app } = createAnchor({ config });
+  // Callbacks would be the one thing to leave the tab, so here they are logged but not sent.
+  const fetch = () => Promise.reject(new Error('The anchor in this tab sends no callbacks out of it'));
+  const { app } = createAnchor({ config, fetch });
   const send: FetchLike = async (input, init) => app.request(input, init);
   return { send, signingKey: signer.publicKey() };
 }

@@ -132,7 +132,7 @@ kbd,
   background: var(--lime);
 }
 .stamp.is-refused {
-  background: var(--coral);
+  background: linear-gradient(125deg, var(--coral) 40%, transparent 40% 60%, var(--coral) 60%);
 }
 .path {
   flex: 1;

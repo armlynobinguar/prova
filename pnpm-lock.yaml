@@ -219,18 +219,12 @@ importers:
         specifier: workspace:*
         version: link:../../packages/runner
     devDependencies:
-      '@fontsource-variable/geist':
-        specifier: ^5.2.8
-        version: 5.3.1
-      '@fontsource-variable/geist-mono':
-        specifier: ^5.2.7
-        version: 5.3.1
-      '@fontsource-variable/newsreader':
-        specifier: ^5.2.8
-        version: 5.3.1
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
+      '@prova/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -251,8 +245,33 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  packages/brand:
+    dependencies:
+      '@fontsource-variable/geist':
+        specifier: ^5.2.8
+        version: 5.3.1
+      '@fontsource-variable/geist-mono':
+        specifier: ^5.2.7
+        version: 5.3.1
+      '@fontsource-variable/newsreader':
+        specifier: ^5.2.8
+        version: 5.3.1
+    devDependencies:
+      '@prova/runner':
+        specifier: workspace:*
+        version: link:../runner
+
+  packages/checks:
+    dependencies:
+      '@stellar/stellar-base':
+        specifier: ^14.1.0
+        version: 14.1.0
+
   packages/extension:
     dependencies:
+      '@prova/checks':
+        specifier: workspace:*
+        version: link:../checks
       '@prova/playground':
         specifier: workspace:*
         version: link:../playground
@@ -287,6 +306,12 @@ importers:
 
   packages/playground:
     dependencies:
+      '@noble/hashes':
+        specifier: ^1.8.0
+        version: 1.8.0
+      '@prova/checks':
+        specifier: workspace:*
+        version: link:../checks
       '@stellar/stellar-base':
         specifier: ^14.1.0
         version: 14.1.0
@@ -300,6 +325,9 @@ importers:
       '@prova/anchor':
         specifier: workspace:*
         version: link:../anchor
+      '@prova/brand':
+        specifier: workspace:*
+        version: link:../brand
       '@stellar/stellar-sdk':
         specifier: ^14.6.1
         version: 14.6.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)

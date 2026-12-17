@@ -1,6 +1,6 @@
 import { Keypair } from '@stellar/stellar-base';
 import { describe, expect, it } from 'vitest';
-import { judge } from '../src/checks/index.ts';
+import { judge } from '@prova/checks';
 import { ANCHOR, call, checksOf, problems, settle, world } from './world.ts';
 
 async function loggedIn() {

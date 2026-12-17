@@ -2,9 +2,14 @@
 //   node build.mjs                 → dist/, which the anchor serves at /playground
 //   node build.mjs --sandbox <dir> → <dir>/playground, a static page with its own in-tab anchor (for useprova.dev)
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { copyBrand, fillSlots, header, SITE } from '@prova/brand/build';
+import { stellarFromSource } from './stellar.mjs';
+
+/** An anchor serves this file to everyone who opens it, so it stays small. */
+const MAX_BYTES = 500_000;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -17,11 +22,26 @@ const watch = args.includes('--watch');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'public'), out, { recursive: true });
+copyBrand(out);
+const site = sandboxAt ? '' : SITE;
+const page = readFileSync(join(here, 'public', 'index.html'), 'utf8');
+writeFileSync(
+  join(out, 'index.html'),
+  fillSlots(page, {
+    HEADER: header({
+      site,
+      current: 'playground',
+      place: '<span class="tag">Your anchor, test networks only</span>',
+    }),
+    SITE: site,
+  }),
+);
 
+const outfile = join(out, 'playground.js');
 await build({
   // Same file name either way, so index.html works in both places.
   entryPoints: [join(here, 'src', sandboxAt ? 'sandbox/main.ts' : 'main.ts')],
-  outfile: join(out, 'playground.js'),
+  outfile,
   // Resolve the alias below from this package, whichever folder the build runs from.
   absWorkingDir: here,
   bundle: true,
@@ -36,6 +56,11 @@ await build({
   define: { global: 'globalThis' },
   // The anchor only needs keys, transactions and WebAuth: the SDK's minimal build leaves out the HTTP clients.
   alias: { '@stellar/stellar-sdk': '@stellar/stellar-sdk/minimal' },
+  // The sandbox brings the whole SDK anyway, so only the served page is worth trimming.
+  plugins: sandboxAt ? [] : [stellarFromSource],
   logLevel: 'info',
 });
+const { size } = statSync(outfile);
+if (!sandboxAt && !watch && size > MAX_BYTES)
+  throw new Error(`playground.js is ${size} bytes, over its limit of ${MAX_BYTES}`);
 console.log(`playground${sandboxAt ? ' sandbox' : ''} built into ${out}`);

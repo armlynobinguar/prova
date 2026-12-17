@@ -5,7 +5,7 @@ import { sandboxAnchor } from './anchor.ts';
 whenReady(() => {
   const { send } = sandboxAnchor(location.origin);
   const tag = document.querySelector('.tag');
-  if (tag) tag.textContent = 'Playground · a private Prova anchor running in this tab';
+  if (tag) tag.textContent = 'A private anchor, running in this tab';
   // The anchor lives in this tab, so curls point at a Prova of your own: pnpm dev.
   startPlayground(send, 'http://localhost:8080');
 });

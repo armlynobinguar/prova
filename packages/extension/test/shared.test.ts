@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { anchorUrl, patternFor } from '../src/shared/anchor-url.ts';
-import { isSepCall, MAX_BODY } from '../src/shared/call.ts';
+import { isSepCall, MAX_BODY } from '@prova/checks/call';
 import { readConfig } from '../src/shared/config.ts';
 import { call } from './world.ts';
 

@@ -3,7 +3,7 @@ import { Capture } from '../src/page/capture.ts';
 import { PageChannel, TO_EXTENSION, TO_PAGE } from '../src/page/channel.ts';
 import { hookXhr, type XhrClass } from '../src/page/xhr.ts';
 import { IDLE_CONFIG, type PageConfig } from '../src/shared/config.ts';
-import type { SepCall } from '../src/shared/call.ts';
+import type { SepCall } from '@prova/checks/call';
 import { ANCHOR, settle } from './world.ts';
 
 /** As much of XMLHttpRequest as the hook uses. It answers every request with its URL and headers. */

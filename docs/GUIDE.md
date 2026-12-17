@@ -40,18 +40,36 @@ ANCHOR_QUOTE_SERVER="http://localhost:8080/sep38"
 ## Playground
 
 Open <http://localhost:8080/playground> (or just <http://localhost:8080>), or
-[useprova.dev/playground](https://useprova.dev/playground) without installing anything, to walk a whole SEP-31 transfer
-in the browser: discover the anchor, log in with SEP-10, register a sender and a receiver over SEP-12,
-take a SEP-38 quote, open the transaction, pay it and watch it complete. Each step says what a real
-integration must check, and every request and answer shows in the Requests panel, with a curl to repeat
-it.
+[useprova.dev/playground](https://useprova.dev/playground) without installing anything. **Run all steps** walks a
+whole SEP-31 transfer: discover the anchor, log in with SEP-10, register a sender and a receiver over SEP-12, take a
+SEP-38 quote, open the transaction, pay it and watch it complete. Each step says what a real integration must check.
 
-The SEP-10 challenge is checked and signed in your browser with a fresh test key that holds no funds.
-The payment goes through `POST /_prova/payments`, so nothing touches a real network. Pick the payout
-currency, cash pickup or bank, and how the sender pays: short by one stroop or without the memo shows how
-the anchor refuses a payment. `pnpm dev` builds the page first; on its own it is
-`pnpm build:playground`. The playground's requests stay out of `/_prova/calls`; the SEP calls it makes
-are recorded like any app's.
+Then try the requests yourself:
+
+- **Requests** lists every request of a transfer. Open one, change its method, URL, params, headers or body, and
+  send it (Ctrl or ⌘ + Enter). The answer shows its status, time, size, headers and body.
+- **Variables** such as `{{token}}` and `{{quote_id}}` are filled in by earlier answers, and you can type your own.
+  One that is empty is marked, with the request that fills it and a button that sends everything it takes.
+- **Scenarios** makes the anchor fail one of its 14 ways, for the guided run and for requests you send.
+- **Checks** holds each request against the SEPs, before and after you send it. They are the same checks as in
+  [Prova for DevTools](EXTENSION.md).
+- **Copy as** gives a curl, a TypeScript script that gets to the request by itself, or a Prova test with the
+  scenario that was running.
+- **History** keeps what you sent.
+
+What it does and doesn't do with your data:
+
+- Requests go to the anchor the page came from and nowhere else. On the site that anchor runs in your tab, and
+  sends no callbacks out of it.
+- The test account is a fresh key that holds no funds. The payment goes through `POST /_prova/payments`, so nothing
+  touches a real network.
+- History (the last 40 requests, long answers cut short) and your edits stay in the tab's `sessionStorage` until you
+  close it, without tokens, signed challenges or secret keys. **Clear history** and **Start over** empty it.
+- Copied code has `$TOKEN` in place of your token, or logs in by itself.
+
+A scenario changes the anchor for everyone who uses it, so stop it when you are done. `pnpm dev` builds the page
+first; on its own it is `pnpm build:playground`. The playground's own files stay out of `/_prova/calls`; the SEP calls
+it makes are recorded like any app's.
 
 ## Walkthrough
 
@@ -398,10 +416,13 @@ packages/anchor/   the mock anchor (Hono on Node)
   src/sep31/       transactions, payout desk, rules, routes
   src/payments/    payment matching and the Horizon watcher
   src/callbacks/   signed callbacks and their log
-packages/playground/ the browser walkthrough at /playground
-  src/flow/        the steps, usable without a browser
+packages/playground/ the playground at /playground
+  src/flow/        the guided run's steps, usable without a browser
+  src/bench/       requests by hand: variables, history, scenarios, copied code
   src/ui/          the page
   e2e/             Playwright tests
+packages/checks/    what each SEP asks of a call, shared by the playground and the extension
+packages/brand/     the colours, type and header the pages share
 packages/extension/ the Chrome extension, see EXTENSION.md
 site/              the landing page at useprova.dev
 ```

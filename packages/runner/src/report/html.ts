@@ -4,11 +4,15 @@ const HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '
 /** Everything in a report comes from a run, some of it from the app under test: escape all of it. */
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => HTML[c]!);
 
+/** The mark, inline: a report is one file with nothing beside it. packages/brand/test checks it against the original. */
+const MARK = `<svg width="28" height="28" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b1716"/><circle cx="32" cy="32" r="21" fill="none" stroke="#d7ff3a" stroke-width="3"/><circle cx="32" cy="32" r="15" fill="none" stroke="#d7ff3a" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M26 42V22h8.5a6.5 6.5 0 0 1 0 13H26" fill="none" stroke="#d7ff3a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="45" r="5" fill="#ff6a4d"/></svg>`;
+
 const CSS = `
 :root{--ink:#0b1716;--panel:#10201e;--line:#1e3330;--text:#e6efec;--muted:#8fa39e;--lime:#d7ff3a;--coral:#ff6a4d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ink);color:var(--text);font:15px/1.55 Geist,system-ui,-apple-system,'Segoe UI',sans-serif}
-main{max-width:1080px;margin:0 auto;padding:56px 24px 96px}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 96px}
+.home{display:inline-flex;align-items:center;gap:10px;margin-bottom:36px;font:600 24px Newsreader,Georgia,serif;text-decoration:none}
 h1,h2,.stamp{font-family:Newsreader,Georgia,serif;font-weight:600;letter-spacing:-.01em}
 h1{font-size:44px;line-height:1.1;margin:6px 0 8px}
 h2{font-size:24px;margin:48px 0 12px}
@@ -29,6 +33,7 @@ summary::-webkit-details-marker{display:none}
 summary .code{font:500 12px 'Geist Mono',ui-monospace,monospace;color:var(--muted);width:34px}
 summary .name{font-weight:600}
 summary .why{color:var(--muted);margin-left:auto;text-align:right;max-width:52%}
+details[open] summary .why{display:none}
 .chip{font:600 11px/1 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:7px 10px;flex:none}
 .chip.struck{background:var(--lime);color:var(--ink)}.chip.refused{background:var(--coral);color:var(--ink)}
 .body{border-top:1px solid var(--line);padding:16px 18px 20px}
@@ -48,7 +53,7 @@ td.path{white-space:normal;word-break:break-all}
 footer{margin-top:64px;color:var(--muted);font-size:13px}
 a{color:inherit}
 @media (max-width:640px){main{padding:32px 16px}h1{font-size:32px}summary{flex-wrap:wrap}summary .why{margin:0;max-width:none;text-align:left;flex-basis:100%}.body dl{grid-template-columns:1fr}}
-@media print{body{background:#fff;color:#111}details{break-inside:avoid}details>.body{display:block}}
+@media print{:root{--ink:#fff;--panel:#fff;--line:#c9d2cf;--text:#111;--muted:#4d5c58;--lime:#4b6300;--coral:#b03015}.chip{color:#fff!important}details{break-inside:avoid}details>.body{display:block}}
 `;
 
 const clock = (ms: number) => `+${(ms / 1000).toFixed(1)} s`;
@@ -124,9 +129,10 @@ export function toHtml(report: RunReport): string {
 </head>
 <body>
 <main>
+<a class="home" href="https://useprova.dev">${MARK}Prova</a>
 <div class="head">
 <div>
-<div class="eyebrow">Prova · SEP-31 compatibility report</div>
+<div class="eyebrow">SEP-31 compatibility report</div>
 <h1>${esc(report.app)}</h1>
 <p class="meta">Run ${esc(report.startedAt)} in ${(report.durationMs / 1000).toFixed(1)} s, against a fresh mock anchor for each scenario.</p>
 </div>

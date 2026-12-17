@@ -20,12 +20,39 @@ test('points curls at a Prova of your own', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/playground');
   await page.getByRole('button', { name: 'Run: Discover the anchor' }).click();
-  const exchange = page.locator('.exchange').first();
-  await exchange.locator('summary').click();
-  await exchange.getByRole('button', { name: 'Copy curl' }).click();
-  await expect(exchange.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await page.getByRole('treeitem', { name: 'Read stellar.toml' }).click();
+  await page.getByRole('tab', { name: 'Copy as' }).click();
+  await page.locator('#editor').getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('#editor').getByRole('button', { name: 'Copied' })).toBeVisible();
   const curl = await page.evaluate(() => navigator.clipboard.readText());
   expect(curl).toBe("curl -X GET 'http://localhost:8080/.well-known/stellar.toml'");
+});
+
+test('leads from one part of the site to the next, saying where you are', async ({ page }) => {
+  await page.goto('/playground');
+  const nav = page.getByRole('navigation', { name: 'Prova' });
+  await expect(nav.getByRole('link', { name: 'Playground' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Sample runs' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('struck.');
+  await expect(nav.getByRole('link', { name: 'Sample runs' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'DevTools' }).click();
+  await expect(page).toHaveURL(/\/#devtools$/);
+  await expect(page.getByRole('heading', { name: 'Prova for DevTools' })).toBeInViewport();
+});
+
+test('the landing page shows a real run, and each verdict opens on its calls', async ({ page }) => {
+  await page.goto('/');
+  const slip = page.getByRole('complementary', { name: 'A sample run' });
+  await expect(slip.getByRole('heading')).toHaveText('12 of 14 struck');
+  await expect(slip.getByRole('link')).toHaveCount(14);
+  await slip.getByRole('link', { name: /Refused: Duplicate callback/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Duplicate callback');
+});
+
+test('a wrong address gets a page with ways on', async ({ page }) => {
+  expect((await page.goto('/no-such-page'))?.status()).toBe(404);
+  await page.getByRole('link', { name: 'See a test run' }).click();
+  await expect(page).toHaveURL(/\/runs/);
 });
 
 test('the landing page links to it', async ({ page }) => {

@@ -1,8 +1,8 @@
 import { h } from '@prova/playground/dom';
 import { prettyJson, toCurl } from '@prova/playground/format';
-import type { Check } from '../checks/types.ts';
+import type { Check } from '@prova/checks/types';
 import type { Row } from '../log/rows.ts';
-import type { SepCall } from '../shared/call.ts';
+import type { SepCall } from '@prova/checks/call';
 
 const MARK = new Map<boolean | null, [string, string, string]>([
   [true, ['✓', 'is-ok', 'Right']],
@@ -27,16 +27,10 @@ export function curlOf(call: SepCall): string {
   const { origin, pathname, search } = new URL(call.url);
   return toCurl(
     {
-      id: 0,
-      step: call.route,
       method: call.method,
       path: pathname + search,
       headers: call.bearer ? { authorization: 'Bearer' } : {},
       requestBody: call.requestBody,
-      status: call.status,
-      responseBody: call.responseBody,
-      ms: call.ms,
-      at: call.at,
     },
     origin,
   );

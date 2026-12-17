@@ -1,4 +1,4 @@
-import { parseUnits } from '@prova/playground/units';
+import { parseUnits } from './units.ts';
 import { checkPolling } from './general.ts';
 import { FINAL_STATUSES, type Known } from './known.ts';
 import { field, lastSegment, str } from './read.ts';

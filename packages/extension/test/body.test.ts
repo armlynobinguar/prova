@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readRequestBody, readText } from '../src/page/body.ts';
-import { MAX_BODY } from '../src/shared/call.ts';
+import { MAX_BODY } from '@prova/checks/call';
 
 describe('readRequestBody', () => {
   it('reads JSON and every kind of form into fields', () => {

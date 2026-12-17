@@ -36,12 +36,21 @@ export const STATE_LABEL: Record<StepState, string> = {
 };
 
 /** A copy-pasteable curl for an exchange, so a developer can repeat it from a terminal. */
-export function toCurl(e: Exchange, origin: string): string {
-  const parts = [`curl -X ${e.method} '${origin}${e.path}'`];
-  if (e.headers.authorization) parts.push(`-H 'Authorization: Bearer $TOKEN'`);
+export function toCurl(
+  e: Pick<Exchange, 'method' | 'path' | 'headers' | 'requestBody'>,
+  origin: string,
+): string {
+  const quote = (text: string) => `'${text.replace(/'/g, "'\\''")}'`;
+  const parts = [`curl -X ${e.method} ${quote(origin + e.path)}`];
+  // In double quotes, so the shell puts the token in.
+  const bearer = /^bearer\b/i.test(e.headers.authorization ?? '');
+  if (bearer) parts.push('-H "Authorization: Bearer $TOKEN"');
+  for (const [name, value] of Object.entries(e.headers))
+    if (name !== 'content-type' && !(bearer && name === 'authorization'))
+      parts.push(`-H ${quote(`${name}: ${value}`)}`);
   if (e.requestBody !== null) {
     parts.push(`-H 'content-type: application/json'`);
-    parts.push(`-d '${JSON.stringify(e.requestBody).replace(/'/g, "'\\''")}'`);
+    parts.push(`-d ${quote(JSON.stringify(e.requestBody))}`);
   }
   return parts.join(' \\\n  ');
 }

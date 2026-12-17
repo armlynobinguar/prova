@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Exchange } from '../src/flow/exchange.ts';
 import { prettyJson, shortPath, statusClass, toCurl } from '../src/ui/format.ts';
 
-const exchange: Exchange = {
-  id: 1,
-  step: 'quote',
+const exchange = {
   method: 'POST',
   path: '/sep38/quote',
   headers: { authorization: 'Bearer eyJ…abc', 'content-type': 'application/json' },
   requestBody: { sell_amount: '100', note: "it's" },
-  status: 201,
-  responseBody: {},
-  ms: 3,
-  at: 0,
 };
 
 describe('inspector formatting', () => {
@@ -38,11 +31,11 @@ describe('inspector formatting', () => {
     expect(statusClass(500)).toBe('bad');
   });
 
-  it('writes a curl with the token as a variable and quotes escaped', () => {
+  it('writes a curl with the token as a variable the shell fills in, and quotes escaped', () => {
     expect(toCurl(exchange, 'http://localhost:8080')).toBe(
       [
         "curl -X POST 'http://localhost:8080/sep38/quote'",
-        "  -H 'Authorization: Bearer $TOKEN'",
+        '  -H "Authorization: Bearer $TOKEN"',
         "  -H 'content-type: application/json'",
         `  -d '{"sell_amount":"100","note":"it'\\''s"}'`,
       ].join(' \\\n'),

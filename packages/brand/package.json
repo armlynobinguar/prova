@@ -1,0 +1,22 @@
+{
+  "name": "@prova/brand",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The colours, type and header that useprova.dev, the playground and the dashboard share.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./build": "./build.mjs"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
+    "@fontsource-variable/geist-mono": "^5.2.7",
+    "@fontsource-variable/newsreader": "^5.2.8"
+  },
+  "devDependencies": {
+    "@prova/runner": "workspace:*"
+  }
+}

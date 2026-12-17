@@ -1,4 +1,4 @@
-import { readTomlTop } from '@prova/playground/toml';
+import { readTomlTop } from './toml.ts';
 import { PUBLIC_NETWORK } from './known.ts';
 import { check, type Check, type Checker } from './types.ts';
 

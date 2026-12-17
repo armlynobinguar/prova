@@ -1,4 +1,4 @@
-import { parseUnits } from './units.ts';
+import { parseUnits } from '@prova/checks/units';
 import type { RecordingClient } from './exchange.ts';
 import { anchorError, done, failed, type StepResult } from './result.ts';
 import type { Session } from './session.ts';
