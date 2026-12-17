@@ -51,11 +51,11 @@ export class Judge {
 
   /**
    * What would be said of a request if it were sent now. Nothing is learned
-   * from it, and whatever depends on the answer is left out.
+   * from it. What depends on the answer, or on how soon it is sent, is left out.
    */
   ahead(call: Omit<SepCall, 'status' | 'responseBody' | 'ms'>): Check[] {
     const draft = { ...call, status: 0, responseBody: null, ms: 0 };
-    return checksOf(draft, this.known).filter((c) => c.id !== 'answer');
+    return checksOf(draft, this.known).filter((c) => !['answer', 'polling', 'retry'].includes(c.id));
   }
 
   /** Whether a payment belongs to a transaction seen so far. Any other is the app's own business. */

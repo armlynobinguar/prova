@@ -37,6 +37,15 @@ describe('Judge', () => {
     expect(ahead.some((c) => c.id === 'answer')).toBe(false);
   });
 
+  it('holds no short wait against a request nobody has sent yet', () => {
+    const j = new Judge();
+    const sent = call({ status: 503 });
+    j.add(sent);
+    const again = { ...unsent({}), at: sent.at + 10, url: sent.url };
+    expect(j.ahead(again).some((c) => c.id === 'retry')).toBe(false);
+    expect(j.add({ ...sent, at: sent.at + 10 }).find((c) => c.id === 'retry')).toMatchObject({ ok: false });
+  });
+
   it('learns nothing from a request that was only looked at', () => {
     const j = new Judge();
     j.ahead(unsent({}));
