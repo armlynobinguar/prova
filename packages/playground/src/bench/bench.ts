@@ -9,9 +9,18 @@ import type { Exchange, FetchLike } from '../flow/exchange.ts';
 import type { Options } from '../flow/session.ts';
 import { pathOf } from '../flow/toml.ts';
 import { build, type Problem, type Ready } from './build.ts';
-import { REQUESTS, requestById, VARIABLES, type Draft } from './collection.ts';
+import {
+  draftOf,
+  fillerOf,
+  REQUESTS,
+  requestById,
+  VARIABLES,
+  wordsOf,
+  type Draft,
+  type Template,
+} from './collection.ts';
 import { History, type Entry, type Store } from './history.ts';
-import { Variables } from './variables.ts';
+import { namesIn, Variables } from './variables.ts';
 
 export interface BenchOptions {
   /** Where requests go: the anchor serving this page, or the one running in the tab. */
@@ -19,6 +28,8 @@ export interface BenchOptions {
   /** This page's origin, and so its anchor's. Nothing is sent anywhere else. */
   origin: string;
   store?: Store | null;
+  /** The scenario the anchor is running, to keep with each answer. */
+  running?: () => { name: string; expect: string } | null;
   now?: () => number;
   newId?: () => string;
 }
@@ -140,6 +151,29 @@ export class Bench {
     return this.take(sent, requestId, title, false);
   }
 
+  /** The requests that fill these names, with those that fill what they need in turn, in order. */
+  fillersFor(names: readonly string[]): Template[] {
+    const found = new Set<Template>();
+    const look = (name: string) => {
+      const filler = fillerOf(name);
+      if (this.valueOf(name) !== '' || !filler || found.has(filler)) return;
+      found.add(filler);
+      namesIn(wordsOf(filler)).forEach(look);
+    };
+    names.forEach(look);
+    return REQUESTS.filter((r) => found.has(r));
+  }
+
+  /** Sends what fills these names. Stops at, and returns, the first that doesn't do its part. */
+  async fillIn(names: readonly string[]): Promise<Entry | null> {
+    for (const t of this.fillersFor(names)) {
+      const sent = await this.send(draftOf(t), t.id, t.title);
+      if ('kind' in sent) return null;
+      if (t.fills.some((f) => this.valueOf(f) === '')) return sent;
+    }
+    return null;
+  }
+
   /** Takes in a request the guided run made, as if it had been sent from here. */
   takeGuided(e: Exchange): void {
     const headers: [string, string][] = Object.entries(e.headers).map(([name, value]) => [name, value]);
@@ -164,6 +198,7 @@ export class Bench {
     };
     const checks = call && this.judge.concerns(call) ? this.judge.add(call) : null;
     if (status >= 200 && status < 300 && requestId) this.fill(requestId, parse(answer));
+    const running = this.o.running?.() ?? null;
     const entry: Entry = {
       id: this.newId(),
       at: sent.at,
@@ -180,6 +215,7 @@ export class Bench {
       answerHeaders: sent.answerHeaders,
       answer,
       checks,
+      scenario: running && { name: running.name, expect: running.expect },
       guided,
     };
     this.history.add(entry);

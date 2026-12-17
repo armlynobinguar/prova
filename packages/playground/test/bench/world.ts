@@ -40,8 +40,10 @@ export function world(o: { publicUrl?: string; store?: Store | null } = {}) {
     return app.request(input, init);
   };
   let n = 0;
+  const scenarios = new Scenarios(send, ORIGIN);
   const bench = new Bench({
     send,
+    running: () => scenarios.running,
     origin: ORIGIN,
     store: o.store ?? null,
     now: () => clock,
@@ -70,7 +72,7 @@ export function world(o: { publicUrl?: string; store?: Store | null } = {}) {
     bench,
     guided,
     engine,
-    scenarios: new Scenarios(send, ORIGIN),
+    scenarios,
     went,
     run,
     advance: (seconds: number) => void (clock += seconds * 1000),

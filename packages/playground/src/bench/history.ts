@@ -26,6 +26,8 @@ export interface Entry {
   answer: string;
   /** Judged when the answer came, by what had been sent before it. Null when no SEP has rules for it. */
   checks: Check[] | null;
+  /** The scenario the anchor was running, and what a good app does about it. */
+  scenario: { name: string; expect: string } | null;
   /** Sent by the guided run, not by hand. */
   guided: boolean;
   /** The answer was too long to keep whole. */
@@ -147,6 +149,7 @@ function isEntry(v: unknown): v is Entry {
     [v.requestId, v.body, v.error].every((x) => x === null || isText(x)) &&
     isRows(v.headers) &&
     isRows(v.answerHeaders) &&
+    (v.scenario === null || (isRecord(v.scenario) && isText(v.scenario.name) && isText(v.scenario.expect))) &&
     (v.checks === null ||
       (Array.isArray(v.checks) && v.checks.every((c) => isRecord(c) && isText(c.text) && isText(c.ref))))
   );

@@ -26,6 +26,7 @@ const entry = (id: string, over: Partial<Entry> = {}): Entry => ({
   answerHeaders: [],
   answer: '{}',
   checks: [{ id: 'x', ok: true, text: 'Fine', ref: 'SEP-1' }],
+  scenario: null,
   guided: false,
   ...over,
 });

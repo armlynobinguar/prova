@@ -34,6 +34,23 @@ describe('sending requests by hand', () => {
     expect(w.bench.history.entries).toEqual([]);
   });
 
+  it('sends whatever fills the missing names, in order', async () => {
+    const w = world();
+    const names = ['transfer_server', 'token', 'sender_id', 'receiver_id', 'quote_id'];
+    const ids = ['toml', 'challenge', 'token', 'sender', 'receiver', 'quote-info', 'quote'];
+    expect(w.bench.fillersFor(names).map((t) => t.id)).toEqual(ids);
+    expect(await w.bench.fillIn(names)).toBeNull();
+    expect(w.bench.fillersFor(names)).toEqual([]);
+    expect((await w.run('transfer')).status).toBe(201);
+  });
+
+  it('stops at the one that fills nothing', async () => {
+    const w = world();
+    await w.scenarios.choose('sep10.wrong-network');
+    expect(await w.bench.fillIn(['sender_id'])).toMatchObject({ requestId: 'challenge', status: 200 });
+    expect(w.bench.history.lastOf('token')).toBeUndefined();
+  });
+
   it('never sends to another address', async () => {
     const w = world();
     const draft = {
@@ -171,6 +188,10 @@ describe('scenarios', () => {
     const e = await w.run('sender-status');
     expect(JSON.parse(e.answer)).toMatchObject({ status: 'REJECTED' });
     expect(e.checks!.find((c) => c.id === 'status')).toMatchObject({ ok: null });
+    expect(e.scenario).toEqual({
+      name: 'Customer rejected',
+      expect: 'stops the transfer and tells the user why',
+    });
 
     await w.scenarios.choose(null);
     expect(w.scenarios.running).toBeNull();
