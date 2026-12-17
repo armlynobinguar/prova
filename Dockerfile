@@ -10,6 +10,7 @@ RUN npm install --global pnpm@12.25.1
 # Dependencies first, so code changes don't reinstall them.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/anchor/package.json packages/anchor/
+COPY packages/brand/package.json packages/brand/
 COPY packages/playground/package.json packages/playground/
 COPY packages/runner/package.json packages/runner/
 COPY packages/extension/package.json packages/extension/
