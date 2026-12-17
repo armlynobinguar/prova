@@ -113,22 +113,22 @@
         <div>
           <h2 id="start-h">Put your own app through it</h2>
           <p class="lead">
-            Not on npm yet: the package arrives at launch. Until then these run from a checkout of Prova.
+            One command, nothing to set up. It needs Node 22, and a run takes about a second.
           </p>
         </div>
         <ol class="steps">
           <li>
-            <code class="cmd">pnpm prova init my-app.ts</code>
+            <code class="cmd">npx useprova init my-app.ts</code>
             <p>Writes a starter file. Fill in how your app logs in, quotes and pays.</p>
           </li>
           <li>
-            <code class="cmd">pnpm prova run my-app.ts</code>
+            <code class="cmd">npx useprova run my-app.ts</code>
             <p>
               Runs all 14 scenarios and prints a verdict for each. Exits 1 when any is refused, so CI stops.
             </p>
           </li>
           <li>
-            <code class="cmd">pnpm dashboard my-app.ts</code>
+            <code class="cmd">npx useprova dashboard my-app.ts</code>
             <p>Shows every run, opens each refusal on the call that caused it and reruns only those.</p>
           </li>
         </ol>
