@@ -1,3 +1,5 @@
+import { DEFAULT_RUNS_DIR } from '../runs/store.ts';
+
 /** `prova run` and friends, parsed. */
 export type Command =
   | {
@@ -8,6 +10,8 @@ export type Command =
       json: string | null;
       html: string | null;
       evidence: boolean;
+      /** Where to keep the run for the dashboard, or null for --no-save. */
+      runs: string | null;
       timeoutMs: number;
       quiet: boolean;
     }
@@ -29,6 +33,8 @@ Options for run:
   --html <file>          Also write the report as one HTML page
   --json <file>          Also write the report as JSON
   --no-evidence          Leave the raw calls and steps out of the JSON
+  --runs <dir>           Keep the run here for the dashboard (default .prova/runs)
+  --no-save              Don't keep it
   --timeout <seconds>    Real time each scenario gets (default 15)
   --quiet                Print only the totals
 
@@ -61,6 +67,7 @@ export function parseArgs(args: string[]): Command {
     json: null,
     html: null,
     evidence: true,
+    runs: DEFAULT_RUNS_DIR,
     timeoutMs: 15_000,
     quiet: false,
   };
@@ -69,6 +76,8 @@ export function parseArgs(args: string[]): Command {
     if (a === '--demo') run.demo = true;
     else if (a === '--quiet' || a === '-q') run.quiet = true;
     else if (a === '--no-evidence') run.evidence = false;
+    else if (a === '--no-save') run.runs = null;
+    else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(
         ...value(rest, i++, a)

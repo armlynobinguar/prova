@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseArgs, UsageError } from '../src/cli/args.ts';
 
@@ -14,6 +15,8 @@ describe('parseArgs', () => {
         '--json',
         'r.json',
         '--no-evidence',
+        '--runs',
+        'kept',
         '--timeout',
         '3',
         '-q',
@@ -26,9 +29,15 @@ describe('parseArgs', () => {
       html: 'r.html',
       json: 'r.json',
       evidence: false,
+      runs: 'kept',
       timeoutMs: 3_000,
       quiet: true,
     });
+  });
+
+  it('keeps runs in .prova/runs unless told not to', () => {
+    expect(parseArgs(['run', '--demo'])).toMatchObject({ runs: join('.prova', 'runs') });
+    expect(parseArgs(['run', '--demo', '--no-save'])).toMatchObject({ runs: null });
   });
 
   it('runs the demo, lists, and scaffolds', () => {
