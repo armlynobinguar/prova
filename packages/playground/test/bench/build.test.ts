@@ -96,7 +96,7 @@ describe('a JSON body', () => {
 
   it.each([
     ['{"a": 1,}', 1, 8, 'comma'],
-    ['{\n  "a": 1\n  "b": 2\n}', 3, 3, 'Expected , or }'],
+    ['{\n  "a": 1\n  "b": 2\n}', 3, 3, 'Expected a comma or }'],
     ["{'a': 1}", 1, 2, 'double quotes'],
     ['{"a": \'x\'}', 1, 7, 'double quotes'],
     ['{"a": "x}', 1, 7, 'closing quote'],

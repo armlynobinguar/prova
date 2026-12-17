@@ -46,7 +46,7 @@ export function jsonProblem(source: string): JsonProblem | null {
       space();
       if (text[i] === close) return void i++;
       if (text[i] !== ',')
-        stop(i >= text.length ? `The closing ${close} is missing` : `Expected , or ${close}`);
+        stop(i >= text.length ? `The closing ${close} is missing` : `Expected a comma or ${close}`);
       const comma = i++;
       space();
       if (text[i] === close) stop('No comma after the last one', comma);
