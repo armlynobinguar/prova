@@ -20,10 +20,10 @@ test('points curls at a Prova of your own', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/playground');
   await page.getByRole('button', { name: 'Run: Discover the anchor' }).click();
-  const exchange = page.locator('.exchange').first();
-  await exchange.locator('summary').click();
-  await exchange.getByRole('button', { name: 'Copy curl' }).click();
-  await expect(exchange.getByRole('button', { name: 'Copied' })).toBeVisible();
+  await page.getByRole('treeitem', { name: 'Read stellar.toml' }).click();
+  await page.getByRole('tab', { name: 'Copy as' }).click();
+  await page.locator('#editor').getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('#editor').getByRole('button', { name: 'Copied' })).toBeVisible();
   const curl = await page.evaluate(() => navigator.clipboard.readText());
   expect(curl).toBe("curl -X GET 'http://localhost:8080/.well-known/stellar.toml'");
 });

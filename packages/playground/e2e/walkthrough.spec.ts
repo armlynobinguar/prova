@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { area, browse } from './bench.ts';
 
 const states = (page: Page) => page.locator('.step .state');
 
@@ -84,11 +85,16 @@ test('skips the quote when the receiver takes USDC', async ({ page }) => {
 
 test('shows each request with its response and a curl', async ({ page }) => {
   await page.getByRole('button', { name: 'Run: Discover the anchor' }).click();
+  await browse(page, 'History');
   const exchange = page.locator('.exchange').first();
   await expect(exchange).toContainText('/.well-known/stellar.toml');
-  await exchange.locator('summary').click();
-  await expect(exchange.locator('pre')).toContainText('SIGNING_KEY');
-  await expect(exchange.getByRole('button', { name: 'Copy curl' })).toBeVisible();
+  await exchange.click();
+  await area(page, 'Response');
+  await expect(page.locator('#answer pre')).toContainText('SIGNING_KEY');
+  await area(page, 'Request');
+  await page.getByRole('tab', { name: 'Copy as' }).click();
+  await expect(page.getByLabel('The code')).toHaveText(/^curl -X GET 'http.*\/\.well-known\/stellar\.toml'$/);
+  await expect(page.locator('#editor').getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
 });
 
 test('refuses an amount that is not one', async ({ page }) => {
