@@ -14,11 +14,15 @@ export async function ask<M extends UiMessage>(message: M): Promise<Answer<M> | 
   }
 }
 
-/** Keeps a tab's view fresh, calling `show` only when something changed. */
-export function follow(tabId: number, show: (view: TabView) => void, everyMs = 1000) {
+/**
+ * Keeps a tab's view fresh, calling `show` only when something changed. `lost` runs while nothing has
+ * ever answered, so a window never stays blank without saying why.
+ */
+export function follow(tabId: number, show: (view: TabView) => void, lost: () => void, everyMs = 1000) {
   let last = '';
   const set = (view: TabView | null) => {
     const next = JSON.stringify(view);
+    if (!view && !last) lost();
     if (!view || next === last) return;
     last = next;
     show(view);

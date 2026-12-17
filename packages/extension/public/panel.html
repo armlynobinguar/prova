@@ -9,6 +9,7 @@
   </head>
   <body>
     <header>
+      <img src="icons/icon.svg" alt="Prova" width="20" height="20" />
       <button id="record" type="button" class="record" title="Pause or go on recording"></button>
       <span id="anchor" class="anchor mono"></span>
       <button id="clear" type="button" class="btn">Clear</button>
@@ -16,7 +17,9 @@
       <div id="menu" class="menu" hidden></div>
     </header>
     <main>
-      <div id="list" class="list" role="group" aria-label="SEP calls"></div>
+      <div id="list" class="list" role="group" aria-label="SEP calls">
+        <p class="empty">Connecting to Prova…</p>
+      </div>
       <section id="detail" aria-label="The picked call"></section>
     </main>
   </body>

@@ -4,7 +4,7 @@ import type { Row } from '../log/rows.ts';
 import { patternFor } from '../shared/anchor-url.ts';
 import type { ScenarioView, TabView } from '../shared/view.ts';
 import { ask, follow, openWelcome } from './ask.ts';
-import { keepFocus, marks, scenarioList, stamp } from './parts.ts';
+import { keepFocus, marks, noAnswer, scenarioList, stamp } from './parts.ts';
 
 const root = document.getElementById('popup')!;
 const LATEST = 6;
@@ -56,7 +56,8 @@ function nothingYet(v: TabView): HTMLElement {
     return h(
       'div',
       { class: 'notice' },
-      h('p', {}, 'Prova only looks at sites you allow.'),
+      h('p', {}, 'Allow this site to see its SEP calls here, each checked against the spec.'),
+      h('p', { class: 'quiet' }, 'Prova only looks at sites you allow, and nothing leaves your browser.'),
       h(
         'button',
         { type: 'button', class: 'btn btn-go', 'data-key': 'allow', onclick: () => void allow(site) },
@@ -187,10 +188,17 @@ function draw(): void {
 
 document.getElementById('settings')!.addEventListener('click', () => openWelcome(view?.site ?? null));
 
+const lost = () => fill(root, noAnswer('this tab', 'Open your app in a normal tab and try again.'));
+
 const live =
   tabId === null
     ? null
-    : follow(tabId, (next) => {
-        view = next;
-        draw();
-      });
+    : follow(
+        tabId,
+        (next) => {
+          view = next;
+          draw();
+        },
+        lost,
+      );
+if (tabId === null) lost();

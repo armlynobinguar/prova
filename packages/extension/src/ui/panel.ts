@@ -3,7 +3,7 @@ import type { Row } from '../log/rows.ts';
 import type { ScenarioView, TabView } from '../shared/view.ts';
 import { ask, follow, openWelcome } from './ask.ts';
 import { detail } from './detail.ts';
-import { keepFocus, place, scenarioList, stamp } from './parts.ts';
+import { keepFocus, noAnswer, place, scenarioList, stamp } from './parts.ts';
 
 // In DevTools the panel belongs to the inspected tab. As a page (the browser tests) it takes ?tab=.
 const tabId =
@@ -58,7 +58,16 @@ function emptyList(v: TabView): HTMLElement {
     return h(
       'div',
       { class: 'notice' },
-      h('p', {}, v.site ? `Prova isn’t allowed on ${v.site} yet.` : 'Prova isn’t allowed on this page yet.'),
+      h(
+        'p',
+        {},
+        h(
+          'strong',
+          {},
+          v.site ? `Prova isn’t allowed on ${v.site} yet.` : 'Prova isn’t allowed on this page yet.',
+        ),
+      ),
+      h('p', { class: 'quiet' }, 'It only looks at sites you allow. Nothing it sees leaves your browser.'),
       h(
         'button',
         { type: 'button', class: 'btn btn-go', onclick: () => openWelcome(v.site) },
@@ -69,8 +78,12 @@ function emptyList(v: TabView): HTMLElement {
   return h(
     'div',
     { class: 'notice' },
-    h('p', {}, 'SEP calls appear here as your app makes them.'),
-    h('p', { class: 'quiet' }, 'Opened before you allowed this site? Reload the page once.'),
+    h('p', {}, h('strong', {}, 'Use your app: its SEP calls appear here.')),
+    h(
+      'p',
+      { class: 'quiet' },
+      'Each one is checked against the spec as it happens. If you allowed this site after opening it, reload the page once.',
+    ),
   );
 }
 
@@ -138,14 +151,18 @@ document.addEventListener('click', (e) => {
   if (!menu.hidden && !e.composedPath().includes(menu) && e.target !== runButton) openMenu(false);
 });
 
-const live = follow(tabId, (next) => {
-  const had = new Set(view?.rows.map((r) => r.id));
-  view = next;
-  // Bring the first problem forward, unless you are already reading something.
-  const problem = next.rows.find((r) => !r.ok && !had.has(r.id));
-  if (!next.rows.some((r) => r.id === picked)) picked = problem?.id ?? next.rows[0]?.id ?? null;
-  draw();
-});
+const live = follow(
+  tabId,
+  (next) => {
+    const had = new Set(view?.rows.map((r) => r.id));
+    view = next;
+    // Bring the first problem forward, unless you are already reading something.
+    const problem = next.rows.find((r) => !r.ok && !had.has(r.id));
+    if (!next.rows.some((r) => r.id === picked)) picked = problem?.id ?? next.rows[0]?.id ?? null;
+    draw();
+  },
+  () => fill($('list'), noAnswer('this tab', 'Close DevTools and open it again.')),
+);
 
 $('clear').addEventListener('click', () => void ask({ type: 'clear', tabId }).then(live.set));
 $('record').addEventListener('click', () => {
