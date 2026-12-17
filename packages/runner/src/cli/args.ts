@@ -1,3 +1,5 @@
+import { DEFAULT_RUNS_DIR } from '../runs/store.ts';
+
 /** `prova run` and friends, parsed. */
 export type Command =
   | {
@@ -8,8 +10,19 @@ export type Command =
       json: string | null;
       html: string | null;
       evidence: boolean;
+      /** Where to keep the run for the dashboard, or null for --no-save. */
+      runs: string | null;
       timeoutMs: number;
       quiet: boolean;
+    }
+  | {
+      kind: 'dashboard';
+      /** Without an app or the demo, the dashboard shows runs but can't start one. */
+      app: string | null;
+      demo: boolean;
+      runs: string;
+      port: number;
+      timeoutMs: number;
     }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
@@ -19,20 +32,29 @@ export class UsageError extends Error {}
 
 export const USAGE = `prova: run your app against a mock Stellar anchor that says no on demand.
 
-  prova run <app.ts>     Run your app against all 14 scenarios and print the verdicts
-  prova run --demo       Run Prova's demo app, which is refused twice on purpose
-  prova list             List the scenarios and what each expects of your app
-  prova init [app.ts]    Write a starter app to fill in (default prova.app.ts)
+  prova run <app.ts>        Run your app against all 14 scenarios and print the verdicts
+  prova run --demo          Run Prova's demo app, which is refused twice on purpose
+  prova dashboard [app.ts]  See your runs in the browser, and run the app from there
+  prova list                List the scenarios and what each expects of your app
+  prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
 
 Options for run:
-  --only <id,id>         Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
-  --html <file>          Also write the report as one HTML page
-  --json <file>          Also write the report as JSON
-  --no-evidence          Leave the raw calls and steps out of the JSON
-  --timeout <seconds>    Real time each scenario gets (default 15)
-  --quiet                Print only the totals
+  --only <id,id>            Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
+  --html <file>             Also write the report as one HTML page
+  --json <file>             Also write the report as JSON
+  --no-evidence             Leave the raw calls and steps out of the JSON
+  --runs <dir>              Keep the run here for the dashboard (default .prova/runs)
+  --no-save                 Don't keep it
+  --timeout <seconds>       Real time each scenario gets (default 15)
+  --quiet                   Print only the totals
 
-Exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
+Options for dashboard:
+  --demo                    Run Prova's demo app from it
+  --runs <dir>              The runs to show (default .prova/runs)
+  --port <number>           Default 4310
+  --timeout <seconds>       As for run
+
+run exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
 `;
 
 const value = (args: string[], i: number, flag: string): string => {
@@ -40,6 +62,40 @@ const value = (args: string[], i: number, flag: string): string => {
   if (v === undefined || v.startsWith('--')) throw new UsageError(`${flag} needs a value`);
   return v;
 };
+
+/** Reads the value of --timeout, in ms. */
+function timeout(args: string[], i: number): number {
+  const seconds = Number(value(args, i, '--timeout'));
+  if (!(seconds > 0)) throw new UsageError('--timeout must be a positive number of seconds');
+  return seconds * 1000;
+}
+
+function parseDashboard(rest: string[]): Command {
+  const c: Extract<Command, { kind: 'dashboard' }> = {
+    kind: 'dashboard',
+    app: null,
+    demo: false,
+    runs: DEFAULT_RUNS_DIR,
+    port: 4310,
+    timeoutMs: 15_000,
+  };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    if (a === '--demo') c.demo = true;
+    else if (a === '--runs') c.runs = value(rest, i++, a);
+    else if (a === '--timeout') c.timeoutMs = timeout(rest, i++);
+    else if (a === '--port') {
+      c.port = Number(value(rest, i++, a));
+      if (!Number.isInteger(c.port) || c.port < 0 || c.port > 65_535)
+        throw new UsageError('--port must be a number from 0 to 65535');
+    } else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
+    else if (c.app !== null) throw new UsageError(`One app per dashboard: got ${c.app} and ${a}`);
+    else c.app = a;
+  }
+  if (c.demo && c.app !== null) throw new UsageError('Pass an app file or --demo, not both');
+  return c;
+}
 
 /** Parses the arguments after `prova`. Throws UsageError with a message worth printing. */
 export function parseArgs(args: string[]): Command {
@@ -51,6 +107,7 @@ export function parseArgs(args: string[]): Command {
     if (rest.length > 1) throw new UsageError('init takes one file name');
     return { kind: 'init', file: rest[0] ?? 'prova.app.ts' };
   }
+  if (command === 'dashboard') return parseDashboard(rest);
   if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
 
   const run: Extract<Command, { kind: 'run' }> = {
@@ -61,6 +118,7 @@ export function parseArgs(args: string[]): Command {
     json: null,
     html: null,
     evidence: true,
+    runs: DEFAULT_RUNS_DIR,
     timeoutMs: 15_000,
     quiet: false,
   };
@@ -69,6 +127,8 @@ export function parseArgs(args: string[]): Command {
     if (a === '--demo') run.demo = true;
     else if (a === '--quiet' || a === '-q') run.quiet = true;
     else if (a === '--no-evidence') run.evidence = false;
+    else if (a === '--no-save') run.runs = null;
+    else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(
         ...value(rest, i++, a)
@@ -78,11 +138,8 @@ export function parseArgs(args: string[]): Command {
       );
     else if (a === '--json') run.json = value(rest, i++, a);
     else if (a === '--html') run.html = value(rest, i++, a);
-    else if (a === '--timeout') {
-      const seconds = Number(value(rest, i++, a));
-      if (!(seconds > 0)) throw new UsageError('--timeout must be a positive number of seconds');
-      run.timeoutMs = seconds * 1000;
-    } else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a === '--timeout') run.timeoutMs = timeout(rest, i++);
+    else if (a === '--help' || a === '-h') return { kind: 'help' };
     else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
     else if (run.app !== null) throw new UsageError(`One app per run: got ${run.app} and ${a}`);
     else run.app = a;

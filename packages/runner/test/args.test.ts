@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseArgs, UsageError } from '../src/cli/args.ts';
 
@@ -14,6 +15,8 @@ describe('parseArgs', () => {
         '--json',
         'r.json',
         '--no-evidence',
+        '--runs',
+        'kept',
         '--timeout',
         '3',
         '-q',
@@ -26,9 +29,29 @@ describe('parseArgs', () => {
       html: 'r.html',
       json: 'r.json',
       evidence: false,
+      runs: 'kept',
       timeoutMs: 3_000,
       quiet: true,
     });
+  });
+
+  it('keeps runs in .prova/runs unless told not to', () => {
+    expect(parseArgs(['run', '--demo'])).toMatchObject({ runs: join('.prova', 'runs') });
+    expect(parseArgs(['run', '--demo', '--no-save'])).toMatchObject({ runs: null });
+  });
+
+  it('opens the dashboard with an app, the demo or only runs', () => {
+    const defaults = { kind: 'dashboard', runs: join('.prova', 'runs'), port: 4310, timeoutMs: 15_000 };
+    expect(parseArgs(['dashboard'])).toEqual({ ...defaults, app: null, demo: false });
+    expect(parseArgs(['dashboard', 'app.ts', '--port', '5000', '--runs', 'kept', '--timeout', '2'])).toEqual({
+      ...defaults,
+      app: 'app.ts',
+      demo: false,
+      port: 5000,
+      runs: 'kept',
+      timeoutMs: 2_000,
+    });
+    expect(parseArgs(['dashboard', '--demo'])).toMatchObject({ demo: true });
   });
 
   it('runs the demo, lists, and scaffolds', () => {
@@ -45,6 +68,9 @@ describe('parseArgs', () => {
     [['run', '--demo', '--only'], /--only needs a value/],
     [['run', '--demo', '--timeout', '-5'], /positive number/],
     [['run', '--demo', '--loud'], /Unknown option --loud/],
+    [['dashboard', '--port', 'http'], /--port must be a number/],
+    [['dashboard', 'a.ts', '--demo'], /not both/],
+    [['dashboard', '--html', 'x'], /Unknown option --html/],
     [['assay'], /Unknown command "assay"/],
   ])('explains %j', (args, message) => {
     expect(() => parseArgs(args as string[])).toThrow(UsageError);

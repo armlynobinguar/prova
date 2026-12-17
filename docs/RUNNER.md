@@ -95,13 +95,14 @@ A scenario you write yourself has no specific check: it is struck when your app 
 
 ## Reports and CI
 
-| Option             | What it does                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `--html <file>`    | One self-contained page: totals, a stamp, and each scenario with its evidence        |
-| `--json <file>`    | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it |
-| `--only <id,id>`   | Only these scenarios                                                                 |
-| `--timeout <secs>` | Real time each scenario gets before it is stopped (default 15)                       |
-| `--quiet`          | Only the totals                                                                      |
+| Option             | What it does                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `--html <file>`    | One self-contained page: totals, a stamp, and each scenario with its evidence           |
+| `--json <file>`    | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it    |
+| `--only <id,id>`   | Only these scenarios                                                                    |
+| `--timeout <secs>` | Real time each scenario gets before it is stopped (default 15)                          |
+| `--quiet`          | Only the totals                                                                         |
+| `--runs <dir>`     | Where the run is kept for the dashboard (default `.prova/runs`). `--no-save` keeps none |
 
 Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error. So a CI step is one line:
 
@@ -109,7 +110,9 @@ Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error.
 - run: pnpm prova run my-app.ts --html prova-report.html
 ```
 
-The JSON report keeps your app's request bodies, up to 8 KB each (`--no-evidence` drops them). The run uses a throwaway key
+Every run is kept, and [the dashboard](DASHBOARD.md) shows them: `pnpm dashboard my-app.ts`.
+
+The JSON report keeps your app's request bodies and the anchor's answers, up to 8 KB each and without SEP-10 tokens (`--no-evidence` drops them). The run uses a throwaway key
 and made-up customers, but don't put real personal data in an app you run through it.
 
 ## From code

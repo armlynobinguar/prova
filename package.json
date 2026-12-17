@@ -11,7 +11,10 @@
   "scripts": {
     "dev": "pnpm build:playground && pnpm --filter @prova/anchor dev",
     "build:playground": "pnpm --filter @prova/playground build",
+    "build:web": "pnpm --filter @prova/web build",
+    "dashboard": "pnpm --silent build:web && node packages/runner/bin/prova.mjs dashboard",
     "e2e": "pnpm --filter @prova/playground e2e",
+    "e2e:web": "pnpm --filter @prova/web e2e",
     "build:extension": "pnpm --filter @prova/extension build",
     "e2e:extension": "pnpm --filter @prova/extension e2e",
     "build:site": "node scripts/build-site.mjs",

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { demoApp } from '../src/demo/app.ts';
 import { runScenario } from '../src/run.ts';
 import type { AppUnderTest } from '../src/types.ts';
 
@@ -11,6 +12,32 @@ const tomlReader: AppUnderTest = {
 };
 
 describe('runScenario', () => {
+  it('keeps everything that happened in order, each thing once', async () => {
+    const { evidence: ev } = await runScenario(demoApp(), 'sep10.jwt-expires');
+    const order = ev.order!;
+    expect(new Set(order).size).toBe(order.length);
+    expect(order.length).toBe(
+      ev.calls.length +
+        ev.steps.length +
+        ev.callbacks.length +
+        ev.payments.length +
+        ev.notes.length +
+        ev.warps.length,
+    );
+    expect(order[0]).toBe('step:0');
+    const login = ev.calls.find((c) => c.method === 'POST' && c.path === '/auth')!;
+    expect(order[order.indexOf(`call:${login.id}`) + 1]).toBe('warp:0');
+  });
+
+  it('puts a payment before the callbacks it causes', async () => {
+    const { evidence: ev } = await runScenario(demoApp(), 'sep31.refund');
+    const order = ev.order!;
+    const paid = order.indexOf(`payment:${ev.payments[0]!.payment.id}`);
+    const told = ev.callbacks.find((c) => c.event === 'pending_receiver')!;
+    expect(paid).toBeGreaterThan(-1);
+    expect(order.indexOf(`callback:${told.id}`)).toBeGreaterThan(paid);
+  });
+
   it('records the app’s calls and notes as evidence', async () => {
     const run = await runScenario(tomlReader, 'sep1.toml');
     expect(run.scenario.id).toBe('sep1.toml');

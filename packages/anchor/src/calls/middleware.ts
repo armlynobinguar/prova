@@ -1,9 +1,9 @@
 import { uuid } from '../random.ts';
 import type { MiddlewareHandler } from 'hono';
+import { keepAnswer, keepBody } from './body.ts';
 import { sepForPath } from './sep.ts';
 import type { CallStore } from './store.ts';
 
-const MAX_BODY = 8 * 1024;
 // Prova's own pages and APIs aren't calls your app made, so they stay out of the log.
 const UNRECORDED_PATHS = new Set(['/', '/health', '/playground']);
 const UNRECORDED_PREFIXES = ['/_prova/', '/playground/'];
@@ -24,8 +24,7 @@ export function recordCalls(
     const started = now();
     let requestBody: string | null = null;
     if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-      const text = await c.req.raw.clone().text();
-      requestBody = text.length > MAX_BODY ? `${text.slice(0, MAX_BODY)}…` : text || null;
+      requestBody = keepBody(await c.req.raw.clone().text());
     }
 
     await next();
@@ -42,6 +41,7 @@ export function recordCalls(
       durationMs: Math.max(0, now() - started),
       account: c.get('account') ?? null,
       requestBody,
+      responseBody: keepAnswer(path, await c.res.clone().text()),
     });
   };
 }

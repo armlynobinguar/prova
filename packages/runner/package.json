@@ -6,6 +6,12 @@
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cite": "./src/checks/evidence.ts",
+    "./runs": "./src/runs/types.ts",
+    "./dashboard": "./src/dashboard/types.ts"
+  },
   "bin": {
     "prova": "./bin/prova.mjs"
   },
@@ -13,8 +19,10 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@hono/node-server": "^1.19.19",
     "@prova/anchor": "workspace:*",
     "@stellar/stellar-sdk": "^14.6.1",
+    "hono": "^4.13.23",
     "tsx": "^4.23.15"
   }
 }

@@ -1,0 +1,72 @@
+import type { RunReport, Verdict } from '../types.ts';
+
+/** Where a run was started from. */
+export type RunSource = 'cli' | 'ci' | 'dashboard' | 'sample';
+
+/** The commit the app was at, when it ran inside a git repository. */
+export interface RunCommit {
+  sha: string;
+  branch: string | null;
+  /** True when files had changes that weren't committed, so the commit alone doesn't say what ran. */
+  dirty: boolean;
+}
+
+/** What is known about a run besides its report. */
+export interface RunOrigin {
+  source: RunSource;
+  commit: RunCommit | null;
+}
+
+/** A run as it is kept on disk. */
+export interface StoredRun extends RunOrigin {
+  /** Bumped when this shape changes. The report inside has its own version. */
+  version: 1;
+  /** Sorts by time, and names the file. */
+  id: string;
+  /** Counts up from 1 in one folder of runs: "Run 12". */
+  number: number;
+  report: RunReport;
+}
+
+/** One scenario of a run, without its evidence. */
+export interface ScenarioOutcome {
+  id: string;
+  code: string;
+  name: string;
+  verdict: Verdict;
+  reason: string;
+}
+
+/** A run as lists show it: the verdicts and no evidence. */
+export interface RunSummary extends RunOrigin {
+  id: string;
+  number: number;
+  app: string;
+  startedAt: string;
+  durationMs: number;
+  struck: number;
+  refused: number;
+  outcomes: ScenarioOutcome[];
+}
+
+export function summarize(run: StoredRun): RunSummary {
+  const { id, number, source, commit, report } = run;
+  return {
+    id,
+    number,
+    source,
+    commit,
+    app: report.app,
+    startedAt: report.startedAt,
+    durationMs: report.durationMs,
+    struck: report.struck,
+    refused: report.refused,
+    outcomes: report.results.map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      verdict: r.verdict,
+      reason: r.reason,
+    })),
+  };
+}
