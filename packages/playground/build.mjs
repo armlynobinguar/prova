@@ -2,9 +2,10 @@
 //   node build.mjs                 → dist/, which the anchor serves at /playground
 //   node build.mjs --sandbox <dir> → <dir>/playground, a static page with its own in-tab anchor (for useprova.dev)
 import { build } from 'esbuild';
-import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { copyBrand, fillSlots, header, SITE } from '@prova/brand/build';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -17,6 +18,20 @@ const watch = args.includes('--watch');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'public'), out, { recursive: true });
+copyBrand(out);
+const site = sandboxAt ? '' : SITE;
+const page = readFileSync(join(here, 'public', 'index.html'), 'utf8');
+writeFileSync(
+  join(out, 'index.html'),
+  fillSlots(page, {
+    HEADER: header({
+      site,
+      current: 'playground',
+      place: '<span class="tag">Your anchor, test networks only</span>',
+    }),
+    SITE: site,
+  }),
+);
 
 await build({
   // Same file name either way, so index.html works in both places.

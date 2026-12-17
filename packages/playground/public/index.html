@@ -8,50 +8,43 @@
       name="description"
       content="Log in, register customers, quote, open and pay a SEP-31 transfer against Prova, step by step, and see every request."
     />
+    <meta name="theme-color" content="#0b1716" />
     <link rel="icon" href="/playground/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,600&display=swap"
-    />
+    <link rel="stylesheet" href="/playground/brand.css" />
     <link rel="stylesheet" href="/playground/playground.css" />
     <script type="module" src="/playground/playground.js"></script>
   </head>
-  <body>
+  <body data-site="%SITE%">
     <a class="skip" href="#steps">Skip to the steps</a>
-    <header class="bar">
-      <a class="brand" href="https://useprova.dev">Prova</a>
-      <span class="tag">Playground · test networks only</span>
-    </header>
+    %HEADER%
     <main>
       <section class="intro">
         <h1>Walk a SEP-31 transfer, one request at a time.</h1>
         <p>
-          Eight steps against this Prova anchor: discover it, log in, register a sender and a receiver, take a
-          quote, open the transfer, pay it and watch it finish. Every request and answer shows in the Requests
-          panel. Nothing touches a real network or real money.
+          Run all eight steps, or one at a time, and open any request to see what was sent and what came back.
+          Nothing touches a real network or real money.
         </p>
+      </section>
+      <section aria-labelledby="options-h" class="setup">
+        <h2 id="options-h">The transfer</h2>
+        <div id="options"></div>
+      </section>
+      <section class="run" aria-label="Run it">
         <div class="actions">
           <button id="run-all" class="btn btn-go" type="button">Run all steps</button>
-          <button id="reset" class="btn btn-quiet" type="button">Start over</button>
+          <button id="reset" class="btn" type="button">Start over</button>
         </div>
+        <div id="outcome" class="outcome" role="status"></div>
       </section>
       <div class="grid">
-        <div class="col">
-          <section aria-labelledby="options-h" class="panel">
-            <h2 id="options-h">Options</h2>
-            <div id="options"></div>
-          </section>
-          <section aria-label="Steps" id="steps"></section>
-        </div>
-        <div class="col col-side">
+        <section aria-label="Steps" id="steps"></section>
+        <div class="col-side">
           <section id="timeline" class="panel" hidden></section>
-          <section id="session" class="panel"></section>
           <section aria-labelledby="inspector-h" class="panel">
             <h2 id="inspector-h">Requests</h2>
             <div id="inspector" aria-live="polite"></div>
           </section>
+          <section id="session" class="panel"></section>
         </div>
       </div>
     </main>
