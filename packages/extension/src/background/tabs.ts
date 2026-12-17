@@ -1,7 +1,7 @@
-import { readTomlTop } from '@prova/playground/toml';
+import { readTomlTop } from '@prova/checks/toml';
 import { readLog, type Log } from '../log/rows.ts';
-import type { SepCall } from '../shared/call.ts';
-import { endpointsOf, type Endpoints } from '../shared/sep.ts';
+import type { SepCall } from '@prova/checks/call';
+import { endpointsOf, type Endpoints } from '@prova/checks/sep';
 
 /** What is kept for a tab. Lives in session storage: memory only, gone when the browser closes. */
 export interface TabState {

@@ -1,0 +1,25 @@
+{
+  "name": "@prova/checks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What each SEP asks of a call, judged from the calls themselves. The DevTools extension and the playground share it.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./call": "./src/call.ts",
+    "./payment": "./src/payment.ts",
+    "./sep": "./src/sep.ts",
+    "./token": "./src/token.ts",
+    "./toml": "./src/toml.ts",
+    "./types": "./src/types.ts",
+    "./units": "./src/units.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@stellar/stellar-base": "^14.1.0"
+  }
+}

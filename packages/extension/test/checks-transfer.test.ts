@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judge } from '../src/checks/index.ts';
+import { judge } from '@prova/checks';
 import { ANCHOR, call, checksOf } from './world.ts';
 
 const USDC = 'stellar:USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';

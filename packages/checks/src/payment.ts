@@ -1,4 +1,4 @@
-import type { SepCall } from '../shared/call.ts';
+import type { SepCall } from './call.ts';
 import { TESTNET, type Known, type KnownTransaction } from './known.ts';
 import { str } from './read.ts';
 import { sameAmount } from './sep31.ts';

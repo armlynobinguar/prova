@@ -9,9 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./dom": "./src/ui/dom.ts",
-    "./format": "./src/ui/format.ts",
-    "./toml": "./src/flow/toml.ts",
-    "./units": "./src/flow/units.ts"
+    "./format": "./src/ui/format.ts"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -19,6 +17,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@prova/checks": "workspace:*",
     "@stellar/stellar-base": "^14.1.0",
     "buffer": "^6.0.3"
   },

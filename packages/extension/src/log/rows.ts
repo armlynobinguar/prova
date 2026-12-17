@@ -1,8 +1,8 @@
 import { shortPath } from '@prova/playground/format';
-import { failed, judge, type Check, type Judged } from '../checks/index.ts';
-import { paymentIn } from '../checks/payment.ts';
-import type { SepCall } from '../shared/call.ts';
-import { SEPS, type Sep } from '../shared/sep.ts';
+import { failed, judge, type Check, type Judged } from '@prova/checks';
+import { paymentIn } from '@prova/checks/payment';
+import type { SepCall } from '@prova/checks/call';
+import { SEPS, type Sep } from '@prova/checks/sep';
 import { titleOf } from './titles.ts';
 
 /** One line of the log: a call, or the same poll repeated. */

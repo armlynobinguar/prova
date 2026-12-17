@@ -1,4 +1,4 @@
-import type { SepCall } from './call.ts';
+import type { SepCall } from '@prova/checks/call';
 
 /** What a page's relay sends the service worker. The tab comes from the sender, never from the message. */
 export type ContentMessage = { type: 'hello' } | { type: 'call'; call: SepCall };

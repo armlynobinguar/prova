@@ -261,8 +261,17 @@ importers:
         specifier: workspace:*
         version: link:../runner
 
+  packages/checks:
+    dependencies:
+      '@stellar/stellar-base':
+        specifier: ^14.1.0
+        version: 14.1.0
+
   packages/extension:
     dependencies:
+      '@prova/checks':
+        specifier: workspace:*
+        version: link:../checks
       '@prova/playground':
         specifier: workspace:*
         version: link:../playground
@@ -297,6 +306,9 @@ importers:
 
   packages/playground:
     dependencies:
+      '@prova/checks':
+        specifier: workspace:*
+        version: link:../checks
       '@stellar/stellar-base':
         specifier: ^14.1.0
         version: 14.1.0

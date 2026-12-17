@@ -1,6 +1,6 @@
-import { readTomlTop } from '@prova/playground/toml';
-import type { SepCall } from '../shared/call.ts';
-import { endpointsOf, type Endpoints } from '../shared/sep.ts';
+import { readTomlTop } from './toml.ts';
+import type { SepCall } from './call.ts';
+import { endpointsOf, type Endpoints } from './sep.ts';
 import { field, lastSegment, str } from './read.ts';
 import { readChallenge } from './stellar.ts';
 

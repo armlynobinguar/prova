@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judge } from '../src/checks/index.ts';
+import { judge } from '@prova/checks';
 import { headline } from '../src/log/headline.ts';
 import { readLog } from '../src/log/rows.ts';
 import { checksOf, problems, settle, world } from './world.ts';

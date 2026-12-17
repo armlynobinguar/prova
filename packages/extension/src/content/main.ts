@@ -1,4 +1,4 @@
-import { isSepCall } from '../shared/call.ts';
+import { isSepCall } from '@prova/checks/call';
 import type { PageConfig } from '../shared/config.ts';
 import type { Message } from '../shared/messages.ts';
 import { parse, TO_EXTENSION, TO_PAGE, type PageMessage } from '../page/channel.ts';

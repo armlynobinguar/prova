@@ -1,5 +1,5 @@
 import type { Options } from '../flow/session.ts';
-import { isAmount } from '../flow/units.ts';
+import { isAmount } from '@prova/checks/units';
 import { fill, h } from './dom.ts';
 
 const PAYOUTS: [Options['payout'], string][] = [

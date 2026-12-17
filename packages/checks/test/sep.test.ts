@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endpointsOf, sepRoute } from '../src/shared/sep.ts';
+import { endpointsOf, sepRoute } from '../src/sep.ts';
 
 const G = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const at = (method: string, url: string, body: unknown = null, known = {}) =>

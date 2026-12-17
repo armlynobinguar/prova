@@ -1,4 +1,4 @@
-import type { Endpoints } from './sep.ts';
+import type { Endpoints } from '@prova/checks/sep';
 
 /** What the extension tells a page's hooks: whether to record, and where to route stellar.toml. */
 export interface PageConfig {

@@ -1,5 +1,5 @@
-import type { SepCall } from '../shared/call.ts';
-import type { Sep } from '../shared/sep.ts';
+import type { SepCall } from './call.ts';
+import type { Sep } from './sep.ts';
 import type { Known } from './known.ts';
 
 /** One thing a spec (or good sense, "Prova") asks of a call. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearerOf, claimsOf, redact } from '../src/shared/token.ts';
+import { bearerOf, claimsOf, redact } from '../src/token.ts';
 
 const part = (v: unknown) => btoa(JSON.stringify(v)).replace(/=+$/, '');
 const token = `${part({ alg: 'HS256' })}.${part({ sub: 'G1', exp: 9, iat: 1, iss: 'x' })}.c2lnbmF0dXJl`;

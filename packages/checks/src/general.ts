@@ -1,5 +1,5 @@
-import type { SepCall } from '../shared/call.ts';
-import type { Endpoints, Route, Sep } from '../shared/sep.ts';
+import type { SepCall } from './call.ts';
+import type { Endpoints, Route, Sep } from './sep.ts';
 import { requestKey, tokenKey, type Known } from './known.ts';
 import { errorText, seconds } from './read.ts';
 import { check, type Check } from './types.ts';

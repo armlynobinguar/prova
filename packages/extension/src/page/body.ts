@@ -1,4 +1,4 @@
-import { MAX_BODY } from '../shared/call.ts';
+import { MAX_BODY } from '@prova/checks/call';
 
 /** Text as the JSON it holds, or as text, cut when it is too long to keep. */
 export function readText(text: string): unknown {

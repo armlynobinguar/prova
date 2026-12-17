@@ -1,8 +1,8 @@
 import { h } from '@prova/playground/dom';
 import { prettyJson, toCurl } from '@prova/playground/format';
-import type { Check } from '../checks/types.ts';
+import type { Check } from '@prova/checks/types';
 import type { Row } from '../log/rows.ts';
-import type { SepCall } from '../shared/call.ts';
+import type { SepCall } from '@prova/checks/call';
 
 const MARK = new Map<boolean | null, [string, string, string]>([
   [true, ['✓', 'is-ok', 'Right']],
