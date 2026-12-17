@@ -174,13 +174,14 @@ curl 'http://localhost:8080/_prova/calls?limit=3'
       "status": 201,
       "durationMs": 1,
       "account": "GA5J…",
-      "requestBody": "{\"context\":\"sep31\",…}"
+      "requestBody": "{\"context\":\"sep31\",…}",
+      "responseBody": "{\"id\":\"…\",\"expires_at\":…}"
     }
   ]
 }
 ```
 
-Filter with `?sep=SEP-12`, and clear the log with `DELETE /_prova/calls` between runs.
+Bodies are cut at 8 KB, and SEP-10 tokens are left out of the answers. Filter with `?sep=SEP-12`, and clear the log with `DELETE /_prova/calls` between runs.
 
 ## Use it in your tests
 

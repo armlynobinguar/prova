@@ -14,6 +14,8 @@ export interface CallRecord {
   account: string | null;
   /** Request body as text, cut to a few kilobytes. */
   requestBody: string | null;
+  /** What the anchor answered, cut the same way and without login tokens. Missing from logs kept before this was recorded. */
+  responseBody?: string | null;
 }
 
 export interface CallStore {
@@ -23,7 +25,7 @@ export interface CallStore {
   clear(): void;
 }
 
-/** Keeps the most recent calls in memory. Day 6 swaps this for SQLite behind the same interface. */
+/** Keeps the most recent calls in memory. Runs are kept on disk by the runner, evidence and all. */
 export class MemoryCallStore implements CallStore {
   private calls: CallRecord[] = [];
 

@@ -70,6 +70,15 @@ describe('call recording', () => {
     expect(recorded?.status).toBeGreaterThanOrEqual(400);
   });
 
+  it('keeps what the anchor answered, and the app still gets it', async () => {
+    const calls = new MemoryCallStore();
+    const app = createApp({ config: testConfig(), calls });
+    const res = await app.request('/sep38/info');
+    const body = await res.text();
+    expect(body).toContain('assets');
+    expect(calls.list()[0]?.responseBody).toBe(body);
+  });
+
   it('does not record health checks or its own inspection API', async () => {
     const calls = new MemoryCallStore();
     const app = createApp({ config: testConfig(), calls });
