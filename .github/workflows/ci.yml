@@ -42,11 +42,15 @@ jobs:
           retention-days: 14
       # The playground ships as a browser bundle: make sure it still builds.
       - run: pnpm build:playground
-      # useprova.dev as Vercel builds it: the landing page and the playground sandbox.
+      # The dashboard, as prova dashboard serves it.
+      - run: pnpm build:web
+      # useprova.dev as Vercel builds it: the landing page, the playground sandbox and the sample runs.
       - run: pnpm build:site
       # Drive the playground in a real browser against a real anchor, desktop and phone.
       - run: pnpm --filter @prova/playground exec playwright install --with-deps chromium
       - run: pnpm e2e
+      # The dashboard: the live one running the demo app, and the sample on the built site.
+      - run: pnpm e2e:web
       # The extension, loaded in Chromium, watching the playground and an app on another origin.
       - run: pnpm e2e:extension
       # The build people install, to try a pull request without building it.
@@ -63,6 +67,7 @@ jobs:
           path: |
             packages/playground/playwright-report
             packages/extension/playwright-report
+            apps/web/playwright-report
           retention-days: 7
 
   docker:

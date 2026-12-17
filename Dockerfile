@@ -13,6 +13,7 @@ COPY packages/anchor/package.json packages/anchor/
 COPY packages/playground/package.json packages/playground/
 COPY packages/runner/package.json packages/runner/
 COPY packages/extension/package.json packages/extension/
+COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build:playground
