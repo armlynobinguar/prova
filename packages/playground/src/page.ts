@@ -4,13 +4,14 @@ import { Scenarios } from './bench/scenarios.ts';
 import { RecordingClient, type FetchLike } from './flow/exchange.ts';
 import { Playground } from './flow/runner.ts';
 import type { Options } from './flow/session.ts';
-import type { StepId } from './flow/steps.ts';
+import { stepInfo, type StepId } from './flow/steps.ts';
 import { Workbench } from './ui/bench/workbench.ts';
 import { fill, h } from './ui/dom.ts';
 import { renderOptions, type OptionsForm } from './ui/options-view.ts';
 import { renderOutcome } from './ui/outcome.ts';
 import { renderSession } from './ui/session-view.ts';
 import { renderSteps } from './ui/steps-view.ts';
+import type { openTerminal } from './terminal.ts';
 import { renderTimeline } from './ui/timeline.ts';
 
 /** This tab's storage, or null where the browser keeps it off. */
@@ -39,7 +40,7 @@ export function startPlayground(send: FetchLike, codeOrigin: string = location.o
     running: () => scenarios.running,
   });
   bench.begin(pg.session.keypair, pg.session.options, { keepHistory: true });
-  const workbench = new Workbench(bench, scenarios, codeOrigin);
+  const workbench = new Workbench(bench, scenarios, codeOrigin, (focus) => void showTerminal(focus));
   const runsUrl = `${document.body.dataset.site ?? ''}/runs`;
   let form: OptionsForm;
 
@@ -76,16 +77,52 @@ export function startPlayground(send: FetchLike, codeOrigin: string = location.o
   const renderForm = () => {
     form = renderOptions($('options'), pg.session.options, pg.running, startOver);
   };
-  /** Runs from `first`. The first step takes whatever the form says, so a choice never goes unused. */
+  /** Before the first step, takes whatever the form says, so a choice never goes unused. False when it has a mistake. */
+  const ready = (first: StepId | null): boolean => {
+    if (first !== 'toml' || !form.differs(pg.session.options)) return true;
+    const wanted = form.read();
+    if (wanted) startOver(wanted);
+    return wanted !== null;
+  };
   const start = async (first: StepId | null, run: () => Promise<unknown>) => {
     workbench.showGuide();
-    if (first === 'toml' && form.differs(pg.session.options)) {
-      const wanted = form.read();
-      if (!wanted) return;
-      startOver(wanted);
-    }
+    if (!ready(first)) return;
     await run();
     if (scenarios.running) await scenarios.refresh();
+  };
+  let terminal: ReturnType<typeof openTerminal> | null = null;
+  /** Fetches the terminal the first time. */
+  const showTerminal = async (focus: boolean) => {
+    try {
+      if (!terminal) {
+        // Built as a file of its own, next to this one.
+        const at = new URL('./terminal.js', import.meta.url).href;
+        const made = (await import(at)) as { openTerminal: typeof openTerminal };
+        terminal ??= made.openTerminal($('terminal'), {
+          bench,
+          scenarios,
+          codeOrigin,
+          guided: {
+            next: () => {
+              const id = pg.nextStep();
+              return id && stepInfo(id).title;
+            },
+            run: async () => {
+              const id = pg.nextStep();
+              if (!id || !ready(id)) return null;
+              const result = await pg.run(id);
+              if (scenarios.running) await scenarios.refresh();
+              return result;
+            },
+            restart: () => startOver(pg.session.options),
+          },
+          open: (id) => workbench.openRequest(id),
+        });
+      }
+      if (focus) terminal.focus();
+    } catch {
+      $('terminal').textContent = 'The terminal didn’t load. Open this tab again to retry.';
+    }
   };
   const renderAnchor = () => {
     const { running } = scenarios;

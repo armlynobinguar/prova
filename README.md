@@ -58,7 +58,7 @@ On GitHub, `uses: armlynobinguar/prova@v0` does the same on every pull request a
 
 Open [useprova.dev/playground](https://useprova.dev/playground), or run `pnpm dev` and open
 <http://localhost:8080/playground>. One button walks a whole SEP-31 transfer. Then open any of its requests,
-change it, pick how the anchor should fail and send it yourself. Nothing touches a real network, and on the
+change it, pick how the anchor should fail and send it yourself, by hand or from its terminal. Nothing touches a real network, and on the
 site a private Prova anchor runs right in your tab. [What it can do](docs/GUIDE.md#playground).
 
 <img src="docs/images/playground.png" alt="Prova's playground: the requests of a transfer on the left, one open for editing, and under it an answer that says REJECTED, checked against SEP-12" />

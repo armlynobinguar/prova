@@ -622,6 +622,94 @@ main:focus,
   overflow-wrap: anywhere;
 }
 
+/* The terminal */
+.work > .terminal:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink-2);
+}
+.term-log {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px 8px;
+  overflow: auto;
+}
+.term-log pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 13px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.term-log .term-typed {
+  margin-top: 10px;
+  color: var(--paper);
+}
+.term-log .term-typed::before {
+  color: var(--lime);
+  content: '$ ';
+}
+.term-log .term-ok {
+  color: var(--lime);
+}
+.term-log .term-warn {
+  color: var(--amber, #f5c451);
+}
+.term-log .term-bad {
+  color: var(--coral);
+}
+.term-log .term-dim {
+  color: var(--muted);
+}
+.term-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.term-try .link {
+  font-family: var(--mono);
+}
+.term-in {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 20px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--lime);
+  font-family: var(--mono);
+}
+.term-in:focus-within {
+  border-color: var(--lime);
+}
+.term-in textarea {
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--paper);
+  font: 14px/1.5 var(--mono);
+  resize: none;
+}
+.term-hint {
+  padding: 8px 20px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* The guided run */
 .guide {
   padding: 28px clamp(20px, 3vw, 36px) 48px;
@@ -991,6 +1079,24 @@ main:focus,
   }
   .guide {
     padding: 24px var(--gutter) 48px;
+  }
+  .term-log {
+    flex: none;
+    height: 50dvh;
+    padding-inline: var(--gutter);
+  }
+  .term-try,
+  .term-hint {
+    padding-inline: var(--gutter);
+  }
+  .term-try .link {
+    min-height: 44px;
+  }
+  .term-in {
+    margin-inline: var(--gutter);
+  }
+  .term-in textarea {
+    font-size: 16px;
   }
   .var input,
   .pair input,
