@@ -37,13 +37,10 @@ writeFileSync(
   }),
 );
 
-const outfile = join(out, 'playground.js');
-await build({
-  // Same file name either way, so index.html works in both places.
-  entryPoints: [join(here, 'src', sandboxAt ? 'sandbox/main.ts' : 'main.ts')],
-  outfile,
+const common = {
   // Resolve the alias below from this package, whichever folder the build runs from.
   absWorkingDir: here,
+  outdir: out,
   bundle: true,
   format: 'esm',
   platform: 'browser',
@@ -51,6 +48,12 @@ await build({
   minify: !watch,
   sourcemap: true,
   legalComments: 'none',
+  logLevel: 'info',
+};
+await build({
+  ...common,
+  // Same file name either way, so index.html works in both places.
+  entryPoints: { playground: join(here, 'src', sandboxAt ? 'sandbox/main.ts' : 'main.ts') },
   // stellar-sdk reaches for Node's Buffer and global; the browser has neither by default.
   inject: [join(here, 'src', 'shims.ts')],
   define: { global: 'globalThis' },
@@ -58,9 +61,10 @@ await build({
   alias: { '@stellar/stellar-sdk': '@stellar/stellar-sdk/minimal' },
   // The sandbox brings the whole SDK anyway, so only the served page is worth trimming.
   plugins: sandboxAt ? [] : [stellarFromSource],
-  logLevel: 'info',
 });
-const { size } = statSync(outfile);
+// Not part of the page until someone opens the Terminal tab.
+await build({ ...common, entryPoints: { terminal: join(here, 'src', 'terminal.ts') } });
+const { size } = statSync(join(out, 'playground.js'));
 if (!sandboxAt && !watch && size > MAX_BYTES)
   throw new Error(`playground.js is ${size} bytes, over its limit of ${MAX_BYTES}`);
 console.log(`playground${sandboxAt ? ' sandbox' : ''} built into ${out}`);
