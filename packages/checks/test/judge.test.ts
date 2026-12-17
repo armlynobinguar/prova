@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import type { SepCall } from '../src/call.ts';
+import { Judge, judge } from '../src/index.ts';
+
+let n = 0;
+const call = (over: Partial<SepCall>): SepCall => ({
+  id: `c${++n}`,
+  at: n * 2000,
+  ms: 5,
+  method: 'POST',
+  url: 'https://a.test/sep38/quote',
+  sep: 'SEP-38',
+  route: 'quote',
+  status: 201,
+  bearer: true,
+  claims: null,
+  requestBody: { context: 'sep31', sell_asset: 'stellar:native', buy_asset: 'iso4217:PHP', sell_amount: '1' },
+  responseBody: null,
+  ...over,
+});
+
+describe('Judge', () => {
+  it('says the same of calls one at a time as of all of them at once', () => {
+    const calls = [call({}), call({ bearer: false, status: 403 }), call({ status: 503 })];
+    const one = new Judge();
+    expect(calls.map((c) => one.add(c))).toEqual(judge(calls).map((j) => j.checks));
+  });
+
+  it('judges a request before it is sent, without claiming it had an answer', () => {
+    const { status: _s, responseBody: _r, ms: _m, ...draft } = call({ bearer: false });
+    const ahead = new Judge().ahead(draft);
+    expect(ahead.find((c) => c.id === 'token')).toMatchObject({ ok: false });
+    expect(ahead.some((c) => c.id === 'answer')).toBe(false);
+  });
+
+  it('learns nothing from a request that was only looked at', () => {
+    const j = new Judge();
+    const { status: _s, responseBody: _r, ms: _m, ...draft } = call({});
+    j.ahead(draft);
+    expect(j.add(call({})).some((c) => c.id === 'retry')).toBe(false);
+  });
+});
