@@ -55,7 +55,9 @@ export function runsPage(view: RunsView, act: RunsActions): HTMLElement {
             h(
               'span',
               { class: `mono ${verdict === 'struck' ? 'ok' : 'bad'}` },
-              `${verdict === 'struck' ? 'Struck' : 'Refused'} · ${m.struck} of ${m.total}`,
+              verdict === 'struck'
+                ? `${m.struck} of ${m.total} struck`
+                : `${m.total - m.struck} of ${m.total} refused`,
             ),
           ),
         );
@@ -93,7 +95,7 @@ function headline(
         {},
         refused.length === 0
           ? `${app} handled every scenario it was last run against.`
-          : `${app}, by each scenario’s newest verdict.`,
+          : `${app}, by each scenario’s newest verdict. Refused means it didn’t do what a good app does.`,
       ),
     ),
     h(
@@ -102,7 +104,10 @@ function headline(
       first &&
         h(
           'a',
-          { class: 'btn', href: hrefOf({ page: 'run', id: first.runId, scenario: first.id }) },
+          {
+            class: canRun ? 'btn' : 'btn btn-go',
+            href: hrefOf({ page: 'run', id: first.runId, scenario: first.id }),
+          },
           refused.length === 1 ? 'Open the refusal' : 'Open refusals',
         ),
       canRun &&
@@ -151,7 +156,11 @@ function runsTable({ list, app, filter, now }: RunsView, act: RunsActions): HTML
       'div',
       { class: 'table' },
       shown.length === 0
-        ? h('p', { class: 'none' }, filter === 'ci' ? 'No runs from CI here.' : 'No refused runs.')
+        ? h(
+            'p',
+            { class: 'none' },
+            filter === 'ci' ? 'No runs from CI here.' : 'No refused runs. Every one here was struck.',
+          )
         : h(
             'table',
             {},
@@ -185,10 +194,13 @@ function runRow(r: RunSummary, now: number): HTMLElement {
     h('td', {}, sourceLabel(r), h('small', { title: r.startedAt }, ago(r.startedAt, now))),
     h(
       'td',
-      { class: 'mono dim', title: r.commit?.dirty ? 'With changes that weren’t committed' : undefined },
+      {
+        class: `mono dim commit${r.commit ? '' : ' is-empty'}`,
+        title: r.commit?.dirty ? 'With changes that weren’t committed' : undefined,
+      },
       commitLabel(r.commit),
     ),
-    h('td', { class: 'mono' }, duration(r.durationMs)),
+    h('td', { class: 'mono took' }, duration(r.durationMs)),
   );
 }
 
@@ -230,14 +242,15 @@ function aside({ status, list, app }: RunsView, refused: LatestOutcome[], act: R
       ? h(
           'section',
           { class: 'card' },
-          eyebrow('Sample runs'),
-          h('p', {}, 'Real runs of Prova’s demo app, made when this site was built. To see your own app’s:'),
+          eyebrow('See your own app here'),
+          h('p', {}, 'These are real runs of Prova’s demo app, made when this site was built.'),
           command('pnpm dashboard my-app.ts'),
         )
       : h(
           'section',
           { class: 'card' },
           eyebrow('From a terminal'),
+          h('p', {}, 'A run made there shows up here by itself.'),
           command(`pnpm ${status.app?.command ?? 'prova run my-app.ts'}`),
           !status.app && h('p', { class: 'dim' }, 'Start the dashboard with your app to run it from here.'),
         ),

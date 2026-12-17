@@ -60,6 +60,12 @@ function toolbar({ status, run, report, now }: RunView, rerun: (only: string[]) 
     h(
       'div',
       { class: 'bar-in' },
+      h(
+        'nav',
+        { class: 'crumbs', 'aria-label': 'Where you are' },
+        h('a', { href: hrefOf({ page: 'runs' }) }, 'All runs'),
+        h('span', { 'aria-current': 'page' }, `run ${run.number}`),
+      ),
       verdictChip(run.report),
       h(
         'span',
@@ -72,8 +78,8 @@ function toolbar({ status, run, report, now }: RunView, rerun: (only: string[]) 
         ].join(' · '),
       ),
       h('div', { class: 'grow' }),
-      h('a', { class: 'btn', href: report.json, download: `prova-run-${run.number}.json` }, 'JSON'),
-      h('a', { class: 'btn', href: report.html }, 'Report'),
+      h('a', { class: 'btn', href: report.json, download: `prova-run-${run.number}.json` }, 'Download JSON'),
+      h('a', { class: 'btn', href: report.html }, 'Open report'),
       canRun &&
         refused.length > 0 &&
         h(
@@ -113,8 +119,8 @@ function scenarios(run: StoredRun, current: string): HTMLElement {
               'aria-current': r.id === current ? 'true' : undefined,
               'aria-label': `${r.name}, ${r.verdict}`,
             },
-            h('span', { class: 'pip' }),
-            h('span', {}, r.name),
+            h('span', { class: `pip is-${r.verdict}`, 'aria-hidden': 'true' }),
+            h('span', { class: 'name' }, r.name),
             h('span', { class: 'mono dim' }, r.code),
           ),
         ),
@@ -150,7 +156,11 @@ function story(result: ScenarioResult): HTMLElement[] {
       evidence.timedOut && h('p', { class: 'alert' }, 'Your app was still running at the time limit.'),
       rows.length > 0 && timeline(rows, verdict, shown?.key ?? null, show),
       rows.some((r) => r.cited) &&
-        h('p', { class: 'legend' }, 'Rows with a coloured edge are the evidence for the verdict.'),
+        h(
+          'p',
+          { class: 'legend' },
+          'Rows with a coloured edge are the evidence for the verdict. Pick any row to see it whole.',
+        ),
     ),
     panel,
   ];

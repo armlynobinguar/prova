@@ -5,7 +5,7 @@ import type { Data } from './data.ts';
 import type { Filter } from './model/list.ts';
 import { appsIn } from './model/now.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
-import { renderHeader } from './ui/header.ts';
+import { renderPlace } from './ui/header.ts';
 import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
 import { noSuchRun, unreachable } from './ui/states.ts';
@@ -35,7 +35,7 @@ export class Dashboard {
 
   constructor(
     private readonly data: Data,
-    private readonly bar: HTMLElement,
+    private readonly place: HTMLElement,
     private readonly main: HTMLElement,
   ) {}
 
@@ -113,11 +113,7 @@ export class Dashboard {
     const app = this.app !== null && apps.includes(this.app) ? this.app : (apps[0] ?? null);
     const title = run && route.page === 'run' ? `Run ${run.number}` : 'Runs';
     document.title = `${title} · Prova`;
-    renderHeader(this.bar, {
-      status,
-      run: run ? `run ${run.number}` : null,
-      app: run?.report.app ?? app ?? status?.app?.name ?? null,
-    });
+    renderPlace(this.place, status);
     const page = () => {
       if (this.problem || !status || !list)
         return unreachable(this.problem ?? 'no answer', () => void this.look());
@@ -148,6 +144,10 @@ export class Dashboard {
       page(),
     );
     if (focused && focused !== 'main') document.getElementById(focused)?.focus();
+    // On a phone the scenarios are a strip: bring the open one into it, without moving the page.
+    const strip = this.main.querySelector('.scenarios ul');
+    const open = strip?.querySelector<HTMLElement>('[aria-current]');
+    if (strip && open) strip.scrollLeft = open.offsetLeft - strip.clientWidth / 4;
   }
 
   /** After following a link: start at the top, with a screen reader on the heading. */
