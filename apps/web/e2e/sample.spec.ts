@@ -7,7 +7,7 @@ test('the landing page leads to sample runs, down to a single call', async ({ pa
   await page.goto('/');
   await page.getByRole('link', { name: 'See a test run' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('13 of 14 struck.');
-  await expect(page.getByText('Sample runs').first()).toBeVisible();
+  await expect(page.locator('#place')).toHaveText('Sample, made by a real run');
   await expect(page.getByRole('button', { name: /^R(un all|erun)/ })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Run 1', exact: true }).click();
