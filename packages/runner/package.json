@@ -6,6 +6,12 @@
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cite": "./src/checks/evidence.ts",
+    "./runs": "./src/runs/types.ts",
+    "./dashboard": "./src/dashboard/types.ts"
+  },
   "bin": {
     "prova": "./bin/prova.mjs"
   },
