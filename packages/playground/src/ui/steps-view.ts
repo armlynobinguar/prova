@@ -17,6 +17,7 @@ export function renderSteps(
     return h(
       'li',
       {
+        id: `step-${step.id}`,
         class: `step is-${state}${step.id === next ? ' is-next' : ''}`,
         'aria-current': step.id === next ? 'step' : undefined,
       },
@@ -27,8 +28,8 @@ export function renderSteps(
         h(
           'div',
           { class: 'step-head' },
-          h('span', { class: 'sep' }, step.sep),
           h('h3', {}, step.title),
+          h('span', { class: 'sep' }, step.sep),
           h('span', { class: `state state-${state}` }, STATE_LABEL[state]),
         ),
         h('p', { class: 'does' }, step.does),
@@ -39,7 +40,7 @@ export function renderSteps(
             result.ok ? result.summary : result.error,
           ),
         result && !result.ok && result.hint && h('p', { class: 'hint' }, result.hint),
-        h('p', { class: 'check' }, h('b', {}, 'Check: '), step.check),
+        h('p', { class: 'check' }, h('b', {}, 'In your app: '), step.check),
       ),
       h(
         'button',

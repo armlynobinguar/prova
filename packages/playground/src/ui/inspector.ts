@@ -15,11 +15,7 @@ async function copy(button: HTMLButtonElement, text: string): Promise<void> {
 }
 
 function detail(e: Exchange, origin: string): HTMLElement {
-  const curl = h(
-    'button',
-    { type: 'button', class: 'btn btn-quiet btn-sm' },
-    'Copy curl',
-  ) as HTMLButtonElement;
+  const curl = h('button', { type: 'button', class: 'btn' }, 'Copy curl') as HTMLButtonElement;
   curl.addEventListener('click', () => void copy(curl, toCurl(e, origin)));
   const headers = Object.entries(e.headers)
     .map(([k, v]) => `${k}: ${v}`)
@@ -47,7 +43,14 @@ export function renderInspector(
   origin: string,
 ): void {
   if (exchanges.length === 0) {
-    fill(root, h('p', { class: 'empty' }, 'Requests appear here as each step runs.'));
+    fill(
+      root,
+      h(
+        'p',
+        { class: 'empty' },
+        'Run a step and its requests appear here, newest first. Open one to see it whole, with a curl to repeat it.',
+      ),
+    );
     return;
   }
   const rows = [...exchanges].reverse().map((e) => {

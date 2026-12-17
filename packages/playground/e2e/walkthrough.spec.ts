@@ -48,6 +48,32 @@ test('shows the anchor refusing a short payment', async ({ page }) => {
   await expect(page.locator('.step').nth(7).locator('.state')).toHaveText('Not run');
 });
 
+test('uses what the form says, even if you go straight to running it', async ({ page }) => {
+  await page.getByLabel('The sender pays').selectOption('short');
+  await runAll(page);
+  await expect(page.locator('.step').nth(6).locator('.result')).toContainText('Paid 99.9999999');
+  await expect(page.locator('#outcome')).toContainText('Stopped at step 7');
+  await page.getByLabel('The sender pays').selectOption('exact');
+  await page.getByRole('button', { name: 'Start over', exact: true }).click();
+  await runAll(page);
+  await expect(page.locator('#outcome')).toContainText('The transfer completed');
+});
+
+test('keeps you on the form when the amount is not one', async ({ page }) => {
+  await page.getByLabel('Send (USDC)').fill('lots');
+  await page.getByRole('button', { name: 'Run all steps' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter a positive amount with at most 7 decimals.');
+  await expect(page.getByLabel('Send (USDC)')).toBeFocused();
+  await expect(page.locator('.exchange')).toHaveCount(0);
+});
+
+test('nothing is wider than the screen', async ({ page }) => {
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(await fits()).toBe(true);
+  await runAll(page);
+  expect(await fits()).toBe(true);
+});
+
 test('skips the quote when the receiver takes USDC', async ({ page }) => {
   await page.getByLabel('Receiver gets').selectOption('usdc');
   await page.getByRole('button', { name: 'Start over with these' }).click();
