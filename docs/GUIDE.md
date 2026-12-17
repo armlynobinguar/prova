@@ -56,6 +56,31 @@ Then try the requests yourself:
 - **Copy as** gives a curl, a TypeScript script that gets to the request by itself, or a Prova test with the
   scenario that was running.
 - **History** keeps what you sent.
+- **Terminal** does all of it from the keyboard: see below.
+
+### The terminal
+
+The **Terminal** tab is a small shell for the page's anchor. It shares everything with the rest of the playground: what
+you send there shows up in the history, and the variables it fills are the same ones.
+
+```bash
+run                                        # the whole transfer
+send transfer --fill                       # one request, with whatever it needs first
+send quote sell_amount=250 | jq -r .price  # changed for once; field= leaves a field out
+scenario rejected                          # make the anchor fail; scenario stop puts it right
+checks                                     # what the SEPs say of the last request
+curl /sep12/customer -H "Authorization: Bearer $TOKEN"
+QUOTE_ID=$(send quote | jq -r .id) && curl /sep38/quote/$QUOTE_ID -H "Authorization: Bearer $TOKEN"
+```
+
+<img src="images/terminal.png" alt="The terminal: a scenario started, a request sent with what it needed, its checks, and a curl refused with 401" />
+
+`help` lists every command. You can paste what **Copy as** gives for curl, over as many lines as it takes.
+
+It is not a full shell. It has no files, `jq` only follows paths such as `.assets[0].asset`, and `curl` takes `-X`, `-H`,
+`-d`, `--json`, `-G` and `-i`. It reaches the page's anchor and nothing else. What you typed and what it wrote are gone
+when you reload, as either can have your token in it. For runs of your own app, use the [`prova`
+command](RUNNER.md) on your computer.
 
 What it does and doesn't do with your data:
 
