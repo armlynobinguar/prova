@@ -17,10 +17,14 @@ export const DEFAULT_PLAYGROUND_DIR = join(
 /** The only files served: a fixed list, so no path can reach outside the build. */
 const FILES: Record<string, string> = {
   'index.html': 'text/html; charset=utf-8',
+  'brand.css': 'text/css; charset=utf-8',
   'playground.css': 'text/css; charset=utf-8',
   'playground.js': 'text/javascript; charset=utf-8',
   'playground.js.map': 'application/json; charset=utf-8',
   'favicon.svg': 'image/svg+xml',
+  'fonts/geist.woff2': 'font/woff2',
+  'fonts/newsreader.woff2': 'font/woff2',
+  'fonts/geist-mono.woff2': 'font/woff2',
 };
 
 const NOT_BUILT = `<!doctype html><meta charset="utf-8"><title>Prova playground</title>
@@ -38,7 +42,7 @@ export function playgroundRoutes(dir: string = DEFAULT_PLAYGROUND_DIR) {
   const routes = new Hono<AnchorEnv>();
 
   const serve = async (name: string) => {
-    const type = FILES[name];
+    const type = Object.hasOwn(FILES, name) ? FILES[name] : undefined;
     if (!type) return null;
     try {
       return { body: await readFile(join(dir, name)), type };
@@ -53,7 +57,7 @@ export function playgroundRoutes(dir: string = DEFAULT_PLAYGROUND_DIR) {
     return c.body(new Uint8Array(page.body), 200, { 'content-type': page.type, 'cache-control': 'no-cache' });
   });
 
-  routes.get('/:file', async (c) => {
+  routes.get('/:file{(?:fonts/)?[^/]+}', async (c) => {
     const file = await serve(c.req.param('file'));
     if (!file) return c.json({ error: `No playground file ${c.req.param('file')}` }, 404);
     return c.body(new Uint8Array(file.body), 200, { 'content-type': file.type, 'cache-control': 'no-cache' });

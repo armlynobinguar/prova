@@ -13,12 +13,13 @@ export const DEFAULT_PAGE_DIR = join(
 const FILES: Record<string, string> = {
   'index.html': 'text/html; charset=utf-8',
   'app.css': 'text/css; charset=utf-8',
+  'brand.css': 'text/css; charset=utf-8',
   'app.js': 'text/javascript; charset=utf-8',
   'app.js.map': 'application/json; charset=utf-8',
   'favicon.svg': 'image/svg+xml',
   'fonts/geist.woff2': 'font/woff2',
-  'fonts/geist-mono.woff2': 'font/woff2',
   'fonts/newsreader.woff2': 'font/woff2',
+  'fonts/geist-mono.woff2': 'font/woff2',
 };
 
 const POLICY =
