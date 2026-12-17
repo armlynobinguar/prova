@@ -6,7 +6,7 @@ import { readPayment, type Payment } from './stellar.ts';
 import { check, type Check, type Checker } from './types.ts';
 
 /** The payment in a call: inside a submitted transaction, or the fields of a simulated one. */
-export function paymentIn(call: SepCall): Payment | null {
+export function paymentIn(call: Pick<SepCall, 'requestBody'>): Payment | null {
   const xdr = str(call.requestBody, 'tx');
   if (xdr) return readPayment(xdr, TESTNET);
   const amount = str(call.requestBody, 'amount');
@@ -32,7 +32,7 @@ function transactionFor(payment: Payment, known: Known): KnownTransaction | null
 }
 
 /** Whether a payment can belong to this tab's transfers. Any other is the app's own business. */
-export function isOurs(call: SepCall, known: Known): boolean {
+export function isOurs(call: Pick<SepCall, 'requestBody'>, known: Known): boolean {
   return known.transactions.size > 0 && paymentIn(call) !== null;
 }
 

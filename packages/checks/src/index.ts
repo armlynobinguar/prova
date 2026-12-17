@@ -59,7 +59,7 @@ export class Judge {
   }
 
   /** Whether a payment belongs to a transaction seen so far. Any other is the app's own business. */
-  concerns(call: SepCall): boolean {
+  concerns(call: Pick<SepCall, 'route' | 'requestBody'>): boolean {
     return call.route !== 'payment' || isOurs(call, this.known);
   }
 }

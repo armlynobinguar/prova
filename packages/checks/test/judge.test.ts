@@ -19,6 +19,11 @@ const call = (over: Partial<SepCall>): SepCall => ({
   ...over,
 });
 
+function unsent(over: Partial<SepCall>) {
+  const { id, at, method, url, sep, route, bearer, claims, requestBody } = call(over);
+  return { id, at, method, url, sep, route, bearer, claims, requestBody };
+}
+
 describe('Judge', () => {
   it('says the same of calls one at a time as of all of them at once', () => {
     const calls = [call({}), call({ bearer: false, status: 403 }), call({ status: 503 })];
@@ -27,16 +32,14 @@ describe('Judge', () => {
   });
 
   it('judges a request before it is sent, without claiming it had an answer', () => {
-    const { status: _s, responseBody: _r, ms: _m, ...draft } = call({ bearer: false });
-    const ahead = new Judge().ahead(draft);
+    const ahead = new Judge().ahead(unsent({ bearer: false }));
     expect(ahead.find((c) => c.id === 'token')).toMatchObject({ ok: false });
     expect(ahead.some((c) => c.id === 'answer')).toBe(false);
   });
 
   it('learns nothing from a request that was only looked at', () => {
     const j = new Judge();
-    const { status: _s, responseBody: _r, ms: _m, ...draft } = call({});
-    j.ahead(draft);
+    j.ahead(unsent({}));
     expect(j.add(call({})).some((c) => c.id === 'retry')).toBe(false);
   });
 });
