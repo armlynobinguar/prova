@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli/main.ts';
+import type { DashboardStatus, RunList } from '../src/dashboard/types.ts';
 import { RunStore } from '../src/runs/store.ts';
 import type { RunReport } from '../src/types.ts';
 
@@ -79,6 +80,70 @@ describe('prova run', () => {
     const r = await prova('run', 'not-an-app.mjs');
     expect(r.code).toBe(2);
     expect(r.err).toMatch(/must export default an app/);
+  });
+});
+
+describe('prova dashboard', () => {
+  /** Opens a dashboard on a free port, hands over its URL, and stops it after. */
+  async function opened(args: string[], visit: (url: string) => Promise<void>) {
+    let out = '';
+    let stop = () => {};
+    const stopped = new Promise<void>((done) => (stop = done));
+    const code = main(['dashboard', '--port', '0', ...args], {
+      out: (t) => (out += t),
+      err: (t) => (out += t),
+      cwd: dir,
+      colour: false,
+      stop: stopped,
+    });
+    await expect.poll(() => out).toContain('Runs from');
+    try {
+      await visit(/http:\/\/localhost:\d+/.exec(out)![0].replace('localhost', '127.0.0.1'));
+    } finally {
+      stop();
+    }
+    return { code: await code, out };
+  }
+
+  it('shows the runs prova run kept', async () => {
+    await prova('run', '--demo', '--only', 'sep1.toml', '--quiet');
+    const r = await opened([], async (url) => {
+      const list = (await (await fetch(`${url}/data/runs.json`)).json()) as RunList;
+      expect(list.runs).toMatchObject([{ number: 1, struck: 1 }]);
+    });
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('start it with the app');
+  });
+
+  it('runs an app file as it is now, not as it was at the start', async () => {
+    const write = (path: string) =>
+      writeFileSync(
+        join(dir, 'app.mjs'),
+        `export default { name: 'Tiny', async run(ctx) { await ctx.fetch(ctx.baseUrl + '${path}'); await ctx.fetch(ctx.baseUrl + '/auth'); } };`,
+      );
+    write('/auth');
+    await opened(['app.mjs'], async (url) => {
+      const status = async () => (await (await fetch(`${url}/data/status.json`)).json()) as DashboardStatus;
+      const run = async () => {
+        await fetch(`${url}/data/runs`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{"only":["sep1.toml"]}',
+        });
+        await expect.poll(async () => (await status()).job?.state, { timeout: 5_000 }).toBe('done');
+        return (await status()).job!.finished[0]!.verdict;
+      };
+      expect((await status()).app).toEqual({ name: 'Tiny', command: 'prova run app.mjs' });
+      expect(await run()).toBe('refused');
+      write('/.well-known/stellar.toml');
+      expect(await run()).toBe('struck');
+    });
+  });
+
+  it('explains a missing app before it opens', async () => {
+    const r = await prova('dashboard', 'missing.ts');
+    expect(r).toMatchObject({ code: 2 });
+    expect(r.err).toMatch(/No file at/);
   });
 });
 

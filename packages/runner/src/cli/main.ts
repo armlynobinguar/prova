@@ -2,6 +2,8 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { coreScenarios, loadConfig } from '@prova/anchor';
 import { Keypair } from '@stellar/stellar-sdk';
+import { Jobs } from '../dashboard/jobs.ts';
+import { startDashboard } from '../dashboard/server.ts';
 import { demoApp } from '../demo/app.ts';
 import { ANCHOR_URL } from '../harness.ts';
 import { toHtml } from '../report/html.ts';
@@ -20,6 +22,8 @@ export interface CliIo {
   cwd: string;
   /** Whether to print colours. */
   colour: boolean;
+  /** Resolves when the dashboard should stop. Without it, the dashboard runs until the process does. */
+  stop?: Promise<void>;
 }
 
 async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
@@ -59,6 +63,25 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   return report.refused > 0 ? 1 : 0;
 }
 
+async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo): Promise<number> {
+  const store = new RunStore(resolve(io.cwd, c.runs));
+  const file = c.app;
+  const load = c.demo ? async () => demoApp() : file !== null ? () => loadApp(file, io.cwd) : null;
+  // Loaded once up front, so a wrong file name is said here and not on the first run.
+  const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
+  const jobs = load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs });
+  const running = await startDashboard({ store, jobs, app, port: c.port }).catch((e: unknown) => {
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
+      throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
+    throw e;
+  });
+  io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
+  if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
+  await (io.stop ?? new Promise<never>(() => {}));
+  await running.close();
+  return 0;
+}
+
 function list(io: CliIo): number {
   const scenarios = coreScenarios(
     loadConfig({
@@ -88,6 +111,8 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'help':
         io.out(USAGE);
         return 0;
+      case 'dashboard':
+        return await dashboard(command, io);
       case 'list':
         return list(io);
       case 'init':
