@@ -18,82 +18,138 @@
       property="og:description"
       content="A mock Stellar anchor you control, for testing SEP-31 integrations before real money moves."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,600&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <header class="bar">
-      <a class="mark" href="/" aria-label="Prova home">
-        <img src="/favicon.svg" alt="" width="28" height="28" />
-        <span>Prova</span>
-      </a>
-      <span class="status"
-        ><span class="dot" aria-hidden="true"></span>In development · 7 of 10 days done</span
-      >
-    </header>
+    <a class="skip" href="#main">Skip to the content</a>
+    %HEADER%
 
-    <main>
+    <main id="main" tabindex="-1">
       <section class="hero">
-        <p class="eyebrow">Mock Stellar anchor · SEP-31 testing</p>
-        <h1>Every way an anchor can say&nbsp;<em>no</em>. On demand.</h1>
-        <p class="lede">
-          Point your app at Prova, script the failures a real anchor only shows you in production, and get a
-          report of how your integration held up.
-        </p>
-        <p class="try">
-          <a class="try-btn" href="/playground">Try the playground</a>
-          <span
-            >Walk a SEP-31 transfer against a real Prova anchor running in your tab. No sign-up, no
-            funds.</span
-          >
-        </p>
-        <p class="try">
-          <a class="try-btn try-btn-quiet" href="/runs">See a test run</a>
-          <span>Prova’s demo app against all 14 scenarios: every verdict, and the calls behind it.</span>
-        </p>
-        <pre class="cmd"><code><span class="prompt">$</span> pnpm prova run my-app.ts</code></pre>
-        <p class="soon">The npm package arrives at launch.</p>
+        <div class="hero-in">
+          <div class="pitch">
+            <p class="eyebrow">Mock Stellar anchor · SEP-31 testing</p>
+            <h1>Every way an anchor can say&nbsp;<em>no</em>. On demand.</h1>
+            <p class="lede">
+              Prova is a mock Stellar anchor. Point your app at it, script the failures a real anchor only
+              shows you in production, and get a report of how your integration held up.
+            </p>
+            <div class="calls">
+              <a class="btn btn-go" href="/playground">Try the playground</a>
+              <a class="btn" href="/runs">See a test run</a>
+            </div>
+            <p class="small">Runs in your browser. No sign-up, no funds, test networks only.</p>
+          </div>
+          %SLIP%
+        </div>
       </section>
 
-      <section class="grid" aria-label="What Prova covers">
-        <article>
-          <h2>Expired quotes</h2>
-          <p>Firm SEP-38 quotes that stop being usable at the exact second of <code>expires_at</code>.</p>
-        </article>
-        <article>
-          <h2>KYC that pushes back</h2>
-          <p>SEP-12 customers that need more info, sit in processing, or get rejected, when you decide.</p>
-        </article>
-        <article>
-          <h2>Strict SEP-10</h2>
-          <p>Challenges that expire on time and can be exchanged once. No grace period to hide behind.</p>
-        </article>
-        <article>
-          <h2>Every call recorded</h2>
-          <p>Each request your app makes is kept with its status, timing and body, as evidence.</p>
-        </article>
+      <section class="band" aria-labelledby="ways-h">
+        <h2 id="ways-h">Three ways to use it</h2>
+        <div class="ways">
+          <article>
+            <h3>Walk a transfer</h3>
+            <p>
+              Eight steps from the first login to the payout, against an anchor running in your tab. Pay one
+              stroop short and see what comes back.
+            </p>
+            <p><a href="/playground">Open the playground</a></p>
+          </article>
+          <article>
+            <h3>Test your app</h3>
+            <p>
+              One command puts your app through all 14 scenarios and keeps every call as evidence, for the
+              dashboard, CI or one HTML page.
+            </p>
+            <p><a href="#start">See how to set it up</a></p>
+          </article>
+          <article>
+            <h3>Check calls as you click</h3>
+            <p>
+              A Chrome extension that holds every SEP call your app makes against the spec. It works with any
+              anchor, not only Prova.
+            </p>
+            <p><a href="#devtools">See the extension</a></p>
+          </article>
+        </div>
       </section>
 
-      <section class="seps" aria-label="Supported SEPs">
-        <h2>Speaks</h2>
-        <ul>
-          <li class="on">SEP-1</li>
-          <li class="on">SEP-10</li>
-          <li class="on">SEP-12</li>
-          <li class="on">SEP-38</li>
-          <li class="on">SEP-31</li>
-        </ul>
+      <section class="band" aria-labelledby="no-h">
+        <h2 id="no-h">What it can refuse you</h2>
+        <p class="lead">
+          The same SEPs as a real anchor, 1, 10, 12, 31 and 38, with every answer yours to set. The same
+          inputs give the same answers each time.
+        </p>
+        <dl class="noes">
+          <div>
+            <dt>A login that’s late or replayed</dt>
+            <dd>SEP-10 challenges expire on time and can be used once. There is no grace period.</dd>
+          </div>
+          <div>
+            <dt>A customer who needs more</dt>
+            <dd>SEP-12 asks for the missing fields, sits in processing, or rejects, when you decide.</dd>
+          </div>
+          <div>
+            <dt>A quote that runs out</dt>
+            <dd>SEP-38 quotes stop being usable at the exact second of <code>expires_at</code>.</dd>
+          </div>
+          <div>
+            <dt>A payment that’s short or lost</dt>
+            <dd>SEP-31 payments are matched by memo and amount, to the last stroop.</dd>
+          </div>
+          <div>
+            <dt>A callback that comes twice</dt>
+            <dd>Signed callbacks, sent again on purpose, with a log of what your server answered.</dd>
+          </div>
+          <div>
+            <dt>A refund, or an outage</dt>
+            <dd>Payouts that come back and servers that answer 5xx, scripted step by step.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="band split" id="start" aria-labelledby="start-h">
+        <div>
+          <h2 id="start-h">Put your own app through it</h2>
+          <p class="lead">
+            Not on npm yet: the package arrives at launch. Until then these run from a checkout of Prova.
+          </p>
+        </div>
+        <ol class="steps">
+          <li>
+            <code class="cmd">pnpm prova init my-app.ts</code>
+            <p>Writes a starter file. Fill in how your app logs in, quotes and pays.</p>
+          </li>
+          <li>
+            <code class="cmd">pnpm prova run my-app.ts</code>
+            <p>
+              Runs all 14 scenarios and prints a verdict for each. Exits 1 when any is refused, so CI stops.
+            </p>
+          </li>
+          <li>
+            <code class="cmd">pnpm dashboard my-app.ts</code>
+            <p>Shows every run, opens each refusal on the call that caused it and reruns only those.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="band" id="devtools" aria-labelledby="devtools-h">
+        <h2 id="devtools-h">Prova for DevTools</h2>
+        <p class="lead">
+          Every SEP call your app makes, checked as you click: a reused challenge, an expired quote, a payment
+          one stroop short. Nothing leaves your browser. It isn’t in the Chrome Web Store yet.
+        </p>
+        <img
+          src="/panel.png"
+          width="1200"
+          height="560"
+          loading="lazy"
+          alt="The extension’s panel: a transfer’s calls on the left, and on the right a payment of 99.9999999 with the check it failed, as amount_in is 100."
+        />
       </section>
     </main>
 
-    <footer class="foot">
-      <span>Prova · test networks only · MIT</span>
-      <span>useprova.dev</span>
-    </footer>
+    %FOOTER%
   </body>
 </html>
