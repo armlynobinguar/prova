@@ -6,7 +6,7 @@
     <title>Prova playground · walk a SEP-31 transfer</title>
     <meta
       name="description"
-      content="Log in, register customers, quote, open and pay a SEP-31 transfer against Prova, step by step, and see every request."
+      content="Walk a SEP-31 transfer against Prova, then edit and send any of its requests yourself, with the anchor working or failing the way you choose."
     />
     <meta name="theme-color" content="#0b1716" />
     <link rel="icon" href="/playground/favicon.svg" type="image/svg+xml" />
@@ -15,38 +15,51 @@
     <script type="module" src="/playground/playground.js"></script>
   </head>
   <body data-site="%SITE%">
-    <a class="skip" href="#steps">Skip to the steps</a>
+    <a class="skip" href="#work">Skip to the playground</a>
     %HEADER%
-    <main>
-      <section class="intro">
-        <h1>Walk a SEP-31 transfer, one request at a time.</h1>
-        <p>
-          Run all eight steps, or one at a time, and open any request to see what was sent and what came back.
-          Nothing touches a real network or real money.
-        </p>
-      </section>
-      <section aria-labelledby="options-h" class="setup">
-        <h2 id="options-h">The transfer</h2>
-        <div id="options"></div>
-      </section>
+    <main id="bench" data-area="work" data-guide="true">
       <section class="run" aria-label="Run it">
         <div class="actions">
           <button id="run-all" class="btn btn-go" type="button">Run all steps</button>
           <button id="reset" class="btn" type="button">Start over</button>
         </div>
         <div id="outcome" class="outcome" role="status"></div>
+        <div id="anchor-state" class="anchor-state"></div>
       </section>
-      <div class="grid">
-        <section aria-label="Steps" id="steps"></section>
-        <div class="col-side">
-          <section id="timeline" class="panel" hidden></section>
-          <section aria-labelledby="inspector-h" class="panel">
-            <h2 id="inspector-h">Requests</h2>
-            <div id="inspector" aria-live="polite"></div>
+      <div id="areas" class="tabs areas" aria-label="Parts of the playground"></div>
+      <aside id="side" class="side" aria-label="Browse">
+        <div id="side-tabs" class="tabs tabs-small" aria-label="Browse"></div>
+        <div id="requests" role="tabpanel" aria-labelledby="tab-side-tabs-requests"></div>
+        <div id="scenarios" role="tabpanel" aria-labelledby="tab-side-tabs-scenarios" hidden></div>
+        <div id="history" role="tabpanel" aria-labelledby="tab-side-tabs-history" hidden></div>
+        <div id="variables" role="tabpanel" aria-labelledby="tab-side-tabs-variables" hidden></div>
+      </aside>
+      <div id="work" class="work" tabindex="-1">
+        <div id="tabs" class="tabs open-tabs" aria-label="Open requests"></div>
+        <div id="guide" class="guide" role="tabpanel" aria-labelledby="tab-tabs-guide">
+          <div class="intro">
+            <h1>Walk a SEP-31 transfer, one request at a time.</h1>
+            <p>
+              Press <b>Run all steps</b> to see a whole transfer, or run one step at a time. Then open any
+              request of the collection, change it and send it yourself. Nothing touches a real network or
+              real money.
+            </p>
+          </div>
+          <section aria-labelledby="options-h" class="setup">
+            <h2 id="options-h">The transfer</h2>
+            <div id="options"></div>
           </section>
-          <section id="session" class="panel"></section>
+          <div class="grid">
+            <section aria-label="Steps" id="steps"></section>
+            <div class="col-side">
+              <section id="timeline" class="panel" hidden></section>
+              <section id="session" class="panel"></section>
+            </div>
+          </div>
         </div>
+        <div id="editor" role="tabpanel" hidden></div>
       </div>
+      <section id="answer" class="answer" aria-label="Response"></section>
     </main>
     <noscript>The playground runs in your browser and needs JavaScript.</noscript>
   </body>
