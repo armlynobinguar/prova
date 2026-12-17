@@ -21,6 +21,8 @@ const FILES: Record<string, string> = {
   'playground.css': 'text/css; charset=utf-8',
   'playground.js': 'text/javascript; charset=utf-8',
   'playground.js.map': 'application/json; charset=utf-8',
+  'terminal.js': 'text/javascript; charset=utf-8',
+  'terminal.js.map': 'application/json; charset=utf-8',
   'favicon.svg': 'image/svg+xml',
   'fonts/geist.woff2': 'font/woff2',
   'fonts/newsreader.woff2': 'font/woff2',

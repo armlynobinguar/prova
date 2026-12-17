@@ -9,6 +9,7 @@ import { Editor } from './editor.ts';
 import { clock, CollectionTree, renderHistory, renderScenarios, VariablesView } from './side.ts';
 
 const GUIDE = 'guide';
+const TERMINAL = 'terminal';
 type Side = 'requests' | 'scenarios' | 'history' | 'variables';
 /** What a phone shows: one of the three at a time. */
 type Area = 'side' | 'work' | 'answer';
@@ -46,7 +47,10 @@ export class Workbench {
   private active = GUIDE;
   private side: Side = 'requests';
   private area: Area = 'work';
-  private readonly tabs = new Tabs($('tabs'), (id) => this.show(id));
+  private readonly tabs = new Tabs($('tabs'), (id, moved) => {
+    this.show(id);
+    if (id === TERMINAL) this.openTerminal(!moved);
+  });
   private readonly sideTabs = new Tabs($('side-tabs'), (id) => this.showSide(id as Side));
   private readonly areaTabs = new Tabs($('areas'), (id) => this.showArea(id as Area));
   private readonly answer = new AnswerView($('answer'));
@@ -60,6 +64,7 @@ export class Workbench {
     private readonly bench: Bench,
     private readonly scenarios: Scenarios,
     private readonly codeOrigin: string,
+    private readonly openTerminal: (focus: boolean) => void,
   ) {
     this.tree = new CollectionTree($('requests'), bench, (id) => this.openRequest(id));
     this.variables = new VariablesView($('variables'), bench, (id) => this.openRequest(id), copyText);
@@ -212,7 +217,11 @@ export class Workbench {
     this.areaTabs.set(
       [
         { id: 'side', panel: 'side', label: ['Browse'] },
-        { id: 'work', panel: 'work', label: [this.active === GUIDE ? 'Guided run' : 'Request'] },
+        {
+          id: 'work',
+          panel: 'work',
+          label: [{ [GUIDE]: 'Guided run', [TERMINAL]: 'Terminal' }[this.active] ?? 'Request'],
+        },
         { id: 'answer', panel: 'answer', label: ['Response'] },
       ],
       this.area,
@@ -223,6 +232,7 @@ export class Workbench {
     this.tabs.set(
       [
         { id: GUIDE, panel: 'guide', label: ['Guided run'] },
+        { id: TERMINAL, panel: 'terminal', label: ['Terminal'] },
         ...this.open.map((t) => ({
           id: t.key,
           panel: 'editor',
@@ -284,10 +294,11 @@ export class Workbench {
     for (const t of this.open)
       if (t.key === t.requestId) t.entryId = this.bench.history.lastOf(t.key)?.id ?? null;
     const tab = this.current;
-    const guide = !tab;
-    $('guide').hidden = !guide;
-    $('editor').hidden = guide;
-    $('bench').dataset.guide = String(guide);
+    $('guide').hidden = this.active !== GUIDE;
+    $('terminal').hidden = this.active !== TERMINAL;
+    $('editor').hidden = !tab;
+    // Neither of the two has one answer of its own to show under it.
+    $('bench').dataset.guide = String(!tab);
     if (tab) {
       const editor = $('editor');
       if (editor.firstChild !== tab.editor.el) fill(editor, tab.editor.el);

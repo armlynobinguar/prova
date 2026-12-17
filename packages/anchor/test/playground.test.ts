@@ -11,6 +11,7 @@ function built() {
   const dir = mkdtempSync(join(tmpdir(), 'prova-playground-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Playground</title>');
   writeFileSync(join(dir, 'playground.js'), 'console.log(1)');
+  writeFileSync(join(dir, 'terminal.js'), 'console.log(2)');
   writeFileSync(join(dir, 'playground.css'), 'body{}');
   writeFileSync(join(dir, 'secret.txt'), 'nope');
   mkdirSync(join(dir, 'fonts'));
@@ -26,9 +27,8 @@ describe('/playground', () => {
     expect(page.status).toBe(200);
     expect(page.headers.get('content-type')).toMatch(/text\/html/);
     expect(await page.text()).toContain('Playground');
-    expect((await app.request('/playground/playground.js')).headers.get('content-type')).toMatch(
-      /javascript/,
-    );
+    for (const script of ['playground.js', 'terminal.js'])
+      expect((await app.request(`/playground/${script}`)).headers.get('content-type')).toMatch(/javascript/);
     expect((await app.request('/playground/playground.css')).headers.get('content-type')).toMatch(
       /text\/css/,
     );

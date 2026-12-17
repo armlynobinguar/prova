@@ -25,7 +25,8 @@ export class Tabs {
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly pick: (id: string) => void,
+    /** `moved` when the arrows got there: the keyboard stays in the row. */
+    private readonly pick: (id: string, moved: boolean) => void,
   ) {
     root.setAttribute('role', 'tablist');
     root.addEventListener('keydown', (e) => this.onKey(e));
@@ -71,7 +72,7 @@ export class Tabs {
       type: 'button',
       role: 'tab',
       id: `tab-${this.root.id}-${id}`,
-      onclick: () => this.pick(id),
+      onclick: () => this.pick(id, false),
     });
     const close = item.close
       ? h(
@@ -104,7 +105,7 @@ export class Tabs {
     if (to !== undefined) {
       e.preventDefault();
       const { id } = this.items[to]!;
-      this.pick(id);
+      this.pick(id, true);
       this.focus(id);
     } else if (e.key === 'Delete' && this.items[i]!.close) {
       e.preventDefault();
