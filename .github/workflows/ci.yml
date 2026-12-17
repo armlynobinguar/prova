@@ -70,6 +70,47 @@ jobs:
             apps/web/playwright-report
           retention-days: 7
 
+  # What people install from npm, and the action they use in their own workflows.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:package
+      - run: pnpm try:package --keep "$RUNNER_TEMP/app"
+      # An app of someone's own, in that project. The demo is refused twice.
+      - run: |
+          echo "import { demoApp } from 'useprova'; export default demoApp();" > "$RUNNER_TEMP/app/demo.ts"
+      - id: refused
+        continue-on-error: true
+        uses: ./
+        with:
+          app: demo.ts
+          working-directory: ${{ runner.temp }}/app
+          comment: false
+          artifact-name: action-report
+      - id: struck
+        uses: ./
+        with:
+          app: demo.ts
+          working-directory: ${{ runner.temp }}/app
+          only: sep1.toml,sep31.happy-path
+          comment: false
+          artifact-name: ''
+      - name: It failed for the refusals, and only for them
+        env:
+          REFUSED: ${{ steps.refused.outcome }} ${{ steps.refused.outputs.struck }} ${{ steps.refused.outputs.refused }}
+          STRUCK: ${{ steps.struck.outcome }} ${{ steps.struck.outputs.struck }} ${{ steps.struck.outputs.refused }}
+        run: |
+          test "$REFUSED" = "failure 12 2"
+          test "$STRUCK" = "success 2 0"
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
