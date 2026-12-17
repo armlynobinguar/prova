@@ -17,6 +17,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@noble/hashes": "^1.8.0",
     "@prova/checks": "workspace:*",
     "@stellar/stellar-base": "^14.1.0",
     "buffer": "^6.0.3"

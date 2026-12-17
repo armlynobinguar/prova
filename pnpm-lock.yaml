@@ -306,6 +306,9 @@ importers:
 
   packages/playground:
     dependencies:
+      '@noble/hashes':
+        specifier: ^1.8.0
+        version: 1.8.0
       '@prova/checks':
         specifier: workspace:*
         version: link:../checks
