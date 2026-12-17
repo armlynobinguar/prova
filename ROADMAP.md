@@ -11,7 +11,8 @@ Each day is one branch and one pull request.
 - [x] **Day 4 · Scenario engine.** Step-based scenarios and the 14 core scenarios.
 - [x] **Day 5 · Runner, checks, CLI.** Struck / refused verdicts with evidence, `npx prova run`, JSON and
       HTML reports, a demo app that refuses two scenarios.
-- [ ] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector.
+- [x] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector. `prova dashboard`, with
+      every run kept on disk, and sample runs at useprova.dev/runs.
 - [ ] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.
 - [x] **Day 8 · Browser extension.** DevTools panel, popup, welcome page. Built ahead of days 6 and 7, as it
       needs neither.

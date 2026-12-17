@@ -50,6 +50,14 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 
 <img src="docs/images/playground.png" alt="Prova's playground: options, the eight steps with their results, the transaction's status timeline and the request inspector" />
 
+### See every run, down to the call
+
+Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm dashboard my-app.ts` for your own.
+
+<img src="docs/images/dashboard-run.png" alt="Prova's dashboard: a refused scenario, everything that happened in order, and the 401 behind the refusal" />
+
+[What it shows and where runs are kept](docs/DASHBOARD.md).
+
 ### Check your app in DevTools
 
 <img src="docs/images/extension-panel.png" alt="Prova for DevTools: a transfer's calls, and a payment one stroop short with the check it failed" />
@@ -87,6 +95,9 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - **Find out which scenarios your app handles.** `prova run my-app.ts` puts it through all 14 in under a
   second and calls each one struck or refused, with the requests, steps and callbacks that prove it, in the
   terminal, as JSON for CI or as one HTML page. [How the runner works](docs/RUNNER.md).
+- **Fix and rerun from a dashboard.** `pnpm dashboard my-app.ts` shows where your app stands, each run with its
+  commit, and for every refusal the call that caused it. One button reruns only what was refused.
+  [How the dashboard works](docs/DASHBOARD.md).
 - **Check calls as you click.** [Prova for DevTools](docs/EXTENSION.md) is a Chrome extension that lists every
   SEP call your app makes and says what's wrong with it: a reused challenge, an expired quote, a payment with
   the wrong memo. It works with any anchor, and can send a tab to Prova with no change to your app.
@@ -109,7 +120,8 @@ request shown, nothing on a real network. On the site, a private Prova anchor ru
 - [x] SEP-31 transactions, Horizon payment matching by memo and amount, signed callbacks
 - [x] Scenario engine and the 14 core scenarios
 - [x] Runner, checks and the `prova` CLI, with JSON and HTML reports, and a demo app refused twice on purpose
-- [ ] Web app: runs, call inspector, scenarios, settings and run comparison
+- [x] Web app: runs dashboard and run detail with the call inspector
+- [ ] Web app: scenarios, settings, callback checker and run comparison
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [ ] Signed reports anchored on testnet, a verify page, share links and a GitHub Action
 - [ ] Launch
@@ -142,6 +154,7 @@ packages/anchor/     the mock anchor (Hono on Node): SEP-1, 10, 12, 31 and 38, s
 packages/playground/ the browser walkthrough
 packages/runner/     the prova command and its checks
 packages/extension/  Prova for DevTools, the Chrome extension
+apps/web/            the dashboard
 site/                the landing page at useprova.dev
 docs/                the guide and the README images
 ```
