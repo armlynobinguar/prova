@@ -22,3 +22,6 @@ dist-site/
 
 # The extension as its browser tests load it
 dist-e2e/
+
+# Code the playground's tests write and run
+.generated/
