@@ -22,6 +22,33 @@ export function challengeProblem(tx: Transaction, signingKey: string): string | 
   return null;
 }
 
+/**
+ * Signs the answer to GET /auth with `keypair`, if a wallet may: right network,
+ * right signer, never submittable. Otherwise says why not.
+ */
+export function signChallenge(
+  answer: unknown,
+  anchor: { signingKey: string; networkPassphrase: string },
+  keypair: Keypair,
+): { ok: true; xdr: string } | { ok: false; error: string; hint?: string } {
+  const { transaction, network_passphrase } = (answer ?? {}) as Record<string, unknown>;
+  if (typeof transaction !== 'string') return { ok: false, error: 'The answer has no transaction' };
+  const passphrase = typeof network_passphrase === 'string' ? network_passphrase : anchor.networkPassphrase;
+  if (passphrase !== anchor.networkPassphrase)
+    return { ok: false, error: 'The challenge is for another network than stellar.toml says' };
+  let tx: Transaction;
+  try {
+    tx = TransactionBuilder.fromXDR(transaction, passphrase) as Transaction;
+  } catch {
+    return { ok: false, error: 'The challenge is not a valid Stellar transaction' };
+  }
+  const problem = challengeProblem(tx, anchor.signingKey);
+  if (problem)
+    return { ok: false, error: problem, hint: 'A wallet must refuse to sign a challenge like this.' };
+  tx.sign(keypair);
+  return { ok: true, xdr: tx.toXDR() };
+}
+
 /** SEP-10: get a challenge, check it, sign it with the session's test key, and swap it for a token. */
 export async function login(session: Session, client: RecordingClient): Promise<StepResult> {
   if (!session.anchor) return failed('Discover the anchor first');
@@ -35,23 +62,10 @@ export async function login(session: Session, client: RecordingClient): Promise<
   );
   if (!challenge.ok || !challenge.body.transaction)
     return failed(anchorError(challenge.status, challenge.body));
-  const passphrase = challenge.body.network_passphrase ?? session.anchor.networkPassphrase;
-  if (passphrase !== session.anchor.networkPassphrase) {
-    return failed('The challenge is for another network than stellar.toml says');
-  }
-
-  let tx: Transaction;
-  try {
-    tx = TransactionBuilder.fromXDR(challenge.body.transaction, passphrase) as Transaction;
-  } catch {
-    return failed('The challenge is not a valid Stellar transaction');
-  }
-  const problem = challengeProblem(tx, session.anchor.signingKey);
-  if (problem) return failed(problem, 'A wallet must refuse to sign a challenge like this.');
-
-  tx.sign(session.keypair);
+  const signed = signChallenge(challenge.body, session.anchor, session.keypair);
+  if (!signed.ok) return failed(signed.error, signed.hint);
   const token = await client.call<{ token?: string }>('auth', 'POST', path, {
-    body: { transaction: tx.toXDR() },
+    body: { transaction: signed.xdr },
   });
   if (!token.ok || !token.body.token) return failed(anchorError(token.status, token.body));
   session.token = token.body.token;
