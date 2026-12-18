@@ -56,7 +56,7 @@ export function toMarkdown(report: RunReport, o: { seal?: HtmlSeal } = {}): stri
     );
   if (o.seal)
     parts.push(
-      `Signed by \`${o.seal.signer}\` · sha256 \`${o.seal.digest.slice(0, 16)}…\` · check it with \`npx useprova verify ${text(o.seal.file)} --signer ${o.seal.signer}\``,
+      `Signed by \`${o.seal.signer}\` · sha256 \`${o.seal.digest.slice(0, 16)}…\`${o.seal.stamp ? ` · [stamped on testnet](${o.seal.stamp.explorer}) in ledger ${o.seal.stamp.ledger}` : ''} · check it with \`npx useprova verify ${text(o.seal.file)} --signer ${o.seal.signer}\``,
     );
   const whole = `${parts.join('\n\n')}\n`;
   // Without the folded parts when they don't fit, so what is left is never cut in the middle of one.

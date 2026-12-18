@@ -9,7 +9,7 @@ import { Jobs } from '../dashboard/jobs.ts';
 import { startDashboard } from '../dashboard/server.ts';
 import { demoApp } from '../demo/app.ts';
 import { ANCHOR_URL } from '../harness.ts';
-import { toHtml } from '../report/html.ts';
+import { toHtml, type HtmlSeal } from '../report/html.ts';
 import { toJson } from '../report/json.ts';
 import { toJunit } from '../report/junit.ts';
 import { toMarkdown } from '../report/markdown.ts';
@@ -23,7 +23,7 @@ import { reportKey, stampKey, type ReportKey } from '../sign/keys.ts';
 import { StampError, stampSigned } from '../stamp/attach.ts';
 import { HorizonError, horizonFromEnv } from '../stamp/horizon.ts';
 import { checkStamp } from '../stamp/check.ts';
-import { explorerUrl, type ReportStamp } from '../stamp/stamp.ts';
+import { explorerUrl } from '../stamp/stamp.ts';
 import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
@@ -103,7 +103,7 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   const signed =
     key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
   const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
-  const seal = source?.signature
+  const seal: HtmlSeal | undefined = source?.signature
     ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
     : undefined;
   // Stamped before anything is written, so every report can say where. The JSON report if there is one, else the run.
@@ -113,14 +113,14 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
       if (signed && json) {
         const stamped = await stampSigned(JSON.parse(json) as object, from, horizonFromEnv());
         json = `${JSON.stringify(stamped, null, 2)}\n`;
-        Object.assign(seal, { stamp: stamped.stamp });
+        seal.stamp = stamped.stamp;
       } else if (kept) {
         const { stamp: put } = await stampSigned(kept.run, from, horizonFromEnv());
         await new RunStore(resolve(io.cwd, c.runs!)).addStamp(kept.run.id, put);
-        Object.assign(seal, { stamp: put });
+        seal.stamp = put;
       }
-      const put = (seal as { stamp?: ReportStamp }).stamp;
-      if (put && !c.quiet) io.out(`Stamped on testnet in ledger ${put.ledger}: ${put.explorer}\n`);
+      if (seal.stamp && !c.quiet)
+        io.out(`Stamped on testnet in ledger ${seal.stamp.ledger}: ${seal.stamp.explorer}\n`);
     } catch (e) {
       if (!(e instanceof StampError) && !(e instanceof HorizonError)) throw e;
       // The verdicts stand without the stamp: say so, and let `prova stamp` try again later.

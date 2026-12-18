@@ -64,7 +64,13 @@ export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch, sta
     if (!run) return c.json({ error: 'No such run' }, 404);
     if (match![2] === 'json') return c.json(run);
     const sig = run.signature;
-    const seal = sig && { signer: sig.signer, digest: sig.digest, file: `.prova/runs/${run.id}.json` };
+    const stamp = run.stamp?.digest === sig?.digest ? run.stamp : undefined;
+    const seal = sig && {
+      signer: sig.signer,
+      digest: sig.digest,
+      file: `.prova/runs/${run.id}.json`,
+      ...(stamp ? { stamp } : {}),
+    };
     return c.html(toHtml(run.report, seal ? { seal } : {}), 200, {
       'content-security-policy': REPORT_POLICY,
     });
