@@ -36,3 +36,13 @@ export {
   type CustomScenario,
 } from './setup/scenario.ts';
 export { ScenarioError, ScenarioStore, type BrokenScenario } from './setup/scenario-store.ts';
+export { canonical, digestOf } from './sign/canonical.ts';
+export { REPORT_SECRET, reportKey, type ReportKey } from './sign/keys.ts';
+export {
+  SCHEME,
+  signBody,
+  verifySigned,
+  withSignature,
+  type ReportSignature,
+  type Verification,
+} from './sign/signature.ts';
