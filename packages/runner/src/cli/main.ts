@@ -18,6 +18,7 @@ import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
+import { reportKey, type ReportKey } from '../sign/keys.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
 import { runApp } from '../suite.ts';
@@ -72,9 +73,11 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   });
   if (!c.quiet && report.refused > 0) io.out(`\n${refusals(report, paint)}\n`);
   io.out(`\n${totals(report, paint)}\n`);
+  const signing = c.sign && (c.json !== null || c.runs !== null) ? await signingKey(io) : null;
+  const key = signing?.key;
   for (const [file, text] of [
     [c.html, () => toHtml(report)],
-    [c.json, () => toJson(report, { evidence: c.evidence })],
+    [c.json, () => toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) })],
     [c.junit, () => toJunit(report)],
     [c.markdown, () => toMarkdown(report)],
   ] as const) {
@@ -86,17 +89,31 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   if (c.runs !== null) {
     const dir = resolve(io.cwd, c.runs);
     try {
-      const run = await new RunStore(dir).save(report, {
-        ...originOf(io.cwd),
-        ...(Object.keys(settings).length ? { settings } : {}),
-      });
+      const run = await new RunStore(dir).save(
+        report,
+        { ...originOf(io.cwd), ...(Object.keys(settings).length ? { settings } : {}) },
+        key,
+      );
       if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
     } catch (e) {
       // A read-only folder shouldn't turn a verdict into a crash.
       io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
     }
   }
+  if (signing && !c.quiet) {
+    const where = signing.from === 'env' ? 'PROVA_REPORT_SECRET' : signing.file;
+    io.out(
+      `${signing.from === 'created' ? 'Made a report key and signed' : 'Signed'} as ${signing.key.publicKey()} (${where})\n`,
+    );
+  }
   return report.refused > 0 ? 1 : 0;
+}
+
+/** The key to sign with, or a usage error that says what's wrong with the one given. */
+async function signingKey(io: CliIo): Promise<ReportKey> {
+  return reportKey(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
 }
 
 const portTaken =

@@ -24,6 +24,7 @@ describe('parseArgs', () => {
         '--timeout',
         '3',
         '-q',
+        '--no-sign',
       ]),
     ).toEqual({
       kind: 'run',
@@ -38,7 +39,12 @@ describe('parseArgs', () => {
       runs: 'kept',
       timeoutMs: 3_000,
       quiet: true,
+      sign: false,
     });
+  });
+
+  it('signs unless told not to', () => {
+    expect(parseArgs(['run', '--demo'])).toMatchObject({ sign: true });
   });
 
   it('keeps runs in .prova/runs unless told not to', () => {

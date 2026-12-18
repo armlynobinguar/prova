@@ -16,6 +16,8 @@ export type Command =
       runs: string | null;
       timeoutMs: number;
       quiet: boolean;
+      /** Sign the JSON report and the kept run. Off with --no-sign. */
+      sign: boolean;
     }
   | {
       kind: 'dashboard';
@@ -54,6 +56,8 @@ Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --no-evidence             Leave the raw calls and steps out of the JSON
   --runs <dir>              Keep the run here for the dashboard (default .prova/runs)
   --no-save                 Don't keep it
+  --no-sign                 Don't sign the JSON report or the kept run (signed with PROVA_REPORT_SECRET,
+                            or a key kept in .prova/keys)
   --timeout <seconds>       Real time each scenario gets (default 15)
   --quiet                   Print only the totals
 
@@ -154,6 +158,7 @@ export function parseArgs(args: string[]): Command {
     runs: DEFAULT_RUNS_DIR,
     timeoutMs: 15_000,
     quiet: false,
+    sign: true,
   };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -161,6 +166,7 @@ export function parseArgs(args: string[]): Command {
     else if (a === '--quiet' || a === '-q') run.quiet = true;
     else if (a === '--no-evidence') run.evidence = false;
     else if (a === '--no-save') run.runs = null;
+    else if (a === '--no-sign') run.sign = false;
     else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(

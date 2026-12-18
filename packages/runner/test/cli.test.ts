@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli/main.ts';
 import type { DashboardStatus, RunList } from '../src/dashboard/types.ts';
 import { RunStore } from '../src/runs/store.ts';
+import { verifySigned } from '../src/sign/signature.ts';
 import type { RunReport } from '../src/types.ts';
 
 let dir: string;
@@ -158,6 +159,34 @@ describe('prova dashboard', () => {
     const r = await prova('dashboard', 'missing.ts');
     expect(r).toMatchObject({ code: 2 });
     expect(r.err).toMatch(/No file at/);
+  });
+});
+
+describe('signing', () => {
+  it('signs the JSON report and the kept run with a key made for the folder', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json');
+    expect(r.out).toMatch(/Made a report key and signed as G[A-Z2-7]{55} \(.*report\.json\)/);
+    const signer = /as (G[A-Z2-7]{55})/.exec(r.out)![1]!;
+    expect(verifySigned(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')), { signer }).ok).toBe(true);
+    const store = new RunStore(join(dir, '.prova', 'runs'));
+    const [summary] = (await store.list()).runs;
+    expect(summary!.seal).toMatchObject({ state: 'signed', signer });
+    const again = await prova('run', '--demo', '--only', 'sep1.toml');
+    expect(again.out).toContain(`Signed as ${signer}`);
+  });
+
+  it('signs nothing with --no-sign, and refuses a broken secret', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--no-sign');
+    expect(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'))).not.toHaveProperty('signature');
+    expect(r.out).not.toContain('Signed');
+    process.env.PROVA_REPORT_SECRET = 'nope';
+    try {
+      const bad = await prova('run', '--demo', '--only', 'sep1.toml');
+      expect(bad.code).toBe(2);
+      expect(bad.err).toMatch(/PROVA_REPORT_SECRET must be a Stellar secret seed/);
+    } finally {
+      delete process.env.PROVA_REPORT_SECRET;
+    }
   });
 });
 
