@@ -18,7 +18,7 @@ describe('Jobs', () => {
   it('runs the scenarios asked for and keeps the run', async () => {
     const jobs = new Jobs({ store, cwd: dir, load: async () => demoApp() });
     expect(jobs.current()).toBeNull();
-    const job = jobs.start(['sep1.toml', 'sep10.jwt-expires']);
+    const job = await jobs.start(['sep1.toml', 'sep10.jwt-expires']);
     expect(job).toMatchObject({ state: 'running', total: 2 });
     await jobs.settled();
     expect(jobs.current()).toMatchObject({ state: 'done', error: null });
@@ -30,19 +30,19 @@ describe('Jobs', () => {
     let loads = 0;
     const load = async () => demoApp({ reauthenticate: ++loads > 1 });
     const jobs = new Jobs({ store, cwd: dir, load });
-    jobs.start(['sep10.jwt-expires']);
+    await jobs.start(['sep10.jwt-expires']);
     await jobs.settled();
-    jobs.start(['sep10.jwt-expires']);
+    await jobs.start(['sep10.jwt-expires']);
     await jobs.settled();
     expect((await store.list()).runs.map((r) => r.refused)).toEqual([0, 1]);
   });
 
   it('runs one at a time, and only scenarios that exist', async () => {
     const jobs = new Jobs({ store, cwd: dir, load: async () => demoApp() });
-    expect(() => jobs.start(['sep99.nope'])).toThrow(/No scenario called sep99.nope/);
-    expect(() => jobs.start([])).toThrow(/at least one/);
-    jobs.start(['sep1.toml']);
-    expect(() => jobs.start()).toThrow(/already going/);
+    await expect(jobs.start(['sep99.nope'])).rejects.toThrow(/No scenario called sep99.nope/);
+    await expect(jobs.start([])).rejects.toThrow(/at least one/);
+    await jobs.start(['sep1.toml']);
+    await expect(jobs.start()).rejects.toThrow(/already going/);
     await jobs.settled();
   });
 
@@ -53,11 +53,11 @@ describe('Jobs', () => {
       return demoApp();
     };
     const jobs = new Jobs({ store, cwd: dir, load });
-    jobs.start(['sep1.toml']);
+    await jobs.start(['sep1.toml']);
     await jobs.settled();
     expect(jobs.current()).toMatchObject({ state: 'failed', error: 'Unexpected token', runId: null });
     broken = false;
-    jobs.start(['sep1.toml']);
+    await jobs.start(['sep1.toml']);
     await jobs.settled();
     expect(jobs.current()?.state).toBe('done');
   });

@@ -1,4 +1,5 @@
 import {
+  coreScenarios,
   createAnchor,
   loadConfig,
   MemoryCallbackLog,
@@ -25,6 +26,8 @@ export interface HarnessOptions {
   env?: Record<string, string>;
   /** The scenarios the engine knows. Defaults to the 14 core scenarios. */
   scenarios?: Scenario[];
+  /** Scenarios you wrote, known on top of the core ones. */
+  extra?: Scenario[];
   /** Where callbacks to APP_URL go. Returns the HTTP status to answer with. */
   deliver?: (url: string, init: RequestInit) => Promise<number>;
   /** Told about each call once the anchor has answered it. */
@@ -73,7 +76,7 @@ export function createHarness(o: HarnessOptions) {
     now: o.clock.now,
     sleep: o.clock.sleep,
     fetch: sendCallback,
-    ...(o.scenarios ? { scenarios: o.scenarios } : {}),
+    scenarios: o.scenarios ?? [...coreScenarios(config), ...(o.extra ?? [])],
   });
 
   // Timer steps ("after 30 s") and payout delays move with the virtual clock.

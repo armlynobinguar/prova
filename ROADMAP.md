@@ -13,7 +13,8 @@ Each day is one branch and one pull request.
       HTML reports, a demo app that refuses two scenarios.
 - [x] **Day 6 · Web app I.** Runs dashboard and run detail with the call inspector. `prova dashboard`, with
       every run kept on disk, and sample runs at useprova.dev/runs.
-- [ ] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.
+- [x] **Day 7 · Web app II.** Scenarios, mock anchor settings, callback checker, run comparison, editor.
+      Settings and your scenarios live in `.prova/`, so runs from a terminal and from CI use them too.
 - [x] **Day 8 · Browser extension.** DevTools panel, popup, welcome page. Built ahead of days 6 and 7, as it
       needs neither.
 - [ ] **Day 9 · Trust and CI.** Signed reports anchored on testnet, verify page, share links. Done ahead: the

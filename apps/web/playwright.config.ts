@@ -11,8 +11,11 @@ const LIVE_PORT = 8095;
 const SITE_PORT = 8096;
 const LIVE_URL = `http://localhost:${LIVE_PORT}`;
 const SITE_URL = `http://localhost:${SITE_PORT}`;
+// The live dashboard runs in a folder of its own, so settings and scenarios it saves land there.
+process.env.PROVA_E2E_HOME ??= mkdtempSync(join(tmpdir(), 'prova-e2e-'));
 // In the environment, so the test workers add runs to the same folder the dashboard reads.
-process.env.PROVA_E2E_RUNS ??= mkdtempSync(join(tmpdir(), 'prova-e2e-runs-'));
+process.env.PROVA_E2E_RUNS ??= join(process.env.PROVA_E2E_HOME, '.prova', 'runs');
+const PROVA = join(import.meta.dirname, '..', '..', 'packages', 'runner', 'bin', 'prova.mjs');
 
 export default defineConfig({
   testDir: './e2e',
@@ -39,7 +42,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `node ../../packages/runner/bin/prova.mjs dashboard --demo --port ${LIVE_PORT} --runs "${process.env.PROVA_E2E_RUNS}"`,
+      command: `node "${PROVA}" dashboard --demo --port ${LIVE_PORT} --runs "${process.env.PROVA_E2E_RUNS}"`,
+      cwd: process.env.PROVA_E2E_HOME,
       url: `${LIVE_URL}/data/status.json`,
       reuseExistingServer: false,
     },

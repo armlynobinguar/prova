@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { createServer } from 'node:net';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -158,6 +158,47 @@ describe('prova dashboard', () => {
     const r = await prova('dashboard', 'missing.ts');
     expect(r).toMatchObject({ code: 2 });
     expect(r.err).toMatch(/No file at/);
+  });
+});
+
+describe('your settings and scenarios', () => {
+  const write = (path: string, value: unknown) => {
+    mkdirSync(join(dir, path, '..'), { recursive: true });
+    writeFileSync(join(dir, path), JSON.stringify(value));
+  };
+
+  it('runs with your settings, and keeps them with the run', async () => {
+    write('.prova/settings.json', { PROVA_QUOTE_FEE_BPS: '100' });
+    const r = await prova('run', '--demo', '--only', 'sep1.toml');
+    expect(r.out).toContain('With your settings: PROVA_QUOTE_FEE_BPS=100');
+    const [summary] = (await new RunStore(join(dir, '.prova', 'runs')).list()).runs;
+    const run = await new RunStore(join(dir, '.prova', 'runs')).get(summary!.id);
+    expect(run?.settings).toEqual({ PROVA_QUOTE_FEE_BPS: '100' });
+  });
+
+  it('stops at a settings file broken by hand', async () => {
+    write('.prova/settings.json', { PROVA_KYC_OUTCOME: 'MAYBE' });
+    const r = await prova('run', '--demo');
+    expect(r.code).toBe(2);
+    expect(r.err).toMatch(/PROVA_KYC_OUTCOME must be one of/);
+  });
+
+  it('runs and lists your scenarios, and says which files it left out', async () => {
+    write('.prova/scenarios/custom.calm.json', {
+      id: 'custom.calm',
+      code: 'S1',
+      name: 'Nothing happens',
+      does: 'runs the anchor as it is',
+      expect: 'finishes',
+      steps: [],
+    });
+    write('.prova/scenarios/broken.json', { id: 'x' });
+    const listed = await prova('list');
+    expect(listed.out.trim().split('\n')).toHaveLength(15);
+    expect(listed.err).toMatch(/left out \.prova\/scenarios\/broken\.json/);
+    const r = await prova('run', '--demo', '--only', 'custom.calm');
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Nothing happens');
   });
 });
 

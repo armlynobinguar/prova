@@ -95,7 +95,41 @@ half the job: the other half is telling them why, and Prova can't see your scree
 Prova adds two pauses a real user would cause: a minute after logging in for `sep10.jwt-expires`, and 6 s
 after the quote for `sep38.quote-expires`. The report says when it did.
 
-A scenario you write yourself has no specific check: it is struck when your app finishes without an error.
+A scenario you write yourself is judged by the core check it names in `checkAs`. Without one, it is struck when
+your app finishes without an error.
+
+## Your settings and scenarios
+
+`prova run` and `prova list` read two things under `.prova/` in the folder you run them in, when they are
+there. The dashboard writes both ([Settings and Editor](DASHBOARD.md#change-the-anchor)), or write them by
+hand:
+
+- `.prova/settings.json`: anchor settings every run starts from, such as
+  `{ "PROVA_QUOTE_TTL_SECONDS": "600" }`. A run keeps the ones it used. A file that doesn't hold stops the
+  run with every problem in it.
+- `.prova/scenarios/<id>.json`: one scenario each, the same JSON the core ones are made of. They run after
+  the core 14 and `--only` takes their ids. A file that doesn't hold is left out, and `prova` says why.
+
+```json
+{
+  "id": "custom.slow-payout",
+  "code": "S31",
+  "name": "Payout takes two minutes",
+  "does": "keeps paid transactions pending_receiver for 120 s",
+  "expect": "keeps polling, then shows the transfer as completed",
+  "checkAs": "sep31.happy-path",
+  "steps": [
+    {
+      "name": "Slow payout",
+      "when": { "on": "start" },
+      "do": [{ "set": "sep31", "to": { "deliverySeconds": 120 } }]
+    }
+  ]
+}
+```
+
+Commit `.prova/settings.json` and `.prova/scenarios` if your team should share them. Keep `.prova/runs` out:
+Prova writes a `.gitignore` there.
 
 ## Reports and CI
 

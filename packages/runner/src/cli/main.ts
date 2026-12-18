@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util';
 import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
 import { keysFile, newKeys } from '@prova/anchor/keys';
 import { serveAnchor } from '@prova/anchor/serve';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { Jobs } from '../dashboard/jobs.ts';
 import { startDashboard } from '../dashboard/server.ts';
 import { demoApp } from '../demo/app.ts';
@@ -15,6 +16,10 @@ import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
+import { PROVA_DIR } from '../setup/files.ts';
+import { readSetup, type Setup } from '../setup/load.ts';
+import { ScenarioStore } from '../setup/scenario-store.ts';
+import { SettingsStore } from '../setup/settings-store.ts';
 import { runApp } from '../suite.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
@@ -34,11 +39,29 @@ export interface CliIo {
   version?: string;
 }
 
+/** Your settings and scenarios, or a usage error naming the file that's broken. */
+async function setup(io: CliIo): Promise<Setup> {
+  const found = await readSetup(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
+  for (const b of found.broken)
+    io.err(`prova: left out .prova/scenarios/${b.file}: ${b.problems.join('; ')}\n`);
+  return found;
+}
+
 async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
   const app = c.demo ? demoApp() : await loadApp(c.app!, io.cwd);
+  const { settings, scenarios } = await setup(io);
   const paint = io.colour ? COLOURS : PLAIN;
-  if (!c.quiet) io.out(`Running ${app.name} against Prova’s scenarios\n\n`);
+  if (!c.quiet) {
+    io.out(`Running ${app.name} against Prova’s scenarios\n`);
+    const changed = Object.entries(settings).map(([k, v]) => `${k}=${v}`);
+    if (changed.length) io.out(`With your settings: ${changed.join(' ')}\n`);
+    io.out('\n');
+  }
   const report = await runApp(app, {
+    env: settings,
+    scenarios,
     timeoutMs: c.timeoutMs,
     ...(c.only.length ? { only: c.only } : {}),
     ...(c.quiet ? {} : { onResult: (r) => io.out(`${resultLine(r, paint)}\n`) }),
@@ -63,7 +86,10 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   if (c.runs !== null) {
     const dir = resolve(io.cwd, c.runs);
     try {
-      const run = await new RunStore(dir).save(report, originOf(io.cwd));
+      const run = await new RunStore(dir).save(report, {
+        ...originOf(io.cwd),
+        ...(Object.keys(settings).length ? { settings } : {}),
+      });
       if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
     } catch (e) {
       // A read-only folder shouldn't turn a verdict into a crash.
@@ -110,9 +136,23 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const load = c.demo ? async () => demoApp() : file !== null ? () => loadApp(file, io.cwd) : null;
   // Loaded once up front, so a wrong file name is said here and not on the first run.
   const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
-  const jobs = load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs });
+  const prova = resolve(io.cwd, PROVA_DIR);
+  const jobs =
+    load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
+  const setup = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
+  // Signs like your local anchor when PROVA_SIGNING_SECRET is set, so a receiver set up for it passes as is.
+  const given = process.env.PROVA_SIGNING_SECRET ?? '';
+  const callbackSecret = StrKey.isValidEd25519SecretSeed(given) ? given : Keypair.random().secret();
   const page = io.pages && { pageDir: io.pages.dashboard };
-  const running = await startDashboard({ store, jobs, app, port: c.port, ...page }).catch(portTaken(c.port));
+  const running = await startDashboard({
+    store,
+    jobs,
+    app,
+    port: c.port,
+    setup,
+    callbackSecret,
+    ...page,
+  }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
   if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
   await (io.stop ?? new Promise<never>(() => {}));
@@ -120,14 +160,15 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   return 0;
 }
 
-function list(io: CliIo): number {
-  const scenarios = coreScenarios(
+async function list(io: CliIo): Promise<number> {
+  const core = coreScenarios(
     loadConfig({
       PROVA_PUBLIC_URL: ANCHOR_URL,
       ...newKeys().env,
     }),
   );
-  for (const s of scenarios)
+  const { scenarios } = await setup(io);
+  for (const s of [...core, ...scenarios])
     io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
   return 0;
 }
@@ -159,7 +200,7 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'anchor':
         return await anchor(command, io);
       case 'list':
-        return list(io);
+        return await list(io);
       case 'init':
         return init(command.file, io);
       case 'run':

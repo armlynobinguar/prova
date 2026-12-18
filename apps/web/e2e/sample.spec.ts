@@ -25,3 +25,24 @@ test('nothing is wider than the screen', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Scenarios' })).toBeVisible();
   expect(await fits()).toBe(true);
 });
+
+test('shows the scenarios and settings, and what needs your own machine', async ({ page }) => {
+  await page.goto('/runs/#/scenarios');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('14 scenarios');
+  await expect(page.getByRole('button', { name: /^Run / })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByLabel('Token lifetime')).toBeDisabled();
+  await page.getByRole('link', { name: 'Editor' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Write scenarios in your dashboard');
+  await page.getByRole('link', { name: 'Callbacks' }).click();
+  await expect(page.getByText('The checker runs from your dashboard')).toBeVisible();
+});
+
+test('compares two sample runs', async ({ page }) => {
+  await page.goto('/runs/');
+  await page.getByRole('link', { name: 'Run 3', exact: true }).click();
+  await page.getByRole('link', { name: 'Compare with run 2' }).click();
+  await expect(page.getByRole('navigation', { name: 'Where you are' })).toContainText('run 2 → run 3');
+  await page.getByLabel('Earlier run').selectOption({ label: 'Run 1 · 12/14' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 fixed, nothing broke.');
+});

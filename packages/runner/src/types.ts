@@ -107,6 +107,8 @@ export interface ScenarioResult extends CheckResult {
   name: string;
   does: string;
   expect: string;
+  /** True for a scenario you wrote, not one of Prova's. */
+  custom?: boolean;
   /** Real time the run took, in ms. */
   durationMs: number;
   /** Virtual time that passed during the run, in ms. */

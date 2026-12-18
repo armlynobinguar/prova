@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
@@ -80,4 +82,88 @@ test('says so when a run isn’t there, or the dashboard stops answering', async
   await page.unroute('**/data/**');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('struck.');
+});
+
+test('changes a setting, and keeps it', async ({ page }) => {
+  await page.goto('/#/settings');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anchor settings');
+  const save = page.getByRole('button', { name: 'Save' });
+  await expect(save).toBeDisabled();
+  await page.getByLabel('Quote lifetime').fill('0');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'PROVA_QUOTE_TTL_SECONDS must be a positive whole number',
+  );
+  await page.getByLabel('Quote lifetime').fill('600');
+  await save.click();
+  await expect(page.getByText('Saved. The next run uses these.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Quote lifetime')).toHaveValue('600');
+  await expect(page.getByText('changed')).toBeVisible();
+});
+
+test('runs one scenario from its card, and compares it with the run before', async ({ page }) => {
+  await page.goto('/#/scenarios');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('14 scenarios');
+  await expect(page.getByRole('region', { name: 'Auth · SEP-10' })).toContainText('auth.jwtTtlSeconds = 60');
+  await page.getByRole('button', { name: 'Run JWT expires mid-flow' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('JWT expires mid-flow');
+  await expect(page.getByRole('navigation', { name: 'Scenarios' })).toContainText('1 scenario');
+
+  await page.getByRole('link', { name: /^Compare with run/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No verdict changed.');
+  await expect(page.getByText('PROVA_QUOTE_TTL_SECONDS: default → 600')).toBeVisible();
+  await expect(page.getByRole('row', { name: /JWT expires mid-flow/ })).toContainText('Still refused');
+});
+
+test('writes a scenario, runs it, then deletes it', async ({ page }) => {
+  await page.goto('/#/scenarios');
+  await page.getByRole('link', { name: 'Copy Duplicate callback' }).click();
+  await expect(page.getByText('It holds.')).toBeVisible();
+  const draft = page.getByLabel('Scenario JSON');
+  await expect(draft).toHaveValue(/"checkAs": "sep31.duplicate-callback"/);
+
+  await draft.fill('{ "id": "custom.twice", "code": "S99" }');
+  await expect(page.getByText('code must be one of S1, S10, S12, S38, S31')).toBeVisible();
+  await draft.fill('{ oops');
+  await expect(page.getByText(/^Not JSON/)).toBeVisible();
+  await draft.fill(
+    JSON.stringify({
+      id: 'custom.three-times',
+      code: 'S31',
+      name: 'Every callback three times',
+      does: 'sends each status callback three times',
+      expect: 'acts on each status once',
+      checkAs: 'sep31.duplicate-callback',
+      steps: [],
+    }),
+  );
+  await page.getByRole('button', { name: 'Callbacks twice' }).click();
+  await expect(draft).toHaveValue(/"callbackCopies": 2/);
+  await expect(page.getByText('It holds.')).toBeVisible();
+  await page.getByRole('button', { name: /^Save and run/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Every callback three times');
+
+  await page.getByRole('link', { name: 'Scenarios', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('14 scenarios and 1 of yours');
+  await page.getByRole('link', { name: 'Edit Every callback three times' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('14 scenarios');
+});
+
+test('checks a callback receiver', async ({ page }) => {
+  // A receiver that takes anything: it passes the first two and fails the rest.
+  const server = createServer((req, res) => req.resume().on('end', () => res.end('ok')));
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as AddressInfo;
+  try {
+    await page.goto('/#/callbacks');
+    await expect(page.locator('#signing-key')).toHaveText(/^G[A-Z2-7]{55}$/);
+    await page.getByLabel('Your receiver’s URL').fill(`http://127.0.0.1:${port}/callbacks`);
+    await page.getByRole('button', { name: 'Check it' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: '2 of 5 struck.' })).toBeVisible();
+    await expect(page.getByText('Took it with 200: it should have refused')).toHaveCount(3);
+  } finally {
+    server.close();
+  }
 });

@@ -111,7 +111,8 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
   terminal, as JSON, JUnit or Markdown for [CI](docs/CI.md), or as one HTML page.
   [How the runner works](docs/RUNNER.md).
 - **Fix and rerun from a dashboard.** `npx useprova dashboard my-app.ts` shows where your app stands, each run with its
-  commit, and for every refusal the call that caused it. One button reruns only what was refused.
+  commit, and for every refusal the call that caused it. One button reruns only what was refused. Compare two runs,
+  change the anchor's settings, write your own scenarios and check your callback receiver from the same page.
   [How the dashboard works](docs/DASHBOARD.md).
 - **Check calls as you click.** [Prova for DevTools](docs/EXTENSION.md) is a Chrome extension that lists every
   SEP call your app makes and says what's wrong with it: a reused challenge, an expired quote, a payment with
@@ -136,7 +137,7 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 - [x] Scenario engine and the 14 core scenarios
 - [x] Runner, checks and the `prova` CLI, with JSON and HTML reports, and a demo app refused twice on purpose
 - [x] Web app: runs dashboard and run detail with the call inspector
-- [ ] Web app: scenarios, settings, callback checker and run comparison
+- [x] Web app: scenarios, settings, callback checker, run comparison and a scenario editor
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
 - [ ] Signed reports anchored on testnet, a verify page and share links

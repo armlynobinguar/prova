@@ -25,3 +25,14 @@ export { toJson } from './report/json.ts';
 export { toJunit } from './report/junit.ts';
 export { toMarkdown } from './report/markdown.ts';
 export { refusals, resultLine, totals } from './report/text.ts';
+export { PROVA_DIR } from './setup/files.ts';
+export { checkSettings, SETTINGS, type Settings, type SettingSpec } from './setup/settings.ts';
+export { SettingsError, SettingsStore } from './setup/settings-store.ts';
+export {
+  checkScenario,
+  coreCatalog,
+  leverDefaults,
+  YOUR_GROUP,
+  type CustomScenario,
+} from './setup/scenario.ts';
+export { ScenarioError, ScenarioStore, type BrokenScenario } from './setup/scenario-store.ts';

@@ -45,7 +45,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova anchor              Start the mock anchor, with its playground, for your app to call
   prova keys                Print a signing key and a JWT secret, to give the anchor the same ones each time
 
-Options for run:
+Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --only <id,id>            Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
   --html <file>             Also write the report as one HTML page
   --json <file>             Also write the report as JSON

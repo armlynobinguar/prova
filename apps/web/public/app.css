@@ -1,4 +1,8 @@
 /* The dashboard's own pieces. Colours, type, header and small hallmarks come from brand.css. */
+:root {
+  /* A line that holds a field: brighter than --line, so an input shows where it is. */
+  --line-2: #37605a;
+}
 body {
   font-size: 15px;
 }
@@ -546,6 +550,346 @@ main > .alert {
   color: var(--amber);
 }
 
+/* The dashboard's places */
+.tabs {
+  border-bottom: 1px solid var(--line);
+}
+.tabs-in {
+  display: flex;
+  gap: 4px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.tabs a:hover {
+  color: var(--paper);
+  text-decoration: none;
+}
+.tabs a[aria-current='page'] {
+  border-bottom-color: var(--lime);
+  color: var(--paper);
+}
+.btn-small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* Scenarios */
+.group-h {
+  margin-bottom: 14px;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+}
+.scenario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink-2);
+}
+.scenario.is-refused {
+  border-color: rgb(255 106 77 / 0.4);
+}
+.scenario-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.scenario-head h3 {
+  flex: 1 1 200px;
+  font: 600 22px/1.15 var(--serif);
+  letter-spacing: -0.01em;
+}
+.scenario-head .mono {
+  flex-basis: 100%;
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--amber);
+  background: rgb(240 194 74 / 0.04);
+  font-size: 13px;
+}
+.steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.steps code {
+  flex-basis: 100%;
+  color: var(--amber);
+  overflow-wrap: anywhere;
+}
+.scenario-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* Settings */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.settings fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.settings legend {
+  padding: 0 8px;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.with-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.with-unit input,
+.with-unit select {
+  flex: 1;
+  min-width: 0;
+}
+input,
+textarea {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 13px var(--mono);
+}
+input:disabled,
+select:disabled {
+  opacity: 0.6;
+}
+.setting.is-changed input,
+.setting.is-changed select {
+  border-color: var(--amber);
+}
+.chip-changed {
+  background: rgb(240 194 74 / 0.14);
+  color: var(--amber);
+  font-size: 11px;
+}
+.sticky {
+  position: sticky;
+  bottom: 0;
+  align-items: center;
+  padding: 12px 0;
+  background: var(--ink);
+}
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  font: 13px/1.5 var(--mono);
+}
+.card .problems li + li {
+  margin-top: 0;
+}
+
+/* Two runs compared */
+.compare tbody th {
+  padding: 14px 8px 14px 16px;
+  border-bottom: 1px solid rgb(237 233 223 / 0.08);
+  color: var(--paper);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.compare tbody th small {
+  display: block;
+  color: var(--muted);
+}
+.compare td a::after {
+  content: none;
+}
+.compare td small {
+  margin-top: 4px;
+}
+.compare .change-fixed {
+  box-shadow: inset 3px 0 0 var(--lime);
+}
+.compare .change-fixed .change {
+  color: var(--lime);
+}
+.compare .change-broke {
+  background: rgb(255 106 77 / 0.06);
+  box-shadow: inset 3px 0 0 var(--coral);
+}
+.compare .change-broke .change {
+  color: var(--coral);
+}
+.compare .change-still-struck .change,
+.compare .change-only-before .change {
+  color: var(--muted);
+}
+
+/* Callback checker */
+.receiver {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.receiver label {
+  font-weight: 600;
+}
+.key {
+  overflow-wrap: anywhere;
+}
+.probes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.probes h2 {
+  font: 600 38px/1.05 var(--serif);
+  letter-spacing: -0.02em;
+}
+.probes ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.probe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.probes details pre {
+  max-height: 260px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+  font: 12px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.probes details h3 {
+  margin: 10px 0 4px;
+  font-family: var(--sans);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.probes summary {
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Editor */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.add-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.editor textarea {
+  width: 100%;
+  min-height: 420px;
+  padding: 14px;
+  resize: vertical;
+  font: 13px/1.6 var(--mono);
+  tab-size: 2;
+}
+.draft-problems {
+  min-height: 24px;
+}
+.notice {
+  padding: 10px 14px;
+  border-left: 3px solid var(--lime);
+  background: rgb(215 255 58 / 0.06);
+}
+.btn-bad {
+  margin-left: auto;
+  border-color: rgb(255 106 77 / 0.5);
+  color: var(--coral);
+}
+.ref {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.ref dt {
+  margin-top: 8px;
+  color: var(--paper);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.ref dd {
+  color: var(--muted);
+}
+.card li a[aria-current] b {
+  color: var(--lime);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @media (max-width: 1180px) {
   .run {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -563,6 +907,10 @@ main > .alert {
   /* What is refused now comes before the history of runs. */
   .split > aside {
     order: -1;
+  }
+  /* The editor is the work: the reference waits below it. */
+  .split-main-first > aside {
+    order: 0;
   }
   .split > * {
     flex-basis: 100% !important;
@@ -688,6 +1036,32 @@ main > .alert {
     grid-column: 1 / -1;
   }
   .timeline .who {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* A compared scenario: its name across, then the two runs side by side, then what changed. */
+  .compare tbody tr {
+    grid-template-columns: 1fr 1fr;
+  }
+  .compare tbody th,
+  .compare td.change {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .compare td:nth-child(2) {
+    text-align: left;
+  }
+  .compare td small {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .bar select {
+    flex: 1 1 40%;
+  }
+  .bar select + .dim {
     display: none;
   }
 }
