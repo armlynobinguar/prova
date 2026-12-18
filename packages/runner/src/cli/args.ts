@@ -38,7 +38,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova list                List the scenarios and what each expects of your app
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
 
-Options for run:
+Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --only <id,id>            Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
   --html <file>             Also write the report as one HTML page
   --json <file>             Also write the report as JSON

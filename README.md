@@ -98,8 +98,9 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm da
   second and calls each one struck or refused, with the requests, steps and callbacks that prove it, in the
   terminal, as JSON for CI or as one HTML page. [How the runner works](docs/RUNNER.md).
 - **Fix and rerun from a dashboard.** `pnpm dashboard my-app.ts` shows where your app stands, each run with its
-  commit, and for every refusal the call that caused it. One button reruns only what was refused.
-  [How the dashboard works](docs/DASHBOARD.md).
+  commit, and for every refusal the call that caused it. One button reruns only what was refused. Compare
+  two runs, change the anchor's settings, write your own scenarios and check your callback receiver from
+  the same page. [How the dashboard works](docs/DASHBOARD.md).
 - **Check calls as you click.** [Prova for DevTools](docs/EXTENSION.md) is a Chrome extension that lists every
   SEP call your app makes and says what's wrong with it: a reused challenge, an expired quote, a payment with
   the wrong memo. It works with any anchor, and can send a tab to Prova with no change to your app.
@@ -123,7 +124,7 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm da
 - [x] Scenario engine and the 14 core scenarios
 - [x] Runner, checks and the `prova` CLI, with JSON and HTML reports, and a demo app refused twice on purpose
 - [x] Web app: runs dashboard and run detail with the call inspector
-- [ ] Web app: scenarios, settings, callback checker and run comparison
+- [x] Web app: scenarios, settings, callback checker, run comparison and a scenario editor
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [ ] Signed reports anchored on testnet, a verify page, share links and a GitHub Action
 - [ ] Launch
