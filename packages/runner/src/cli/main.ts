@@ -11,7 +11,10 @@ import { toJson } from '../report/json.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
+import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
+import { ScenarioStore } from '../setup/scenario-store.ts';
+import { SettingsStore } from '../setup/settings-store.ts';
 import { runApp } from '../suite.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
@@ -91,12 +94,17 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const load = c.demo ? async () => demoApp() : file !== null ? () => loadApp(file, io.cwd) : null;
   // Loaded once up front, so a wrong file name is said here and not on the first run.
   const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
-  const jobs = load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs });
-  const running = await startDashboard({ store, jobs, app, port: c.port }).catch((e: unknown) => {
-    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
-      throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
-    throw e;
-  });
+  const prova = resolve(io.cwd, PROVA_DIR);
+  const jobs =
+    load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
+  const setupStores = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
+  const running = await startDashboard({ store, jobs, app, port: c.port, setup: setupStores }).catch(
+    (e: unknown) => {
+      if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
+        throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
+      throw e;
+    },
+  );
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
   if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
   await (io.stop ?? new Promise<never>(() => {}));

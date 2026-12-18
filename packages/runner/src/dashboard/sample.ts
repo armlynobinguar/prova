@@ -5,7 +5,9 @@ import { toHtml } from '../report/html.ts';
 import { newRunId } from '../runs/store.ts';
 import { summarize, type StoredRun } from '../runs/types.ts';
 import { runApp } from '../suite.ts';
-import type { DashboardStatus, RunList } from './types.ts';
+import { SETTINGS } from '../setup/settings.ts';
+import { catalogOf } from './catalog.ts';
+import type { DashboardStatus, RunList, SettingsView } from './types.ts';
 
 /** The story the sample tells: the demo app as it is, then with its login fixed and only that checked, then everything again. */
 const RUNS = [
@@ -33,5 +35,8 @@ export async function writeSample(dir: string): Promise<StoredRun[]> {
   const status: DashboardStatus = { mode: 'sample', app: null, job: null };
   await writeFile(join(dir, 'runs.json'), JSON.stringify(list));
   await writeFile(join(dir, 'status.json'), JSON.stringify(status));
+  const settings: SettingsView = { specs: [...SETTINGS], values: {}, problem: null };
+  await writeFile(join(dir, 'scenarios.json'), JSON.stringify(catalogOf()));
+  await writeFile(join(dir, 'settings.json'), JSON.stringify(settings));
   return runs;
 }
