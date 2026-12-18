@@ -19,9 +19,11 @@ import { RunStore } from '../runs/store.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
 import { reportKey, type ReportKey } from '../sign/keys.ts';
+import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
 import { runApp } from '../suite.ts';
+import type { RunReport } from '../types.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
 import { APP_TEMPLATE } from './template.ts';
@@ -107,6 +109,30 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
     );
   }
   return report.refused > 0 ? 1 : 0;
+}
+
+/** Checks a signed report or kept run, and says what it found. */
+function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
+  const path = resolve(io.cwd, c.file);
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
+    throw new UsageError(missing ? `No file at ${path}` : `${path} isn’t JSON`);
+  }
+  const v = verifySigned(value, c.signer ? { signer: c.signer } : {});
+  if (!v.ok) {
+    io.err(`✗ ${v.message}\n`);
+    return 1;
+  }
+  const report = (value as { report?: RunReport }).report ?? (value as RunReport);
+  io.out(`✓ Signed by ${v.signer} at ${v.signedAt}, and unchanged since\n`);
+  if (typeof report.app === 'string')
+    io.out(`  ${report.app}: ${report.struck} struck, ${report.refused} refused\n`);
+  io.out(`  sha256 ${v.digest}\n`);
+  if (!c.signer) io.out('  Pass --signer <G...> to also require that account’s signature.\n');
+  return 0;
 }
 
 /** The key to sign with, or a usage error that says what's wrong with the one given. */
@@ -218,6 +244,8 @@ export async function main(args: string[], io: CliIo): Promise<number> {
         return await anchor(command, io);
       case 'list':
         return await list(io);
+      case 'verify':
+        return verify(command, io);
       case 'init':
         return init(command.file, io);
       case 'run':

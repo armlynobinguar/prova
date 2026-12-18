@@ -190,6 +190,34 @@ describe('signing', () => {
   });
 });
 
+describe('prova verify', () => {
+  it('checks a signed report and a kept run, and finds what was changed', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep10.jwt-expires', '--json', 'r.json');
+    const signer = /as (G[A-Z2-7]{55})/.exec(r.out)![1]!;
+    const ok = await prova('verify', 'r.json', '--signer', signer);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain(`✓ Signed by ${signer}`);
+    expect(ok.out).toContain('0 struck, 1 refused');
+
+    const [summary] = (await new RunStore(join(dir, '.prova', 'runs')).list()).runs;
+    expect((await prova('verify', join('.prova', 'runs', `${summary!.id}.json`))).code).toBe(0);
+
+    const report = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as RunReport;
+    writeFileSync(join(dir, 'r.json'), JSON.stringify({ ...report, refused: 0, struck: 1 }));
+    const changed = await prova('verify', 'r.json');
+    expect(changed.code).toBe(1);
+    expect(changed.err).toBe('✗ The report was changed after it was signed\n');
+  });
+
+  it('says when it can’t check', async () => {
+    await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--no-sign');
+    expect((await prova('verify', 'r.json')).err).toBe('✗ The report isn’t signed\n');
+    expect((await prova('verify', 'missing.json')).code).toBe(2);
+    expect((await prova('verify', 'r.json', '--signer', 'nope')).code).toBe(2);
+    expect((await prova('verify')).code).toBe(2);
+  });
+});
+
 describe('your settings and scenarios', () => {
   const write = (path: string, value: unknown) => {
     mkdirSync(join(dir, path, '..'), { recursive: true });
