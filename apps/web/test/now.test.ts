@@ -10,6 +10,20 @@ const runs = [
 ];
 
 describe('standing', () => {
+  it('leaves out a run changed after signing, and keeps an unsigned one', () => {
+    const edited = summary(
+      2,
+      { 'sep1.toml': true },
+      { seal: { state: 'changed', signer: null, message: '' } },
+    );
+    const old = summary(
+      1,
+      { 'sep1.toml': false },
+      { seal: { state: 'unsigned', signer: null, message: '' } },
+    );
+    expect(standing([edited, old], 'Acme').map((o) => [o.verdict, o.runNumber])).toEqual([['refused', 1]]);
+  });
+
   it('takes each scenario’s newest verdict and says which run gave it', () => {
     expect(standing(runs, 'Acme').map((o) => [o.id, o.verdict, o.runNumber])).toEqual([
       ['sep1.toml', 'struck', 1],

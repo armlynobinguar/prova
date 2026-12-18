@@ -30,17 +30,22 @@ export function appsIn(runs: readonly RunSummary[]): string[] {
 /**
  * Where an app stands now: the newest verdict for each scenario it has run.
  * Rerunning only the refused ones therefore updates those and keeps the rest.
- * `runs` is newest first, as the server sends them.
+ * `runs` is newest first, as the server sends them. A run changed after it was
+ * signed, or with a signature that isn't valid, doesn't count.
  */
 export function standing(runs: readonly RunSummary[], app: string): LatestOutcome[] {
   const latest = new Map<string, LatestOutcome>();
   for (const run of runs) {
-    if (run.app !== app) continue;
+    if (run.app !== app || untrusted(run)) continue;
     for (const o of run.outcomes)
       if (!latest.has(o.id)) latest.set(o.id, { ...o, runId: run.id, runNumber: run.number });
   }
   return [...latest.values()].sort((a, b) => rank(a.code) - rank(b.code));
 }
+
+/** A run whose signature says it was changed, or can't be checked. An unsigned run is still trusted. */
+export const untrusted = (run: RunSummary) =>
+  run.seal?.state === 'changed' || run.seal?.state === 'forged' || run.seal?.state === 'malformed';
 
 export interface Mark {
   code: string;

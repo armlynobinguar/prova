@@ -3,6 +3,7 @@ import type { DashboardStatus, RunList } from '@prova/runner/dashboard';
 import type { RunSummary } from '@prova/runner/runs';
 import { commitLabel, coverage, FILTERS, filterRuns, sourceLabel, type Filter } from '../model/list.ts';
 import { appsIn, marks, partName, standing, type LatestOutcome } from '../model/now.ts';
+import { sealView } from '../model/seal.ts';
 import { hrefOf } from '../route.ts';
 import { ago, duration } from './format.ts';
 import { command, eyebrow, hallmark, verdictChip } from './parts.ts';
@@ -190,7 +191,7 @@ function runRow(r: RunSummary, now: number): HTMLElement {
       h('a', { href: hrefOf({ page: 'run', id: r.id, scenario: null }) }, `Run ${r.number}`),
       h('small', {}, coverage(r)),
     ),
-    h('td', {}, verdictChip(r)),
+    h('td', {}, verdictChip(r), sealNote(r)),
     h('td', {}, sourceLabel(r), h('small', { title: r.startedAt }, ago(r.startedAt, now))),
     h(
       'td',
@@ -202,6 +203,12 @@ function runRow(r: RunSummary, now: number): HTMLElement {
     ),
     h('td', { class: 'mono took' }, duration(r.durationMs)),
   );
+}
+
+/** A line under the verdict: signed, unsigned, or a warning that it can't be trusted. */
+function sealNote(r: RunSummary): HTMLElement {
+  const seal = sealView(r.seal);
+  return h('small', { class: `seal-note is-${seal.tone}`, title: seal.detail }, seal.label);
 }
 
 function aside({ status, list, app }: RunsView, refused: LatestOutcome[], act: RunsActions): HTMLElement {
