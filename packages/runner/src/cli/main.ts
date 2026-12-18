@@ -11,6 +11,7 @@ import { toJson } from '../report/json.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
+import { readSetup, type Setup } from '../setup/load.ts';
 import { runApp } from '../suite.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
@@ -26,11 +27,29 @@ export interface CliIo {
   stop?: Promise<void>;
 }
 
+/** Your settings and scenarios, or a usage error naming the file that's broken. */
+async function setup(io: CliIo): Promise<Setup> {
+  const found = await readSetup(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
+  for (const b of found.broken)
+    io.err(`prova: left out .prova/scenarios/${b.file}: ${b.problems.join('; ')}\n`);
+  return found;
+}
+
 async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
   const app = c.demo ? demoApp() : await loadApp(c.app!, io.cwd);
+  const { settings, scenarios } = await setup(io);
   const paint = io.colour ? COLOURS : PLAIN;
-  if (!c.quiet) io.out(`Running ${app.name} against Prova’s scenarios\n\n`);
+  if (!c.quiet) {
+    io.out(`Running ${app.name} against Prova’s scenarios\n`);
+    const changed = Object.entries(settings).map(([k, v]) => `${k}=${v}`);
+    if (changed.length) io.out(`With your settings: ${changed.join(' ')}\n`);
+    io.out('\n');
+  }
   const report = await runApp(app, {
+    env: settings,
+    scenarios,
     timeoutMs: c.timeoutMs,
     ...(c.only.length ? { only: c.only } : {}),
     ...(c.quiet ? {} : { onResult: (r) => io.out(`${resultLine(r, paint)}\n`) }),
@@ -53,7 +72,10 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   if (c.runs !== null) {
     const dir = resolve(io.cwd, c.runs);
     try {
-      const run = await new RunStore(dir).save(report, originOf(io.cwd));
+      const run = await new RunStore(dir).save(report, {
+        ...originOf(io.cwd),
+        ...(Object.keys(settings).length ? { settings } : {}),
+      });
       if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
     } catch (e) {
       // A read-only folder shouldn't turn a verdict into a crash.
@@ -82,15 +104,16 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   return 0;
 }
 
-function list(io: CliIo): number {
-  const scenarios = coreScenarios(
+async function list(io: CliIo): Promise<number> {
+  const core = coreScenarios(
     loadConfig({
       PROVA_PUBLIC_URL: ANCHOR_URL,
       PROVA_SIGNING_SECRET: Keypair.random().secret(),
       PROVA_JWT_SECRET: 'x'.repeat(48),
     }),
   );
-  for (const s of scenarios)
+  const { scenarios } = await setup(io);
+  for (const s of [...core, ...scenarios])
     io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
   return 0;
 }
@@ -114,7 +137,7 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'dashboard':
         return await dashboard(command, io);
       case 'list':
-        return list(io);
+        return await list(io);
       case 'init':
         return init(command.file, io);
       case 'run':

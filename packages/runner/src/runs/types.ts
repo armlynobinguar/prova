@@ -1,3 +1,4 @@
+import type { Settings } from '../setup/settings.ts';
 import type { RunReport, Verdict } from '../types.ts';
 
 /** Where a run was started from. */
@@ -15,6 +16,8 @@ export interface RunCommit {
 export interface RunOrigin {
   source: RunSource;
   commit: RunCommit | null;
+  /** The anchor settings the run used, when any differed from the defaults. */
+  settings?: Settings;
 }
 
 /** A run as it is kept on disk. */
