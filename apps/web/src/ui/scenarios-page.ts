@@ -36,6 +36,12 @@ export function scenariosPage(view: ScenariosView, run: (only: string[]) => void
           'Every way the anchor says no. Each run puts your app through them, one fresh anchor each, and holds it to what a good app does.',
         ),
       ),
+      live &&
+        h(
+          'div',
+          { class: 'actions' },
+          h('a', { class: 'btn btn-go', href: hrefOf({ page: 'editor', from: null }) }, 'Write a scenario'),
+        ),
     ),
     jobState(status.job),
     catalog.broken.length > 0 &&
@@ -126,6 +132,16 @@ function scenarioCard(
       { class: 'scenario-foot' },
       h('span', { class: 'mono dim' }, s.id),
       h('div', { class: 'grow' }),
+      o.live &&
+        h(
+          'a',
+          {
+            class: 'btn btn-small',
+            href: hrefOf({ page: 'editor', from: s.id }),
+            'aria-label': `${s.custom ? 'Edit' : 'Copy'} ${s.name}`,
+          },
+          s.custom ? 'Edit' : 'Copy',
+        ),
       o.canRun &&
         h(
           'button',
