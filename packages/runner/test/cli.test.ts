@@ -264,7 +264,24 @@ describe('prova stamp', () => {
       );
       const file = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as { stamp: { txHash: string } };
       expect(fake.txs.has(file.stamp.txHash)).toBe(true);
-      expect((await prova('verify', 'r.json')).code).toBe(0);
+      const checked = await prova('verify', 'r.json');
+      expect(checked.code).toBe(0);
+      expect(checked.out).toMatch(/✓ Stamped on testnet at 2026-12-18T07:00:\d\dZ, ledger 1001, by G/);
+
+      // A stamp borrowed from another report's transaction.
+      await prova('run', '--demo', '--only', 'sep31.happy-path', '--json', 'b.json');
+      const borrowed = JSON.parse(readFileSync(join(dir, 'b.json'), 'utf8')) as {
+        signature: { digest: string };
+      };
+      const stampOf = (file as unknown as { stamp: Record<string, unknown> }).stamp;
+      writeFileSync(
+        join(dir, 'b.json'),
+        JSON.stringify({ ...borrowed, stamp: { ...stampOf, digest: borrowed.signature.digest } }),
+      );
+      const refused = await prova('verify', 'b.json');
+      expect(refused.code).toBe(1);
+      expect(refused.err).toMatch(/✗ The stamp doesn’t hold: Transaction [0-9a-f]{64} stamps something else/);
+      expect((await prova('verify', 'b.json', '--offline')).out).toContain('not checked (--offline)');
 
       await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'u.json', '--no-sign');
       const unsigned = await prova('stamp', 'u.json');

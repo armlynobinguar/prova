@@ -22,7 +22,8 @@ import { readSetup, type Setup } from '../setup/load.ts';
 import { reportKey, stampKey, type ReportKey } from '../sign/keys.ts';
 import { StampError, stampSigned } from '../stamp/attach.ts';
 import { HorizonError, horizonFromEnv } from '../stamp/horizon.ts';
-import type { ReportStamp } from '../stamp/stamp.ts';
+import { checkStamp } from '../stamp/check.ts';
+import { explorerUrl, type ReportStamp } from '../stamp/stamp.ts';
 import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
@@ -180,8 +181,8 @@ async function stampKeyOrSay(io: CliIo): Promise<ReportKey> {
   });
 }
 
-/** Checks a signed report or kept run, and says what it found. */
-function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
+/** Checks a signed report or kept run, and its stamp on testnet, and says what it found. */
+async function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): Promise<number> {
   const { value } = readReportFile(io, c.file);
   const v = verifySigned(value, c.signer ? { signer: c.signer } : {});
   if (!v.ok) {
@@ -194,6 +195,20 @@ function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
     io.out(`  ${report.app}: ${report.struck} struck, ${report.refused} refused\n`);
   io.out(`  sha256 ${v.digest}\n`);
   if (!c.signer) io.out('  Pass --signer <G...> to also require that account’s signature.\n');
+  const stamp = (value as { stamp?: unknown }).stamp;
+  if (stamp === undefined) return 0;
+  if (c.offline) {
+    io.out('  It has a testnet stamp, not checked (--offline).\n');
+    return 0;
+  }
+  const s = await checkStamp(stamp, v.digest, horizonFromEnv());
+  if (!s.ok) {
+    io.err(`✗ The stamp doesn’t hold: ${s.message}\n`);
+    if (s.problem === 'unreachable') io.err('  Check the signature alone with --offline.\n');
+    return 1;
+  }
+  io.out(`✓ Stamped on testnet at ${s.closedAt}, ledger ${s.ledger}, by ${s.account}\n`);
+  io.out(`  ${explorerUrl(s.txHash)}\n`);
   return 0;
 }
 
@@ -315,7 +330,7 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'list':
         return await list(io);
       case 'verify':
-        return verify(command, io);
+        return await verify(command, io);
       case 'stamp':
         return await stamp(command, io);
       case 'init':

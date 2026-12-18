@@ -30,7 +30,7 @@ export type Command =
       port: number;
       timeoutMs: number;
     }
-  | { kind: 'verify'; file: string; signer: string | null }
+  | { kind: 'verify'; file: string; signer: string | null; offline: boolean }
   | { kind: 'stamp'; file: string }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
@@ -76,6 +76,7 @@ Options for dashboard:
 
 Options for verify:
   --signer <G...>           Also require this account's signature
+  --offline                 Don't ask testnet about the report's stamp
 
 Options for anchor:
   --port <number>           Default 8080
@@ -119,9 +120,11 @@ function parseAnchor(rest: string[]): Command {
 function parseVerify(rest: string[]): Command {
   let file: string | null = null;
   let signer: string | null = null;
+  let offline = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
-    if (a === '--signer') {
+    if (a === '--offline') offline = true;
+    else if (a === '--signer') {
       signer = value(rest, i++, a);
       if (!/^G[A-Z2-7]{55}$/.test(signer)) throw new UsageError('--signer must be a Stellar account (G...)');
     } else if (a === '--help' || a === '-h') return { kind: 'help' };
@@ -130,7 +133,7 @@ function parseVerify(rest: string[]): Command {
     else file = a;
   }
   if (file === null) throw new UsageError('prova verify needs a report, e.g. prova verify prova.json');
-  return { kind: 'verify', file, signer };
+  return { kind: 'verify', file, signer, offline };
 }
 
 function parseDashboard(rest: string[]): Command {
