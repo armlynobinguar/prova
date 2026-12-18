@@ -95,6 +95,14 @@ jobs:
           working-directory: ${{ runner.temp }}/app
           comment: false
           artifact-name: action-report
+      # A throwaway key, made here, to sign with the way a repository secret would.
+      - id: key
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          npx useprova keys > keys.env
+          echo "secret=$(sed -n 's/^PROVA_SIGNING_SECRET=//p' keys.env)" >> "$GITHUB_OUTPUT"
+          echo "public=$(sed -n 's/^# SEP-10 signing key, public: //p' keys.env)" >> "$GITHUB_OUTPUT"
+          rm keys.env
       - id: struck
         uses: ./
         with:
@@ -103,6 +111,18 @@ jobs:
           only: sep1.toml,sep31.happy-path
           comment: false
           artifact-name: ''
+          report-secret: ${{ steps.key.outputs.secret }}
+      - name: It signed with the key it was given, and only then
+        working-directory: ${{ runner.temp }}/app
+        env:
+          SIGNER: ${{ steps.struck.outputs.signer }}
+          PUBLIC: ${{ steps.key.outputs.public }}
+          UNSIGNED: ${{ steps.refused.outputs.signer }}
+          REPORT: ${{ steps.struck.outputs.reports }}/prova.json
+        run: |
+          test "$SIGNER" = "$PUBLIC"
+          test -z "$UNSIGNED"
+          npx useprova verify "$REPORT" --signer "$PUBLIC"
       - name: It failed for the refusals, and only for them
         env:
           REFUSED: ${{ steps.refused.outcome }} ${{ steps.refused.outputs.struck }} ${{ steps.refused.outputs.refused }}

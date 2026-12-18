@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
 import { keysFile, newKeys } from '@prova/anchor/keys';
@@ -106,7 +106,7 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
     [c.html, () => toHtml(report, seal ? { seal } : {})],
     [c.json, () => json!],
     [c.junit, () => toJunit(report)],
-    [c.markdown, () => toMarkdown(report)],
+    [c.markdown, () => toMarkdown(report, seal ? { seal: { ...seal, file: basename(seal.file) } } : {})],
   ] as const) {
     if (!file) continue;
     const path = resolve(io.cwd, file);
