@@ -46,3 +46,12 @@ test('compares two sample runs', async ({ page }) => {
   await page.getByLabel('Earlier run').selectOption({ label: 'Run 1 · 12/14' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 fixed, nothing broke.');
 });
+
+test('shows the sample runs as signed, down to the report', async ({ page }) => {
+  await page.goto('/runs/');
+  await expect(page.getByRole('row', { name: /^Run 1 / })).toContainText(/Signed · G/);
+  await page.getByRole('link', { name: 'Run 1', exact: true }).click();
+  await expect(page.locator('.chip-seal')).toHaveText(/^Signed · G/);
+  await page.getByRole('link', { name: 'Open report' }).click();
+  await expect(page.getByLabel('Signature')).toContainText('npx useprova verify prova-run-1.json --signer G');
+});
