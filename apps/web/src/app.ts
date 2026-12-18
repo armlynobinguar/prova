@@ -9,9 +9,11 @@ import type {
 import type { StoredRun } from '@prova/runner/runs';
 import { Refusal, type Data } from './data.ts';
 import type { Filter } from './model/list.ts';
+import { previousRun } from './model/compare.ts';
 import { appsIn, standing } from './model/now.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
 import { renderPlace } from './ui/header.ts';
+import { comparePage } from './ui/compare-page.ts';
 import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
 import { scenariosPage } from './ui/scenarios-page.ts';
@@ -31,6 +33,8 @@ export class Dashboard {
   private status: DashboardStatus | null = null;
   private list: RunList | null = null;
   private run: StoredRun | null = null;
+  /** The two runs being compared. Runs never change, so they're kept once read. */
+  private pair: [StoredRun | null, StoredRun | null] = [null, null];
   private catalog: ScenarioCatalog | null = null;
   private settings: SettingsView | null = null;
   /** The settings form as edited, or null when it shows what is saved. */
@@ -75,10 +79,14 @@ export class Dashboard {
       // Runs never change once made, so one already open isn't read again.
       const run =
         route.page !== 'run' ? null : this.run?.id === route.id ? this.run : await this.data.run(route.id);
+      const pair =
+        route.page !== 'compare'
+          ? this.pair
+          : await Promise.all([this.readRun(route.before), this.readRun(route.after)]);
       const catalog = route.page === 'scenarios' ? await this.data.scenarios() : this.catalog;
       const settings = route.page === 'settings' ? await this.data.settings() : this.settings;
       if (hrefOf(route) !== hrefOf(this.route)) return; // Moved on while reading: that look will draw.
-      Object.assign(this, { status, list, run, catalog, settings, problem: null });
+      Object.assign(this, { status, list, run, pair, catalog, settings, problem: null });
     } catch (e) {
       this.problem = e instanceof Error ? e.message : String(e);
     }
@@ -101,7 +109,9 @@ export class Dashboard {
       case 'runs':
         return this.list;
       case 'run':
-        return this.run?.id;
+        return [this.run?.id, this.list?.runs.length];
+      case 'compare':
+        return [this.pair.map((r) => r?.id), this.list?.runs.length];
       case 'scenarios':
         return [this.catalog, this.list];
       case 'settings':
@@ -109,6 +119,10 @@ export class Dashboard {
       default:
         return null;
     }
+  }
+
+  private async readRun(id: string): Promise<StoredRun | null> {
+    return [this.run, ...this.pair].find((r) => r?.id === id) ?? (await this.data.run(id));
   }
 
   private editSetting(key: string, value: string): void {
@@ -169,10 +183,13 @@ export class Dashboard {
     const now = Date.now();
     const apps = list ? appsIn(list.runs) : [];
     const app = this.app !== null && apps.includes(this.app) ? this.app : (apps[0] ?? null);
+    const [before, after] = this.pair;
     const title =
       run && route.page === 'run'
         ? `Run ${run.number}`
-        : (({ scenarios: 'Scenarios' } as Record<string, string>)[route.page] ?? 'Runs');
+        : route.page === 'compare' && before && after
+          ? `Run ${before.number} → ${after.number}`
+          : (({ scenarios: 'Scenarios' } as Record<string, string>)[route.page] ?? 'Runs');
     document.title = `${title} · Prova`;
     renderPlace(this.place, status);
     const page = () => {
@@ -218,10 +235,23 @@ export class Dashboard {
           },
         );
       }
+      if (route.page === 'compare') {
+        const [before, after] = this.pair;
+        if (!before || !after) return noSuchRun();
+        return comparePage({ before, after, runs: list.runs });
+      }
       if (route.page !== 'run') return null;
       if (!run) return noSuchRun();
+      const summary = list.runs.find((r) => r.id === run.id);
       return runPage(
-        { status, run, scenario: route.scenario, report: this.data.report(run.id), now },
+        {
+          status,
+          run,
+          scenario: route.scenario,
+          report: this.data.report(run.id),
+          now,
+          previous: summary ? previousRun(list.runs, summary) : null,
+        },
         (only) => void this.launch(only),
       );
     };

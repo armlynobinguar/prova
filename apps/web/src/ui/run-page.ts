@@ -1,7 +1,7 @@
 import { h } from '@prova/playground/dom';
 import type { ScenarioResult } from '@prova/runner';
 import type { DashboardStatus } from '@prova/runner/dashboard';
-import type { StoredRun } from '@prova/runner/runs';
+import type { RunSummary, StoredRun } from '@prova/runner/runs';
 import { citedKeys } from '../model/cited.ts';
 import { eventsOf } from '../model/events.ts';
 import { foldRows, type Row } from '../model/fold.ts';
@@ -21,6 +21,8 @@ export interface RunView {
   scenario: string | null;
   report: { html: string; json: string };
   now: number;
+  /** The run to compare this one with, if there is one. */
+  previous?: RunSummary | null;
 }
 
 /** The scenario asked for, or the first refused one, or the first. */
@@ -51,7 +53,10 @@ export function runPage(view: RunView, run: (only: string[]) => void): HTMLEleme
   );
 }
 
-function toolbar({ status, run, report, now }: RunView, rerun: (only: string[]) => void): HTMLElement {
+function toolbar(
+  { status, run, report, now, previous }: RunView,
+  rerun: (only: string[]) => void,
+): HTMLElement {
   const refused = run.report.results.filter((r) => r.verdict === 'refused').map((r) => r.id);
   const canRun = status.app !== null && status.app.name === run.report.app;
   return h(
@@ -78,6 +83,12 @@ function toolbar({ status, run, report, now }: RunView, rerun: (only: string[]) 
         ].join(' · '),
       ),
       h('div', { class: 'grow' }),
+      previous &&
+        h(
+          'a',
+          { class: 'btn', href: hrefOf({ page: 'compare', before: previous.id, after: run.id }) },
+          `Compare with run ${previous.number}`,
+        ),
       h('a', { class: 'btn', href: report.json, download: `prova-run-${run.number}.json` }, 'Download JSON'),
       h('a', { class: 'btn', href: report.html }, 'Open report'),
       canRun &&

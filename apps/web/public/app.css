@@ -737,6 +737,43 @@ select:disabled {
   margin-top: 0;
 }
 
+/* Two runs compared */
+.compare tbody th {
+  padding: 14px 8px 14px 16px;
+  border-bottom: 1px solid rgb(237 233 223 / 0.08);
+  color: var(--paper);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.compare tbody th small {
+  display: block;
+  color: var(--muted);
+}
+.compare td a::after {
+  content: none;
+}
+.compare td small {
+  margin-top: 4px;
+}
+.compare .change-fixed {
+  box-shadow: inset 3px 0 0 var(--lime);
+}
+.compare .change-fixed .change {
+  color: var(--lime);
+}
+.compare .change-broke {
+  background: rgb(255 106 77 / 0.06);
+  box-shadow: inset 3px 0 0 var(--coral);
+}
+.compare .change-broke .change {
+  color: var(--coral);
+}
+.compare .change-still-struck .change,
+.compare .change-only-before .change {
+  color: var(--muted);
+}
+
 @media (max-width: 1180px) {
   .run {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -879,6 +916,32 @@ select:disabled {
     grid-column: 1 / -1;
   }
   .timeline .who {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  /* A compared scenario: its name across, then the two runs side by side, then what changed. */
+  .compare tbody tr {
+    grid-template-columns: 1fr 1fr;
+  }
+  .compare tbody th,
+  .compare td.change {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .compare td:nth-child(2) {
+    text-align: left;
+  }
+  .compare td small {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .bar select {
+    flex: 1 1 40%;
+  }
+  .bar select + .dim {
     display: none;
   }
 }
