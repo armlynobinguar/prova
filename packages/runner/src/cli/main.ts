@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
 import { keysFile, newKeys } from '@prova/anchor/keys';
@@ -16,6 +16,7 @@ import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
+import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
 import { reportKey, type ReportKey } from '../sign/keys.ts';
@@ -77,17 +78,8 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   io.out(`\n${totals(report, paint)}\n`);
   const signing = c.sign && (c.json !== null || c.runs !== null) ? await signingKey(io) : null;
   const key = signing?.key;
-  for (const [file, text] of [
-    [c.html, () => toHtml(report)],
-    [c.json, () => toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) })],
-    [c.junit, () => toJunit(report)],
-    [c.markdown, () => toMarkdown(report)],
-  ] as const) {
-    if (!file) continue;
-    const path = resolve(io.cwd, file);
-    writeFileSync(path, text());
-    io.out(`Wrote ${path}\n`);
-  }
+  // Kept first: the HTML names the signed file to check, the JSON report or else the kept run.
+  let kept: { run: StoredRun; path: string } | null = null;
   if (c.runs !== null) {
     const dir = resolve(io.cwd, c.runs);
     try {
@@ -96,11 +88,30 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
         { ...originOf(io.cwd), ...(Object.keys(settings).length ? { settings } : {}) },
         key,
       );
+      kept = { run, path: join(c.runs, `${run.id}.json`) };
       if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
     } catch (e) {
       // A read-only folder shouldn't turn a verdict into a crash.
       io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
     }
+  }
+  const json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
+  const signed =
+    key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
+  const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
+  const seal = source?.signature
+    ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
+    : undefined;
+  for (const [file, text] of [
+    [c.html, () => toHtml(report, seal ? { seal } : {})],
+    [c.json, () => json!],
+    [c.junit, () => toJunit(report)],
+    [c.markdown, () => toMarkdown(report)],
+  ] as const) {
+    if (!file) continue;
+    const path = resolve(io.cwd, file);
+    writeFileSync(path, text());
+    io.out(`Wrote ${path}\n`);
   }
   if (signing && !c.quiet) {
     const where = signing.from === 'env' ? 'PROVA_REPORT_SECRET' : signing.file;

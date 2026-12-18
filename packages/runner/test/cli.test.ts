@@ -171,8 +171,12 @@ describe('signing', () => {
     const store = new RunStore(join(dir, '.prova', 'runs'));
     const [summary] = (await store.list()).runs;
     expect(summary!.seal).toMatchObject({ state: 'signed', signer });
-    const again = await prova('run', '--demo', '--only', 'sep1.toml');
+    const again = await prova('run', '--demo', '--only', 'sep1.toml', '--html', 'r.html');
     expect(again.out).toContain(`Signed as ${signer}`);
+    // No JSON this time: the page points at the kept run.
+    expect(readFileSync(join(dir, 'r.html'), 'utf8')).toMatch(
+      /useprova verify \.prova[\\/]runs[\\/]\S+\.json --signer/,
+    );
   });
 
   it('signs nothing with --no-sign, and refuses a broken secret', async () => {

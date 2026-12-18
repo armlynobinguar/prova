@@ -51,6 +51,9 @@ td,th{padding:5px 10px 5px 0;border-bottom:1px solid var(--line);white-space:now
 td.path{white-space:normal;word-break:break-all}
 .ok{color:var(--lime)}.bad{color:var(--coral)}
 footer{margin-top:64px;color:var(--muted);font-size:13px}
+.seal{margin-top:48px;padding:16px 18px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.seal p{margin:6px 0 0;overflow-wrap:anywhere}
+.seal code{font-family:'Geist Mono',ui-monospace,monospace;font-size:12px}
 a{color:inherit}
 @media (max-width:640px){main{padding:32px 16px}h1{font-size:32px}summary{flex-wrap:wrap}summary .why{margin:0;max-width:none;text-align:left;flex-basis:100%}.body dl{grid-template-columns:1fr}}
 @media print{:root{--ink:#fff;--panel:#fff;--line:#c9d2cf;--text:#111;--muted:#4d5c58;--lime:#4b6300;--coral:#b03015}.chip{color:#fff!important}details{break-inside:avoid}details>.body{display:block}}
@@ -114,7 +117,25 @@ ${evidenceTables(r.evidence)}
 }
 
 /** The report as one self-contained HTML page: nothing to host, nothing to install. */
-export function toHtml(report: RunReport): string {
+/** Who signed what the page shows, and where the signed file is, to check it with `prova verify`. */
+export interface HtmlSeal {
+  signer: string;
+  digest: string;
+  /** The signed JSON report or kept run, as the reader would name it. */
+  file: string;
+}
+
+function sealBlock(seal: HtmlSeal | undefined): string {
+  if (!seal) return '';
+  return `<section class="seal" aria-label="Signature">
+<div class="eyebrow">Signed</div>
+<p>By <code>${esc(seal.signer)}</code></p>
+<p>sha256 <code>${esc(seal.digest)}</code></p>
+<p>Check that nothing was changed: <code>npx useprova verify ${esc(seal.file)} --signer ${esc(seal.signer)}</code></p>
+</section>`;
+}
+
+export function toHtml(report: RunReport, o: { seal?: HtmlSeal } = {}): string {
   const verdict = report.refused === 0 ? 'struck' : 'refused';
   const groups = [...new Set(report.results.map((r) => r.group))];
   return `<!doctype html>
@@ -151,6 +172,7 @@ ${report.results
   .join('\n')}`,
   )
   .join('\n')}
+${sealBlock(o.seal)}
 <footer>Struck: the app did what a good app does. Refused: it didn’t, with the evidence above. Made with Prova, the mock Stellar anchor: <a href="https://useprova.dev">useprova.dev</a></footer>
 </main>
 </body>

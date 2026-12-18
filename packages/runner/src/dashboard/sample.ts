@@ -34,7 +34,12 @@ export async function writeSample(dir: string, key: Keypair = Keypair.random()):
       key,
     );
     await writeFile(join(dir, 'runs', `${id}.json`), JSON.stringify(run));
-    await writeFile(join(dir, 'runs', `${id}.html`), toHtml(report));
+    const seal = {
+      signer: run.signature.signer,
+      digest: run.signature.digest,
+      file: `prova-run-${i + 1}.json`,
+    };
+    await writeFile(join(dir, 'runs', `${id}.html`), toHtml(report, { seal }));
     runs.unshift(run);
   }
   const list: RunList = { runs: runs.map((r) => ({ ...summarize(r), seal: sealOf(r) })), unreadable: 0 };
