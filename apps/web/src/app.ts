@@ -1,7 +1,13 @@
 import { fill, h } from '@prova/playground/dom';
-import type { DashboardStatus, RunList, ScenarioCatalog } from '@prova/runner/dashboard';
+import type {
+  DashboardStatus,
+  RunList,
+  ScenarioCatalog,
+  Settings,
+  SettingsView,
+} from '@prova/runner/dashboard';
 import type { StoredRun } from '@prova/runner/runs';
-import type { Data } from './data.ts';
+import { Refusal, type Data } from './data.ts';
 import type { Filter } from './model/list.ts';
 import { appsIn, standing } from './model/now.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
@@ -9,6 +15,7 @@ import { renderPlace } from './ui/header.ts';
 import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
 import { scenariosPage } from './ui/scenarios-page.ts';
+import { settingsPage, unsaved } from './ui/settings-page.ts';
 import { noSuchRun, unreachable } from './ui/states.ts';
 import { tabs } from './ui/tabs.ts';
 
@@ -25,6 +32,11 @@ export class Dashboard {
   private list: RunList | null = null;
   private run: StoredRun | null = null;
   private catalog: ScenarioCatalog | null = null;
+  private settings: SettingsView | null = null;
+  /** The settings form as edited, or null when it shows what is saved. */
+  private settingsDraft: Settings | null = null;
+  private settingsProblems: string[] = [];
+  private settingsSaved = false;
   /** Why the last look failed: nothing on the page can be trusted to be current. */
   private problem: string | null = null;
   /** Why a run didn't start. The page itself is fine. */
@@ -64,8 +76,9 @@ export class Dashboard {
       const run =
         route.page !== 'run' ? null : this.run?.id === route.id ? this.run : await this.data.run(route.id);
       const catalog = route.page === 'scenarios' ? await this.data.scenarios() : this.catalog;
+      const settings = route.page === 'settings' ? await this.data.settings() : this.settings;
       if (hrefOf(route) !== hrefOf(this.route)) return; // Moved on while reading: that look will draw.
-      Object.assign(this, { status, list, run, catalog, problem: null });
+      Object.assign(this, { status, list, run, catalog, settings, problem: null });
     } catch (e) {
       this.problem = e instanceof Error ? e.message : String(e);
     }
@@ -91,9 +104,40 @@ export class Dashboard {
         return this.run?.id;
       case 'scenarios':
         return [this.catalog, this.list];
+      case 'settings':
+        return [this.settings, this.settingsProblems, this.settingsSaved];
       default:
         return null;
     }
+  }
+
+  private editSetting(key: string, value: string): void {
+    const view = this.settings;
+    if (!view) return;
+    const draft = { ...(this.settingsDraft ?? view.values), [key]: value };
+    this.settingsDraft = draft;
+    this.settingsSaved = false;
+    // Only the buttons change: drawing the form again would move the caret out of the field.
+    const changed = unsaved(draft, view.values, view.specs);
+    const save = this.main.querySelector<HTMLButtonElement>('#save-settings');
+    const reset = this.main.querySelector<HTMLButtonElement>('#reset-settings');
+    if (save) save.disabled = !changed;
+    if (reset) reset.disabled = !changed && Object.keys(view.values).length === 0;
+    const said = save?.parentElement?.querySelector('[aria-live]');
+    if (said) said.textContent = changed ? 'Not saved yet.' : '';
+  }
+
+  private async saveSettings(values: Settings): Promise<void> {
+    try {
+      this.settings = await this.data.saveSettings(values);
+      Object.assign(this, { settingsDraft: null, settingsProblems: [], settingsSaved: true });
+    } catch (e) {
+      this.settingsProblems =
+        e instanceof Refusal && e.problems.length ? e.problems : [e instanceof Error ? e.message : String(e)];
+      this.settingsSaved = false;
+    }
+    this.draw();
+    if (this.settingsProblems.length) document.getElementById('settings-problems')?.focus();
   }
 
   private async launch(only: string[] | null): Promise<void> {
@@ -156,6 +200,24 @@ export class Dashboard {
               (only) => void this.launch(only),
             )
           : null;
+      if (route.page === 'settings') {
+        const view = this.settings;
+        if (!view) return null;
+        return settingsPage(
+          {
+            status,
+            view,
+            draft: this.settingsDraft ?? view.values,
+            problems: this.settingsProblems,
+            saved: this.settingsSaved,
+          },
+          {
+            edit: (key, value) => this.editSetting(key, value),
+            save: () => void this.saveSettings(this.settingsDraft ?? view.values),
+            reset: () => void this.saveSettings({}),
+          },
+        );
+      }
       if (route.page !== 'run') return null;
       if (!run) return noSuchRun();
       return runPage(

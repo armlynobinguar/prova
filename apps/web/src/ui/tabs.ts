@@ -5,6 +5,7 @@ import { hrefOf, type Page, type Route } from '../route.ts';
 export const TABS: readonly { route: Route; label: string; under: Page[] }[] = [
   { route: { page: 'runs' }, label: 'Runs', under: ['runs', 'run', 'compare'] },
   { route: { page: 'scenarios' }, label: 'Scenarios', under: ['scenarios'] },
+  { route: { page: 'settings' }, label: 'Settings', under: ['settings'] },
 ];
 
 export function tabs(current: Page): HTMLElement {

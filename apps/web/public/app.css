@@ -1,4 +1,8 @@
 /* The dashboard's own pieces. Colours, type, header and small hallmarks come from brand.css. */
+:root {
+  /* A line that holds a field: brighter than --line, so an input shows where it is. */
+  --line-2: #37605a;
+}
 body {
   font-size: 15px;
 }
@@ -647,6 +651,90 @@ main > .alert {
   align-items: center;
   gap: 8px;
   margin-top: auto;
+}
+
+/* Settings */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.settings fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.settings legend {
+  padding: 0 8px;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.with-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.with-unit input,
+.with-unit select {
+  flex: 1;
+  min-width: 0;
+}
+input,
+textarea {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 13px var(--mono);
+}
+input:disabled,
+select:disabled {
+  opacity: 0.6;
+}
+.setting.is-changed input,
+.setting.is-changed select {
+  border-color: var(--amber);
+}
+.chip-changed {
+  background: rgb(240 194 74 / 0.14);
+  color: var(--amber);
+  font-size: 11px;
+}
+.sticky {
+  position: sticky;
+  bottom: 0;
+  align-items: center;
+  padding: 12px 0;
+  background: var(--ink);
+}
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+  font: 13px/1.5 var(--mono);
+}
+.card .problems li + li {
+  margin-top: 0;
 }
 
 @media (max-width: 1180px) {
