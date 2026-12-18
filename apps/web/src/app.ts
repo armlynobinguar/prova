@@ -1,14 +1,16 @@
 import { fill, h } from '@prova/playground/dom';
-import type { DashboardStatus, RunList } from '@prova/runner/dashboard';
+import type { DashboardStatus, RunList, ScenarioCatalog } from '@prova/runner/dashboard';
 import type { StoredRun } from '@prova/runner/runs';
 import type { Data } from './data.ts';
 import type { Filter } from './model/list.ts';
-import { appsIn } from './model/now.ts';
+import { appsIn, standing } from './model/now.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
 import { renderPlace } from './ui/header.ts';
 import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
+import { scenariosPage } from './ui/scenarios-page.ts';
 import { noSuchRun, unreachable } from './ui/states.ts';
+import { tabs } from './ui/tabs.ts';
 
 /** How often to look while a run is going, and while nothing is. */
 const BUSY_MS = 250;
@@ -22,6 +24,7 @@ export class Dashboard {
   private status: DashboardStatus | null = null;
   private list: RunList | null = null;
   private run: StoredRun | null = null;
+  private catalog: ScenarioCatalog | null = null;
   /** Why the last look failed: nothing on the page can be trusted to be current. */
   private problem: string | null = null;
   /** Why a run didn't start. The page itself is fine. */
@@ -60,20 +63,15 @@ export class Dashboard {
       // Runs never change once made, so one already open isn't read again.
       const run =
         route.page !== 'run' ? null : this.run?.id === route.id ? this.run : await this.data.run(route.id);
+      const catalog = route.page === 'scenarios' ? await this.data.scenarios() : this.catalog;
       if (hrefOf(route) !== hrefOf(this.route)) return; // Moved on while reading: that look will draw.
-      Object.assign(this, { status, list, run, problem: null });
+      Object.assign(this, { status, list, run, catalog, problem: null });
     } catch (e) {
       this.problem = e instanceof Error ? e.message : String(e);
     }
-    const { problem, notice, status, list, run } = this;
+    const { problem, notice, status } = this;
     // A new run elsewhere changes the list, but not the run someone is reading.
-    const found = JSON.stringify([
-      hrefOf(route),
-      problem,
-      notice,
-      status,
-      route.page === 'runs' ? list : run?.id,
-    ]);
+    const found = JSON.stringify([hrefOf(route), problem, notice, status, this.watched(route)]);
     if (found !== this.drawn) this.draw();
     this.drawn = found;
     if (o.moved) this.arrive();
@@ -82,6 +80,20 @@ export class Dashboard {
     const busy = status?.job?.state === 'running';
     // A hidden tab stops looking, and looks once when it is shown again.
     if (busy || !document.hidden) this.timer = setTimeout(() => void this.look(), busy ? BUSY_MS : IDLE_MS);
+  }
+
+  /** What else on a page, besides the status, means it should be drawn again. */
+  private watched(route: Route): unknown {
+    switch (route.page) {
+      case 'runs':
+        return this.list;
+      case 'run':
+        return this.run?.id;
+      case 'scenarios':
+        return [this.catalog, this.list];
+      default:
+        return null;
+    }
   }
 
   private async launch(only: string[] | null): Promise<void> {
@@ -99,7 +111,9 @@ export class Dashboard {
   private followLaunch(): void {
     const job = this.status?.job;
     if (this.launchedFrom === null || !job || job.state === 'running') return;
-    const stayed = location.hash === this.launchedFrom && this.route.page === 'run';
+    // From a run, or from a scenario run on its own: the new run is what they want to see.
+    const page = this.route.page;
+    const stayed = location.hash === this.launchedFrom && (page === 'run' || page === 'scenarios');
     this.launchedFrom = null;
     if (stayed && job.runId) location.hash = hrefOf({ page: 'run', id: job.runId, scenario: null });
   }
@@ -111,7 +125,10 @@ export class Dashboard {
     const now = Date.now();
     const apps = list ? appsIn(list.runs) : [];
     const app = this.app !== null && apps.includes(this.app) ? this.app : (apps[0] ?? null);
-    const title = run && route.page === 'run' ? `Run ${run.number}` : 'Runs';
+    const title =
+      run && route.page === 'run'
+        ? `Run ${run.number}`
+        : (({ scenarios: 'Scenarios' } as Record<string, string>)[route.page] ?? 'Runs');
     document.title = `${title} · Prova`;
     renderPlace(this.place, status);
     const page = () => {
@@ -132,6 +149,14 @@ export class Dashboard {
             },
           },
         );
+      if (route.page === 'scenarios')
+        return this.catalog
+          ? scenariosPage(
+              { status, catalog: this.catalog, app, latest: app ? standing(list.runs, app) : [] },
+              (only) => void this.launch(only),
+            )
+          : null;
+      if (route.page !== 'run') return null;
       if (!run) return noSuchRun();
       return runPage(
         { status, run, scenario: route.scenario, report: this.data.report(run.id), now },
@@ -140,6 +165,7 @@ export class Dashboard {
     };
     fill(
       this.main,
+      tabs(route.page),
       this.notice && h('p', { class: 'alert', role: 'alert' }, `The run didn’t start: ${this.notice}`),
       page(),
     );

@@ -546,6 +546,109 @@ main > .alert {
   color: var(--amber);
 }
 
+/* The dashboard's places */
+.tabs {
+  border-bottom: 1px solid var(--line);
+}
+.tabs-in {
+  display: flex;
+  gap: 4px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+}
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.tabs a:hover {
+  color: var(--paper);
+  text-decoration: none;
+}
+.tabs a[aria-current='page'] {
+  border-bottom-color: var(--lime);
+  color: var(--paper);
+}
+.btn-small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* Scenarios */
+.group-h {
+  margin-bottom: 14px;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+}
+.scenario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink-2);
+}
+.scenario.is-refused {
+  border-color: rgb(255 106 77 / 0.4);
+}
+.scenario-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.scenario-head h3 {
+  flex: 1 1 200px;
+  font: 600 22px/1.15 var(--serif);
+  letter-spacing: -0.01em;
+}
+.scenario-head .mono {
+  flex-basis: 100%;
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--amber);
+  background: rgb(240 194 74 / 0.04);
+  font-size: 13px;
+}
+.steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.steps code {
+  flex-basis: 100%;
+  color: var(--amber);
+  overflow-wrap: anywhere;
+}
+.scenario-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
 @media (max-width: 1180px) {
   .run {
     grid-template-columns: 240px minmax(0, 1fr);
