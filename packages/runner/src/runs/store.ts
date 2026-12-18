@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Keypair } from '@stellar/stellar-sdk';
+import { sealOf } from '../sign/seal.ts';
+import { withSignature } from '../sign/signature.ts';
 import type { RunReport } from '../types.ts';
 import { summarize, type RunOrigin, type RunSummary, type StoredRun } from './types.ts';
 
@@ -39,12 +42,13 @@ export class RunStore {
 
   constructor(readonly dir: string) {}
 
-  /** Saves a finished run and returns it with its id and number. */
-  async save(report: RunReport, origin: RunOrigin): Promise<StoredRun> {
+  /** Saves a finished run and returns it with its id and number, signed with `key` when there is one. */
+  async save(report: RunReport, origin: RunOrigin, key?: Keypair): Promise<StoredRun> {
     await this.prepare();
     const { runs } = await this.list();
     const number = Math.max(0, ...runs.map((r) => r.number)) + 1;
-    const run: StoredRun = { version: 1, id: newRunId(report.startedAt), number, ...origin, report };
+    const body: StoredRun = { version: 1, id: newRunId(report.startedAt), number, ...origin, report };
+    const run: StoredRun = key ? withSignature(body, key) : body;
     await writeFile(join(this.dir, `${run.id}.json`), JSON.stringify(run), { flag: 'wx' });
     return run;
   }
@@ -87,7 +91,7 @@ export class RunStore {
     const known = this.seen.get(name);
     if (known?.stamp === stamp) return known.summary;
     const run = await this.read(name);
-    const summary = run && summarize(run);
+    const summary = run && { ...summarize(run), seal: sealOf(run) };
     this.seen.set(name, { stamp, summary });
     return summary;
   }

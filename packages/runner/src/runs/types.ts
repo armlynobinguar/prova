@@ -1,4 +1,5 @@
 import type { Settings } from '../setup/settings.ts';
+import type { ReportSignature } from '../sign/signature.ts';
 import type { RunReport, Verdict } from '../types.ts';
 
 /** Where a run was started from. */
@@ -29,6 +30,17 @@ export interface StoredRun extends RunOrigin {
   /** Counts up from 1 in one folder of runs: "Run 12". */
   number: number;
   report: RunReport;
+  /** Over everything above, so no verdict, commit or setting can be changed unseen. Missing on older runs. */
+  signature?: ReportSignature;
+}
+
+/** What a run's signature says, as lists show it. */
+export interface RunSeal {
+  /** `signed`: it checks out. `unsigned`: made before runs were signed, or with --no-sign.
+   * `changed`: edited after signing. `forged` and `malformed`: a signature that can't be trusted. */
+  state: 'signed' | 'unsigned' | 'changed' | 'forged' | 'malformed';
+  signer: string | null;
+  message: string;
 }
 
 /** One scenario of a run, without its evidence. */
@@ -50,6 +62,8 @@ export interface RunSummary extends RunOrigin {
   struck: number;
   refused: number;
   outcomes: ScenarioOutcome[];
+  /** Whether the run is as it was signed. Missing where nothing checked it. */
+  seal?: RunSeal;
 }
 
 export function summarize(run: StoredRun): RunSummary {
