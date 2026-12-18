@@ -6,6 +6,9 @@ import { PROVA_DIR } from '../setup/files.ts';
 /** The setting that gives runs a key of yours, e.g. a CI secret. */
 export const REPORT_SECRET = 'PROVA_REPORT_SECRET';
 
+/** The setting that gives stamps a testnet account of yours. */
+export const STAMP_SECRET = 'PROVA_STAMP_SECRET';
+
 export interface ReportKey {
   key: Keypair;
   /** `env`: PROVA_REPORT_SECRET. `file`: kept in .prova/keys. `created`: just made and kept there. */
@@ -20,20 +23,39 @@ export interface ReportKey {
  * .prova/keys/report.json, made the first time. A secret that isn't a Stellar
  * secret seed is a mistake to say, not a reason to sign with another key.
  */
-export async function reportKey(
+export function reportKey(
   cwd: string,
   env: Record<string, string | undefined> = process.env,
 ): Promise<ReportKey> {
-  const given = env[REPORT_SECRET]?.trim();
+  return keptKey(cwd, env, REPORT_SECRET, 'report.json');
+}
+
+/**
+ * The testnet account stamps are sent from: PROVA_STAMP_SECRET, or one kept in
+ * .prova/keys/stamp.json. It is its own key, so the report key never has to be
+ * on a network.
+ */
+export function stampKey(
+  cwd: string,
+  env: Record<string, string | undefined> = process.env,
+): Promise<ReportKey> {
+  return keptKey(cwd, env, STAMP_SECRET, 'stamp.json');
+}
+
+async function keptKey(
+  cwd: string,
+  env: Record<string, string | undefined>,
+  setting: string,
+  name: string,
+): Promise<ReportKey> {
+  const given = env[setting]?.trim();
   if (given) {
     if (!StrKey.isValidEd25519SecretSeed(given))
-      throw new Error(
-        `${REPORT_SECRET} must be a Stellar secret seed (S...). Run \`prova keys\` to make one.`,
-      );
+      throw new Error(`${setting} must be a Stellar secret seed (S...). Run \`prova keys\` to make one.`);
     return { key: Keypair.fromSecret(given), from: 'env', file: null };
   }
   const dir = join(cwd, PROVA_DIR, 'keys');
-  const file = join(dir, 'report.json');
+  const file = join(dir, name);
   const saved = await readFile(file, 'utf8').catch((e: NodeJS.ErrnoException) => {
     if (e.code === 'ENOENT') return null;
     throw e;
