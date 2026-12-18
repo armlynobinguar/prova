@@ -4,12 +4,13 @@ Every `prova run` is kept, and the dashboard shows them: where your app stands n
 scenario everything that happened, in order. [See it with sample runs](https://useprova.dev/runs).
 
 ```bash
-pnpm dashboard my-app.ts     # builds the page, then serves it on http://localhost:4310
-pnpm dashboard --demo        # with Prova's demo app
-pnpm dashboard               # only to look: it shows runs but can't start one
+npx useprova dashboard my-app.ts     # on http://localhost:4310
+npx useprova dashboard --demo        # with Prova's demo app
+npx useprova dashboard               # only to look: it shows runs but can't start one
 ```
 
-Once the page is built, `pnpm prova dashboard` starts it without building again.
+In a checkout of this repository, `pnpm dashboard my-app.ts` builds the page first, and `pnpm prova dashboard` starts it
+without building again.
 
 ## What it shows
 
@@ -95,7 +96,7 @@ In `.prova/runs`, one JSON file per run, under the folder you run the command in
 - To see a CI run, keep the folder as an artifact and copy its files into yours:
 
 ```yaml
-- run: pnpm prova run my-app.ts
+- run: npx useprova run my-app.ts
 - if: always()
   uses: actions/upload-artifact@v4
   with:

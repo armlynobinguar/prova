@@ -1,5 +1,5 @@
 /** What `prova init` writes: an app file to fill in with calls to your own code. */
-export const APP_TEMPLATE = `import type { AppUnderTest } from '@prova/runner';
+export const APP_TEMPLATE = `import type { AppUnderTest } from 'useprova';
 
 /**
  * Your SEP-31 app, as Prova runs it. For each scenario Prova starts a fresh mock

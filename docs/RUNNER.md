@@ -12,9 +12,9 @@ outage that lasts 30 s both pass in milliseconds.
 ## Try it
 
 ```bash
-pnpm prova run --demo                        # Prova's demo app: refused twice, on purpose
-pnpm prova run --demo --html report.html     # …and write the report as a page
-pnpm prova list                              # the scenarios, and what each expects of your app
+npx useprova run --demo                        # Prova's demo app: refused twice, on purpose
+npx useprova run --demo --html report.html     # …and write the report as a page
+npx useprova list                              # the scenarios, and what each expects of your app
 ```
 
 The demo app never logs in again when its token expires, and acts on every callback, so a duplicate makes
@@ -23,14 +23,18 @@ it act twice. Everything else it handles: `12 struck, 2 refused of 14 scenarios`
 ## Test your own app
 
 ```bash
-pnpm prova init my-app.ts     # a starter to fill in
-pnpm prova run my-app.ts
+npx useprova init my-app.ts     # a starter to fill in
+npx useprova run my-app.ts
 ```
+
+To pin the version and get types for your app file, `npm install --save-dev useprova`. `npx prova` then works too.
+Don't use `npx prova` without installing it: npm has an unrelated package by that name. In a checkout of this
+repository, the same command is `pnpm prova`.
 
 An app is an object with a `run(ctx)` that does one whole transfer. Wire it to your real client code:
 
 ```ts
-import type { AppUnderTest } from '@prova/runner';
+import type { AppUnderTest } from 'useprova';
 import { sendTransfer } from './src/transfer';
 
 const app: AppUnderTest = {
@@ -129,22 +133,21 @@ Prova writes a `.gitignore` there.
 
 ## Reports and CI
 
-| Option             | What it does                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `--html <file>`    | One self-contained page: totals, a stamp, and each scenario with its evidence           |
-| `--json <file>`    | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it    |
-| `--only <id,id>`   | Only these scenarios                                                                    |
-| `--timeout <secs>` | Real time each scenario gets before it is stopped (default 15)                          |
-| `--quiet`          | Only the totals                                                                         |
-| `--runs <dir>`     | Where the run is kept for the dashboard (default `.prova/runs`). `--no-save` keeps none |
+| Option              | What it does                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `--html <file>`     | One self-contained page: totals, a stamp, and each scenario with its evidence           |
+| `--json <file>`     | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it    |
+| `--junit <file>`    | JUnit XML: a test per scenario, for CI tools that show test results                     |
+| `--markdown <file>` | What was refused and why, for a pull request or a job summary                           |
+| `--only <id,id>`    | Only these scenarios                                                                    |
+| `--timeout <secs>`  | Real time each scenario gets before it is stopped (default 15)                          |
+| `--quiet`           | Only the totals                                                                         |
+| `--runs <dir>`      | Where the run is kept for the dashboard (default `.prova/runs`). `--no-save` keeps none |
 
-Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error. So a CI step is one line:
+Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error. So a CI
+step is one line, and [CI](CI.md) has the GitHub Action and other tools.
 
-```yaml
-- run: pnpm prova run my-app.ts --html prova-report.html
-```
-
-Every run is kept, and [the dashboard](DASHBOARD.md) shows them: `pnpm dashboard my-app.ts`.
+Every run is kept, and [the dashboard](DASHBOARD.md) shows them: `npx useprova dashboard my-app.ts`.
 
 The JSON report keeps your app's request bodies and the anchor's answers, up to 8 KB each and without SEP-10 tokens (`--no-evidence` drops them). The run uses a throwaway key
 and made-up customers, but don't put real personal data in an app you run through it.
@@ -152,7 +155,7 @@ and made-up customers, but don't put real personal data in an app you run throug
 ## From code
 
 ```ts
-import { demoApp, runApp, toHtml } from '@prova/runner';
+import { demoApp, runApp, toHtml } from 'useprova';
 
 const report = await runApp(demoApp(), { only: ['sep31.refund'] });
 console.log(report.struck, report.refused, report.results[0]?.reason);

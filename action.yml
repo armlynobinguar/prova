@@ -1,0 +1,92 @@
+name: Prova
+description: Runs your Stellar SEP-31 app against a mock anchor that fails on purpose, comments the verdicts on the pull request and fails when a scenario is refused.
+author: armlynobinguar
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  app:
+    description: Your app file, e.g. prova.app.ts. Make one with `npx useprova init`.
+    required: true
+  working-directory:
+    description: Where to run, e.g. the package of a monorepo that has the app file.
+    default: .
+  only:
+    description: Only these scenarios, separated by commas.
+    default: ''
+  timeout:
+    description: Seconds of real time each scenario gets.
+    default: '15'
+  version:
+    description: The useprova to run, e.g. 0.1.0. Empty uses the one your project installed, or else the latest.
+    default: ''
+  fail-on-refused:
+    description: Set to false to report refusals without failing the job.
+    default: 'true'
+  comment:
+    description: Set to false to keep the verdicts off the pull request. The comment needs `pull-requests write`.
+    default: 'true'
+  artifact-name:
+    description: What to call the uploaded reports (HTML, JSON and JUnit). Empty uploads none. A matrix needs a name per job.
+    default: prova-report
+
+outputs:
+  struck:
+    description: How many scenarios the app handled.
+    value: ${{ steps.run.outputs.struck }}
+  refused:
+    description: How many it didn't.
+    value: ${{ steps.run.outputs.refused }}
+  reports:
+    description: The folder with prova.html, prova.json, prova.xml (JUnit) and prova.md.
+    value: ${{ steps.run.outputs.reports }}
+
+runs:
+  using: composite
+  steps:
+    # Inputs go through the environment, never into the script, so nothing in one can run as code.
+    # This step runs your app, so it isn't given a token.
+    - id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        APP: ${{ inputs.app }}
+        ONLY: ${{ inputs.only }}
+        TIMEOUT: ${{ inputs.timeout }}
+        VERSION: ${{ inputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+
+    - if: inputs.artifact-name != '' && steps.run.outputs.refused != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.run.outputs.reports }}
+
+    - if: inputs.comment == 'true' && github.event_name == 'pull_request' && steps.run.outputs.refused != ''
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        REPORT: ${{ steps.run.outputs.reports }}/prova.md
+        # One comment per app, updated by later runs.
+        NAME: ${{ inputs.working-directory }}/${{ inputs.app }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+      run: node "$GITHUB_ACTION_PATH/action/comment.mjs"
+
+    - if: steps.run.outputs.code != '0'
+      shell: bash
+      env:
+        CODE: ${{ steps.run.outputs.code }}
+        REFUSED: ${{ steps.run.outputs.refused }}
+        FAIL: ${{ inputs.fail-on-refused }}
+      run: |
+        if [ "$CODE" != 1 ]; then
+          echo "::error title=Prova::Prova couldn't run the app. The step before says why."
+          exit "$CODE"
+        fi
+        if [ "$FAIL" = false ]; then
+          echo "::warning title=Prova::Scenarios refused: $REFUSED"
+        else
+          echo "::error title=Prova::Scenarios refused: $REFUSED. The job summary says why."
+          exit 1
+        fi

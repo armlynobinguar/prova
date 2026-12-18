@@ -1,6 +1,9 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { coreScenarios, loadConfig } from '@prova/anchor';
+import { parseEnv } from 'node:util';
+import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
+import { keysFile, newKeys } from '@prova/anchor/keys';
+import { serveAnchor } from '@prova/anchor/serve';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { Jobs } from '../dashboard/jobs.ts';
 import { startDashboard } from '../dashboard/server.ts';
@@ -8,6 +11,8 @@ import { demoApp } from '../demo/app.ts';
 import { ANCHOR_URL } from '../harness.ts';
 import { toHtml } from '../report/html.ts';
 import { toJson } from '../report/json.ts';
+import { toJunit } from '../report/junit.ts';
+import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
@@ -26,8 +31,12 @@ export interface CliIo {
   cwd: string;
   /** Whether to print colours. */
   colour: boolean;
-  /** Resolves when the dashboard should stop. Without it, the dashboard runs until the process does. */
+  /** Resolves when the dashboard or the anchor should stop. Without it, they run until the process does. */
   stop?: Promise<void>;
+  env?: Record<string, string | undefined>;
+  /** Where the built pages are, when they aren't where the repository keeps them. */
+  pages?: { dashboard: string; playground: string };
+  version?: string;
 }
 
 /** Your settings and scenarios, or a usage error naming the file that's broken. */
@@ -66,6 +75,8 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   for (const [file, text] of [
     [c.html, () => toHtml(report)],
     [c.json, () => toJson(report, { evidence: c.evidence })],
+    [c.junit, () => toJunit(report)],
+    [c.markdown, () => toMarkdown(report)],
   ] as const) {
     if (!file) continue;
     const path = resolve(io.cwd, file);
@@ -88,6 +99,37 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   return report.refused > 0 ? 1 : 0;
 }
 
+const portTaken =
+  (port: number) =>
+  (e: unknown): never => {
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
+      throw new UsageError(`Port ${port} is taken: pass another with --port`);
+    throw e;
+  };
+
+async function anchor(c: Extract<Command, { kind: 'anchor' }>, io: CliIo): Promise<number> {
+  const file = resolve(io.cwd, '.env');
+  const env: Record<string, string | undefined> = {
+    ...(existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {}),
+    ...(io.env ?? process.env),
+    ...(c.port === null ? {} : { PORT: String(c.port) }),
+  };
+  // Enough for trying things out: your own keep tokens working over a restart.
+  const made = !env.PROVA_SIGNING_SECRET && !env.PROVA_JWT_SECRET;
+  const config = loadConfig(made ? { ...env, ...newKeys().env } : env);
+  const running = await serveAnchor({
+    config,
+    log: (line) => io.out(`${line}\n`),
+    warn: (line) => io.err(`${line}\n`),
+    ...(io.pages && { playgroundDir: io.pages.playground }),
+  }).catch(portTaken(config.port));
+  if (made) io.out('Using a throwaway signing key. To keep one: prova keys >> .env\n');
+  io.out(`Playground: http://localhost:${running.port}/playground\n`);
+  await (io.stop ?? new Promise<never>(() => {}));
+  await running.close();
+  return 0;
+}
+
 async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo): Promise<number> {
   const store = new RunStore(resolve(io.cwd, c.runs));
   const file = c.app;
@@ -97,22 +139,20 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const prova = resolve(io.cwd, PROVA_DIR);
   const jobs =
     load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
-  const setupStores = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
+  const setup = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
   // Signs like your local anchor when PROVA_SIGNING_SECRET is set, so a receiver set up for it passes as is.
   const given = process.env.PROVA_SIGNING_SECRET ?? '';
   const callbackSecret = StrKey.isValidEd25519SecretSeed(given) ? given : Keypair.random().secret();
+  const page = io.pages && { pageDir: io.pages.dashboard };
   const running = await startDashboard({
     store,
     jobs,
     app,
     port: c.port,
-    setup: setupStores,
+    setup,
     callbackSecret,
-  }).catch((e: unknown) => {
-    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
-      throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
-    throw e;
-  });
+    ...page,
+  }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
   if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
   await (io.stop ?? new Promise<never>(() => {}));
@@ -124,8 +164,7 @@ async function list(io: CliIo): Promise<number> {
   const core = coreScenarios(
     loadConfig({
       PROVA_PUBLIC_URL: ANCHOR_URL,
-      PROVA_SIGNING_SECRET: Keypair.random().secret(),
-      PROVA_JWT_SECRET: 'x'.repeat(48),
+      ...newKeys().env,
     }),
   );
   const { scenarios } = await setup(io);
@@ -152,6 +191,14 @@ export async function main(args: string[], io: CliIo): Promise<number> {
         return 0;
       case 'dashboard':
         return await dashboard(command, io);
+      case 'version':
+        io.out(`${io.version ?? 'from a checkout'}\n`);
+        return 0;
+      case 'keys':
+        io.out(keysFile());
+        return 0;
+      case 'anchor':
+        return await anchor(command, io);
       case 'list':
         return await list(io);
       case 'init':
@@ -162,7 +209,7 @@ export async function main(args: string[], io: CliIo): Promise<number> {
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     io.err(
-      e instanceof UsageError
+      e instanceof UsageError || e instanceof ConfigError
         ? `prova: ${message}\n`
         : `prova: ${e instanceof Error ? (e.stack ?? message) : message}\n`,
     );

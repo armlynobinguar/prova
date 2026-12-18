@@ -13,7 +13,15 @@ Everything you need to run Prova, point an app at it and use it in tests. Back t
 
 ## Quick start
 
-Needs Node 22+ and pnpm.
+Needs Node 22+.
+
+```bash
+npx useprova anchor            # http://localhost:8080, with its playground at /playground
+npx useprova keys >> .env      # optional: keep one signing key, so tokens outlive a restart
+```
+
+It reads [its settings](#configuration) from the environment and from `.env`. Or from a checkout of this repository, with
+pnpm:
 
 ```bash
 pnpm install
@@ -296,7 +304,7 @@ In a test, `createAnchor` returns the engine as `scenarios`: call `scenarios.sta
 `scenarios.tick()` after moving the clock for timer steps. Pass your own `scenarios` to `createAnchor` to
 script others with the same steps.
 
-To run your app through all of them and get a verdict for each, use the [runner](RUNNER.md): `pnpm prova run
+To run your app through all of them and get a verdict for each, use the [runner](RUNNER.md): `npx useprova run
 my-app.ts`.
 
 ## Endpoints
@@ -378,8 +386,8 @@ Set in `.env` (see [.env.example](../.env.example)):
 | `PORT`                         | `8080`                  | Port the anchor listens on                             |
 | `PROVA_PUBLIC_URL`             | `http://localhost:8080` | Where clients reach it                                 |
 | `PROVA_HOME_DOMAIN`            | that URL's host         | The SEP-10 home domain, to stand in for another anchor |
-| `PROVA_SIGNING_SECRET`         | from `pnpm keys`        | SEP-10 signing key (never logged)                      |
-| `PROVA_JWT_SECRET`             | from `pnpm keys`        | Secret the SEP-10 JWTs are signed with                 |
+| `PROVA_SIGNING_SECRET`         | from `prova keys`       | SEP-10 signing key (never logged)                      |
+| `PROVA_JWT_SECRET`             | from `prova keys`       | Secret the SEP-10 JWTs are signed with                 |
 | `PROVA_NETWORK_PASSPHRASE`     | Stellar testnet         | Any test network; the public network is refused        |
 | `PROVA_JWT_TTL_SECONDS`        | `86400`                 | How long a SEP-10 token lasts                          |
 | `PROVA_CHALLENGE_TTL_SECONDS`  | `900`                   | How long a SEP-10 challenge can be signed for          |

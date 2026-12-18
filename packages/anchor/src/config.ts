@@ -141,12 +141,12 @@ export function loadConfig(env: Env = process.env): AnchorConfig {
 
   const signingSecret = env.PROVA_SIGNING_SECRET ?? '';
   if (!StrKey.isValidEd25519SecretSeed(signingSecret)) {
-    problems.push('PROVA_SIGNING_SECRET must be a Stellar secret seed (S...). Run `pnpm keys` to make one.');
+    problems.push('PROVA_SIGNING_SECRET must be a Stellar secret seed (S...). Run `prova keys` to make one.');
   }
 
   const jwtSecret = env.PROVA_JWT_SECRET ?? '';
   if (jwtSecret.length < 32) {
-    problems.push('PROVA_JWT_SECRET must be at least 32 characters. Run `pnpm keys` to make one.');
+    problems.push('PROVA_JWT_SECRET must be at least 32 characters. Run `prova keys` to make one.');
   }
 
   const jwtTtlSeconds = positiveInt(env, 'PROVA_JWT_TTL_SECONDS', 24 * 60 * 60, problems);

@@ -9,6 +9,8 @@ export type Command =
       only: string[];
       json: string | null;
       html: string | null;
+      junit: string | null;
+      markdown: string | null;
       evidence: boolean;
       /** Where to keep the run for the dashboard, or null for --no-save. */
       runs: string | null;
@@ -26,6 +28,9 @@ export type Command =
     }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
+  | { kind: 'anchor'; port: number | null }
+  | { kind: 'keys' }
+  | { kind: 'version' }
   | { kind: 'help' };
 
 export class UsageError extends Error {}
@@ -37,11 +42,15 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
+  prova anchor              Start the mock anchor, with its playground, for your app to call
+  prova keys                Print a signing key and a JWT secret, to give the anchor the same ones each time
 
 Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --only <id,id>            Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
   --html <file>             Also write the report as one HTML page
   --json <file>             Also write the report as JSON
+  --junit <file>            Also write it as JUnit XML, for CI tools that show test results
+  --markdown <file>         Also write it as Markdown, for a pull request or a job summary
   --no-evidence             Leave the raw calls and steps out of the JSON
   --runs <dir>              Keep the run here for the dashboard (default .prova/runs)
   --no-save                 Don't keep it
@@ -53,6 +62,9 @@ Options for dashboard:
   --runs <dir>              The runs to show (default .prova/runs)
   --port <number>           Default 4310
   --timeout <seconds>       As for run
+
+Options for anchor:
+  --port <number>           Default 8080
 
 run exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
 `;
@@ -70,6 +82,25 @@ function timeout(args: string[], i: number): number {
   return seconds * 1000;
 }
 
+/** Reads the value of --port. */
+function port(args: string[], i: number): number {
+  const n = Number(value(args, i, '--port'));
+  if (!Number.isInteger(n) || n < 0 || n > 65_535)
+    throw new UsageError('--port must be a number from 0 to 65535');
+  return n;
+}
+
+function parseAnchor(rest: string[]): Command {
+  let chosen: number | null = null;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    if (a === '--port') chosen = port(rest, i++);
+    else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else throw new UsageError(`Unknown option ${a}. Try prova --help`);
+  }
+  return { kind: 'anchor', port: chosen };
+}
+
 function parseDashboard(rest: string[]): Command {
   const c: Extract<Command, { kind: 'dashboard' }> = {
     kind: 'dashboard',
@@ -84,11 +115,8 @@ function parseDashboard(rest: string[]): Command {
     if (a === '--demo') c.demo = true;
     else if (a === '--runs') c.runs = value(rest, i++, a);
     else if (a === '--timeout') c.timeoutMs = timeout(rest, i++);
-    else if (a === '--port') {
-      c.port = Number(value(rest, i++, a));
-      if (!Number.isInteger(c.port) || c.port < 0 || c.port > 65_535)
-        throw new UsageError('--port must be a number from 0 to 65535');
-    } else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a === '--port') c.port = port(rest, i++);
+    else if (a === '--help' || a === '-h') return { kind: 'help' };
     else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
     else if (c.app !== null) throw new UsageError(`One app per dashboard: got ${c.app} and ${a}`);
     else c.app = a;
@@ -102,7 +130,10 @@ export function parseArgs(args: string[]): Command {
   const [command, ...rest] = args;
   if (command === undefined || command === 'help' || command === '--help' || command === '-h')
     return { kind: 'help' };
+  if (command === '--version' || command === '-v') return { kind: 'version' };
   if (command === 'list') return { kind: 'list' };
+  if (command === 'keys') return { kind: 'keys' };
+  if (command === 'anchor') return parseAnchor(rest);
   if (command === 'init') {
     if (rest.length > 1) throw new UsageError('init takes one file name');
     return { kind: 'init', file: rest[0] ?? 'prova.app.ts' };
@@ -117,6 +148,8 @@ export function parseArgs(args: string[]): Command {
     only: [],
     json: null,
     html: null,
+    junit: null,
+    markdown: null,
     evidence: true,
     runs: DEFAULT_RUNS_DIR,
     timeoutMs: 15_000,
@@ -138,6 +171,8 @@ export function parseArgs(args: string[]): Command {
       );
     else if (a === '--json') run.json = value(rest, i++, a);
     else if (a === '--html') run.html = value(rest, i++, a);
+    else if (a === '--junit') run.junit = value(rest, i++, a);
+    else if (a === '--markdown') run.markdown = value(rest, i++, a);
     else if (a === '--timeout') run.timeoutMs = timeout(rest, i++);
     else if (a === '--help' || a === '-h') return { kind: 'help' };
     else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);

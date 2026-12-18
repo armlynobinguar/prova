@@ -17,6 +17,8 @@
     "e2e:web": "pnpm --filter @prova/web e2e",
     "build:extension": "pnpm --filter @prova/extension build",
     "e2e:extension": "pnpm --filter @prova/extension e2e",
+    "build:package": "pnpm --filter useprova build",
+    "try:package": "node scripts/try-package.mjs",
     "build:site": "node scripts/build-site.mjs",
     "keys": "pnpm --filter @prova/anchor keys",
     "typecheck": "pnpm -r typecheck",

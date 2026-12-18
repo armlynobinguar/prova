@@ -22,6 +22,8 @@ export { DEFAULT_RUNS_DIR, RunStore } from './runs/store.ts';
 export { summarize, type RunOrigin, type RunSummary, type StoredRun } from './runs/types.ts';
 export { toHtml } from './report/html.ts';
 export { toJson } from './report/json.ts';
+export { toJunit } from './report/junit.ts';
+export { toMarkdown } from './report/markdown.ts';
 export { refusals, resultLine, totals } from './report/text.ts';
 export { PROVA_DIR } from './setup/files.ts';
 export { checkSettings, SETTINGS, type Settings, type SettingSpec } from './setup/settings.ts';
