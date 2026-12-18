@@ -26,6 +26,8 @@ export interface DashboardStatus {
   /** The app it can run, or null when it was started without one. */
   app: { name: string; command: string } | null;
   job: Job | null;
+  /** Whether it can stamp runs on testnet. Missing on dashboards made before stamps. */
+  canStamp?: boolean;
 }
 
 /** `data/runs.json`. */

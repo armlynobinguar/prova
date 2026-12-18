@@ -40,11 +40,18 @@ describe('parseArgs', () => {
       timeoutMs: 3_000,
       quiet: true,
       sign: false,
+      stamp: false,
     });
   });
 
   it('signs unless told not to', () => {
-    expect(parseArgs(['run', '--demo'])).toMatchObject({ sign: true });
+    expect(parseArgs(['run', '--demo'])).toMatchObject({ sign: true, stamp: false });
+  });
+
+  it('stamps only what is signed and kept', () => {
+    expect(parseArgs(['run', '--demo', '--stamp'])).toMatchObject({ stamp: true });
+    expect(() => parseArgs(['run', '--demo', '--stamp', '--no-sign'])).toThrow(/leave out --no-sign/);
+    expect(() => parseArgs(['run', '--demo', '--stamp', '--no-save'])).toThrow(/add --json/);
   });
 
   it('keeps runs in .prova/runs unless told not to', () => {

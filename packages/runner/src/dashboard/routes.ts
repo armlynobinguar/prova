@@ -2,6 +2,10 @@ import { Keypair } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
 import { toHtml } from '../report/html.ts';
 import type { RunStore } from '../runs/store.ts';
+import type { StoredRun } from '../runs/types.ts';
+import { StampError } from '../stamp/attach.ts';
+import { HorizonError } from '../stamp/horizon.ts';
+import type { ReportStamp } from '../stamp/stamp.ts';
 import { checkScenario } from '../setup/scenario.ts';
 import { ScenarioError, type ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsError, type SettingsStore } from '../setup/settings-store.ts';
@@ -20,6 +24,8 @@ export interface DataOptions {
   callbackSecret?: string;
   /** Sends the checker's callbacks. Defaults to the global fetch; tests pass a fake. */
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /** Stamps a kept run on testnet. Without it, the dashboard can't stamp. */
+  stamp?: (run: StoredRun) => Promise<ReportStamp>;
   /** Your settings and scenarios, under .prova. Without them, the dashboard shows Prova's own and changes nothing. */
   setup?: { settings: SettingsStore; scenarios: ScenarioStore };
 }
@@ -33,7 +39,7 @@ const REPORT_POLICY =
  * so a folder of plain files can answer the same ones: that is how the sample
  * on useprova.dev works.
  */
-export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: DataOptions) {
+export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch, stamp }: DataOptions) {
   const routes = new Hono();
 
   routes.use('*', async (c, next) => {
@@ -42,7 +48,12 @@ export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: D
   });
 
   routes.get('/status.json', (c) =>
-    c.json({ mode: 'live', app: jobs ? app : null, job: jobs?.current() ?? null } satisfies DashboardStatus),
+    c.json({
+      mode: 'live',
+      app: jobs ? app : null,
+      job: jobs?.current() ?? null,
+      canStamp: Boolean(stamp),
+    } satisfies DashboardStatus),
   );
 
   routes.get('/runs.json', async (c) => c.json((await store.list()) satisfies RunList));
@@ -53,7 +64,13 @@ export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: D
     if (!run) return c.json({ error: 'No such run' }, 404);
     if (match![2] === 'json') return c.json(run);
     const sig = run.signature;
-    const seal = sig && { signer: sig.signer, digest: sig.digest, file: `.prova/runs/${run.id}.json` };
+    const stamp = run.stamp?.digest === sig?.digest ? run.stamp : undefined;
+    const seal = sig && {
+      signer: sig.signer,
+      digest: sig.digest,
+      file: `.prova/runs/${run.id}.json`,
+      ...(stamp ? { stamp } : {}),
+    };
     return c.html(toHtml(run.report, seal ? { seal } : {}), 200, {
       'content-security-policy': REPORT_POLICY,
     });
@@ -69,6 +86,21 @@ export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: D
       return c.json(await jobs.start(only as string[] | null), 202);
     } catch (e) {
       if (e instanceof JobError) return c.json({ error: e.message }, e.status);
+      throw e;
+    }
+  });
+
+  // Puts a kept run's signed digest on testnet. Takes a few seconds: Horizon waits for the ledger.
+  routes.post('/runs/:id/stamp', async (c) => {
+    if (!stamp) return c.json({ error: 'This dashboard can’t stamp runs' }, 409);
+    const run = await store.get(c.req.param('id'));
+    if (!run) return c.json({ error: 'No such run' }, 404);
+    try {
+      const put = await stamp(run);
+      return c.json(await store.addStamp(run.id, put));
+    } catch (e) {
+      if (e instanceof StampError) return c.json({ error: e.message }, 400);
+      if (e instanceof HorizonError) return c.json({ error: e.message }, 502);
       throw e;
     }
   });

@@ -13,6 +13,14 @@ describe('sealView', () => {
     });
   });
 
+  it('says when a signed run was stamped', () => {
+    const stamp = { txHash: 'ab', ledger: 7, explorer: 'https://x' };
+    expect(sealView({ state: 'signed', signer, message: '', stamp })).toMatchObject({
+      label: 'Signed · GABC…WXYZ',
+      detail: expect.stringContaining('Stamped on testnet in ledger 7.'),
+    });
+  });
+
   it('warns about a run changed after signing, or a bad signature', () => {
     expect(sealView({ state: 'changed', signer, message: '' })).toMatchObject({ tone: 'bad', broken: true });
     expect(sealView({ state: 'forged', signer, message: `The signature isn’t ${signer}’s` }).detail).toBe(

@@ -134,7 +134,8 @@ Prova writes a `.gitignore` there.
 ## Signed reports
 
 Every JSON report and kept run is signed, and `prova verify prova.json` says whether it is still exactly what was
-signed. [How signing works](SIGNING.md).
+signed. `--stamp`, or `prova stamp prova.json` later, puts its digest on the Stellar testnet as a public timestamp.
+[How signing works](SIGNING.md) and [how stamps work](STAMPS.md).
 
 ## Reports and CI
 

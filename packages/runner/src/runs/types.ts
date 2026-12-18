@@ -1,5 +1,6 @@
 import type { Settings } from '../setup/settings.ts';
 import type { ReportSignature } from '../sign/signature.ts';
+import type { ReportStamp } from '../stamp/stamp.ts';
 import type { RunReport, Verdict } from '../types.ts';
 
 /** Where a run was started from. */
@@ -32,6 +33,8 @@ export interface StoredRun extends RunOrigin {
   report: RunReport;
   /** Over everything above, so no verdict, commit or setting can be changed unseen. Missing on older runs. */
   signature?: ReportSignature;
+  /** Where the signature's digest was put on testnet, added after signing. */
+  stamp?: ReportStamp;
 }
 
 /** What a run's signature says, as lists show it. */
@@ -41,6 +44,8 @@ export interface RunSeal {
   state: 'signed' | 'unsigned' | 'changed' | 'forged' | 'malformed';
   signer: string | null;
   message: string;
+  /** The testnet transaction it says it was stamped in. Checked by `prova verify`, not here. */
+  stamp?: { txHash: string; ledger: number; explorer: string };
 }
 
 /** One scenario of a run, without its evidence. */

@@ -29,6 +29,8 @@ export interface Data {
   /** The key the callback checker signs with, or null where it can't check (the sample). */
   callbackKey(): Promise<string | null>;
   checkReceiver(url: string): Promise<ReceiverCheck>;
+  /** Puts a kept run's signed digest on testnet, and returns the run with its stamp. */
+  stampRun(id: string): Promise<StoredRun>;
 }
 
 /** The server answered, and the answer was no. */
@@ -87,6 +89,7 @@ export function dataAt(base: string, ask: typeof fetch = (input, init) => fetch(
       return ((await res.json()) as { signingKey: string }).signingKey;
     },
     checkReceiver: (url) => send('POST', 'callbacks/check', { url }),
+    stampRun: (id) => send('POST', `runs/${encodeURIComponent(id)}/stamp`),
   };
 }
 

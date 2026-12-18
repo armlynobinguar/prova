@@ -18,6 +18,8 @@ export type Command =
       quiet: boolean;
       /** Sign the JSON report and the kept run. Off with --no-sign. */
       sign: boolean;
+      /** Stamp the signed JSON report, or else the kept run, on testnet. */
+      stamp: boolean;
     }
   | {
       kind: 'dashboard';
@@ -28,7 +30,8 @@ export type Command =
       port: number;
       timeoutMs: number;
     }
-  | { kind: 'verify'; file: string; signer: string | null }
+  | { kind: 'verify'; file: string; signer: string | null; offline: boolean }
+  | { kind: 'stamp'; file: string }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
   | { kind: 'anchor'; port: number | null }
@@ -45,6 +48,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
   prova verify <report.json> Check a signed report or kept run is exactly what was signed
+  prova stamp <report.json>  Put a signed report's digest on the Stellar testnet, as a public timestamp
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
   prova anchor              Start the mock anchor, with its playground, for your app to call
   prova keys                Print a signing key and a JWT secret, to give the anchor the same ones each time
@@ -60,6 +64,7 @@ Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --no-save                 Don't keep it
   --no-sign                 Don't sign the JSON report or the kept run (signed with PROVA_REPORT_SECRET,
                             or a key kept in .prova/keys)
+  --stamp                   Put the signed report's digest on the Stellar testnet, as a public timestamp
   --timeout <seconds>       Real time each scenario gets (default 15)
   --quiet                   Print only the totals
 
@@ -71,6 +76,7 @@ Options for dashboard:
 
 Options for verify:
   --signer <G...>           Also require this account's signature
+  --offline                 Don't ask testnet about the report's stamp
 
 Options for anchor:
   --port <number>           Default 8080
@@ -114,9 +120,11 @@ function parseAnchor(rest: string[]): Command {
 function parseVerify(rest: string[]): Command {
   let file: string | null = null;
   let signer: string | null = null;
+  let offline = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
-    if (a === '--signer') {
+    if (a === '--offline') offline = true;
+    else if (a === '--signer') {
       signer = value(rest, i++, a);
       if (!/^G[A-Z2-7]{55}$/.test(signer)) throw new UsageError('--signer must be a Stellar account (G...)');
     } else if (a === '--help' || a === '-h') return { kind: 'help' };
@@ -125,7 +133,7 @@ function parseVerify(rest: string[]): Command {
     else file = a;
   }
   if (file === null) throw new UsageError('prova verify needs a report, e.g. prova verify prova.json');
-  return { kind: 'verify', file, signer };
+  return { kind: 'verify', file, signer, offline };
 }
 
 function parseDashboard(rest: string[]): Command {
@@ -167,6 +175,11 @@ export function parseArgs(args: string[]): Command {
   }
   if (command === 'dashboard') return parseDashboard(rest);
   if (command === 'verify') return parseVerify(rest);
+  if (command === 'stamp') {
+    if (rest.length !== 1 || rest[0]!.startsWith('-'))
+      throw new UsageError('prova stamp takes one signed report, e.g. prova stamp prova.json');
+    return { kind: 'stamp', file: rest[0]! };
+  }
   if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
 
   const run: Extract<Command, { kind: 'run' }> = {
@@ -183,6 +196,7 @@ export function parseArgs(args: string[]): Command {
     timeoutMs: 15_000,
     quiet: false,
     sign: true,
+    stamp: false,
   };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -191,6 +205,7 @@ export function parseArgs(args: string[]): Command {
     else if (a === '--no-evidence') run.evidence = false;
     else if (a === '--no-save') run.runs = null;
     else if (a === '--no-sign') run.sign = false;
+    else if (a === '--stamp') run.stamp = true;
     else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(
@@ -211,5 +226,8 @@ export function parseArgs(args: string[]): Command {
   }
   if (run.demo && run.app !== null) throw new UsageError('Pass an app file or --demo, not both');
   if (!run.demo && run.app === null) throw new UsageError('prova run needs an app file, or --demo');
+  if (run.stamp && !run.sign) throw new UsageError('--stamp stamps a signed report: leave out --no-sign');
+  if (run.stamp && run.json === null && run.runs === null)
+    throw new UsageError('--stamp needs a report to stamp: add --json, or keep the run');
   return run;
 }

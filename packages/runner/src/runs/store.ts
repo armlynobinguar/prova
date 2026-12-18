@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Keypair } from '@stellar/stellar-sdk';
 import { sealOf } from '../sign/seal.ts';
 import { withSignature } from '../sign/signature.ts';
+import type { ReportStamp } from '../stamp/stamp.ts';
 import type { RunReport } from '../types.ts';
 import { summarize, type RunOrigin, type RunSummary, type StoredRun } from './types.ts';
 
@@ -67,6 +68,15 @@ export class RunStore {
     // The id comes from a URL: anything but an id could name a file somewhere else.
     if (!ID.test(id)) return null;
     return this.read(`${id}.json`);
+  }
+
+  /** Puts a stamp in a kept run, leaving its signature as it is. Null when there is no such run. */
+  async addStamp(id: string, stamp: ReportStamp): Promise<StoredRun | null> {
+    const run = await this.get(id);
+    if (!run) return null;
+    const stamped = { ...run, stamp };
+    await writeFile(join(this.dir, `${id}.json`), JSON.stringify(stamped));
+    return stamped;
   }
 
   private async prepare(): Promise<void> {

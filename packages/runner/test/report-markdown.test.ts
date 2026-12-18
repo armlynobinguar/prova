@@ -10,6 +10,18 @@ beforeAll(async () => {
 });
 
 describe('toMarkdown', () => {
+  it('links the stamp, when there is one', async () => {
+    const md = toMarkdown(await runApp(demoApp(), { only: ['sep1.toml'] }), {
+      seal: {
+        signer: 'GX',
+        digest: 'cd'.repeat(32),
+        file: 'prova.json',
+        stamp: { ledger: 9, explorer: 'https://x.test/tx' },
+      },
+    });
+    expect(md).toContain('· [stamped on testnet](https://x.test/tx) in ledger 9 ·');
+  });
+
   it('ends with who signed it, when it was signed', async () => {
     const signer = `G${'A'.repeat(55)}`;
     const md = toMarkdown(await runApp(demoApp(), { only: ['sep1.toml'] }), {
