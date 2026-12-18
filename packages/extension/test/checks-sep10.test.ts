@@ -54,7 +54,9 @@ describe('SEP-10 checks', () => {
       );
     const key = Keypair.random().publicKey();
     expect(ask(`account=${key}`).account?.ok).toBe(true);
-    expect(ask(`account=${key.slice(0, -1)}A`).account?.ok).toBe(false);
+    // Another last character breaks the checksum. It must differ: a key can already end in A.
+    const broken = `${key.slice(0, -1)}${key.endsWith('A') ? 'B' : 'A'}`;
+    expect(ask(`account=${broken}`).account?.ok).toBe(false);
     const refused = ask(`account=${key}&home_domain=testanchor.stellar.org`, {
       status: 400,
       responseBody: { error: 'home_domain must be localhost:8080' },
