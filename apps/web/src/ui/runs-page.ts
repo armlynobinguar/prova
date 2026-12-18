@@ -208,7 +208,8 @@ function runRow(r: RunSummary, now: number): HTMLElement {
 /** A line under the verdict: signed, unsigned, or a warning that it can't be trusted. */
 function sealNote(r: RunSummary): HTMLElement {
   const seal = sealView(r.seal);
-  return h('small', { class: `seal-note is-${seal.tone}`, title: seal.detail }, seal.label);
+  const stamped = r.seal?.stamp ? ' · stamped' : '';
+  return h('small', { class: `seal-note is-${seal.tone}`, title: seal.detail }, seal.label + stamped);
 }
 
 function aside({ status, list, app }: RunsView, refused: LatestOutcome[], act: RunsActions): HTMLElement {

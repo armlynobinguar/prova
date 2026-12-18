@@ -40,6 +40,7 @@ export class Dashboard {
   /** The two runs being compared. Runs never change, so they're kept once read. */
   private pair: [StoredRun | null, StoredRun | null] = [null, null];
   private catalog: ScenarioCatalog | null = null;
+  private stamping: { id: string; error: string | null } | null = null;
   private settings: SettingsView | null = null;
   /** The settings form as edited, or null when it shows what is saved. */
   private settingsDraft: Settings | null = null;
@@ -129,7 +130,7 @@ export class Dashboard {
       case 'runs':
         return this.list;
       case 'run':
-        return [this.run?.id, this.list?.runs.length];
+        return [this.run?.id, this.list?.runs.length, this.stamping];
       case 'compare':
         return [this.pair.map((r) => r?.id), this.list?.runs.length];
       case 'scenarios':
@@ -143,6 +144,19 @@ export class Dashboard {
       default:
         return null;
     }
+  }
+
+  private async stampRun(id: string): Promise<void> {
+    this.stamping = { id, error: null };
+    this.draw();
+    try {
+      this.run = await this.data.stampRun(id);
+      this.list = await this.data.runs();
+      this.stamping = null;
+    } catch (e) {
+      this.stamping = { id, error: e instanceof Error ? e.message : String(e) };
+    }
+    this.draw();
   }
 
   private async readRun(id: string): Promise<StoredRun | null> {
@@ -418,6 +432,13 @@ export class Dashboard {
           now,
           previous: summary ? previousRun(list.runs, summary) : null,
           summary: summary ?? null,
+          stamp: status.canStamp
+            ? {
+                go: () => void this.stampRun(run.id),
+                busy: this.stamping?.id === run.id && this.stamping.error === null,
+                error: this.stamping?.id === run.id ? this.stamping.error : null,
+              }
+            : null,
         },
         (only) => void this.launch(only),
       );

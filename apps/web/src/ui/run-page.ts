@@ -26,6 +26,8 @@ export interface RunView {
   previous?: RunSummary | null;
   /** The run as the list has it: its seal says whether it is as it was signed. */
   summary?: RunSummary | null;
+  /** Stamps the run on testnet; null where the dashboard can't. */
+  stamp?: { go: () => void; busy: boolean; error: string | null } | null;
 }
 
 /** The scenario asked for, or the first refused one, or the first. */
@@ -57,7 +59,7 @@ export function runPage(view: RunView, run: (only: string[]) => void): HTMLEleme
 }
 
 function toolbar(
-  { status, run, report, now, previous, summary }: RunView,
+  { status, run, report, now, previous, summary, stamp }: RunView,
   rerun: (only: string[]) => void,
 ): HTMLElement {
   const refused = run.report.results.filter((r) => r.verdict === 'refused').map((r) => r.id);
@@ -76,6 +78,7 @@ function toolbar(
       ),
       verdictChip(run.report),
       sealChip(summary),
+      stampChip(summary),
       h(
         'span',
         { class: 'dim' },
@@ -92,6 +95,21 @@ function toolbar(
           'a',
           { class: 'btn', href: hrefOf({ page: 'compare', before: previous.id, after: run.id }) },
           `Compare with run ${previous.number}`,
+        ),
+      stamp &&
+        summary?.seal?.state === 'signed' &&
+        !summary.seal.stamp &&
+        h(
+          'button',
+          {
+            type: 'button',
+            id: 'stamp-run',
+            class: 'btn',
+            disabled: stamp.busy,
+            title: 'Put this run’s signed digest on the Stellar testnet, as a public timestamp',
+            onclick: stamp.go,
+          },
+          stamp.busy ? 'Stamping…' : 'Stamp on testnet',
         ),
       h('a', { class: 'btn', href: report.json, download: `prova-run-${run.number}.json` }, 'Download JSON'),
       h('a', { class: 'btn', href: report.html }, 'Open report'),
@@ -110,6 +128,8 @@ function toolbar(
         ),
     ),
     status.job && status.job.state !== 'done' && h('div', { class: 'bar-in' }, jobState(status.job)),
+    stamp?.error &&
+      h('div', { class: 'bar-in' }, h('p', { class: 'alert', role: 'alert' }, `Not stamped: ${stamp.error}`)),
     sealView(summary?.seal).broken &&
       h(
         'div',
@@ -122,6 +142,17 @@ function toolbar(
 function sealChip(summary: RunSummary | null | undefined): HTMLElement {
   const seal = sealView(summary?.seal);
   return h('span', { class: `chip chip-seal is-${seal.tone}`, title: seal.detail }, seal.label);
+}
+
+/** Where the run was stamped on testnet, as a link anyone can follow. */
+function stampChip(summary: RunSummary | null | undefined): HTMLElement | null {
+  const stamp = summary?.seal?.stamp;
+  if (!stamp) return null;
+  return h(
+    'a',
+    { class: 'chip chip-seal is-ok', href: stamp.explorer, rel: 'noreferrer', target: '_blank' },
+    `Stamped · ledger ${stamp.ledger}`,
+  );
 }
 
 function scenarios(run: StoredRun, current: string): HTMLElement {
