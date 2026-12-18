@@ -48,4 +48,5 @@ export { defaultAuthRules, FUTURENET_PASSPHRASE, type AuthRules } from './sep10/
 export { defaultFaultRules, type FaultRules, type Outage } from './faults/rules.ts';
 export { coreScenarios } from './scenarios/core.ts';
 export { ScenarioEngine, type ActiveScenario } from './scenarios/engine.ts';
+export { describeTrigger } from './scenarios/triggers.ts';
 export type { Action, Levers, Scenario, ScenarioCode, Step, StepRecord, Trigger } from './scenarios/types.ts';

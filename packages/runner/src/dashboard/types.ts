@@ -1,4 +1,10 @@
+import type { Scenario } from '@prova/anchor';
 import type { RunSummary } from '../runs/types.ts';
+import type { BrokenScenario } from '../setup/scenario-store.ts';
+import type { CustomScenario } from '../setup/scenario.ts';
+import type { Settings, SettingSpec } from '../setup/settings.ts';
+
+export type { BrokenScenario, CustomScenario, Settings, SettingSpec };
 import type { Verdict } from '../types.ts';
 
 /** A run the dashboard started, as it goes. */
@@ -28,4 +34,38 @@ export interface RunList {
   runs: RunSummary[];
   /** Files in the folder that aren't runs this version can read. */
   unreadable: number;
+}
+
+/** One scenario as the scenarios page shows it. */
+export interface CatalogEntry {
+  id: string;
+  code: string;
+  group: string;
+  name: string;
+  does: string;
+  expect: string;
+  /** True for one you wrote. */
+  custom: boolean;
+  /** The core scenario whose check judges it, for one you wrote. */
+  checkAs?: string;
+  /** Its steps in words: when each fires and what it changes. */
+  story: { name: string; when: string; did: string[] }[];
+  /** The scenario itself, to start a new one from. */
+  source: Scenario | CustomScenario;
+}
+
+/** `data/scenarios.json`. */
+export interface ScenarioCatalog {
+  scenarios: CatalogEntry[];
+  /** Files in .prova/scenarios that aren't scenarios Prova can run. */
+  broken: BrokenScenario[];
+}
+
+/** `data/settings.json`: what each run's anchor starts from. */
+export interface SettingsView {
+  specs: SettingSpec[];
+  /** Only the ones changed from the default. */
+  values: Settings;
+  /** Why the saved file couldn't be read, when it couldn't. Runs use the defaults meanwhile. */
+  problem: string | null;
 }
