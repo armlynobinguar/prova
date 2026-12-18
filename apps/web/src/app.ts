@@ -1,6 +1,7 @@
 import { fill, h } from '@prova/playground/dom';
 import type {
   DashboardStatus,
+  ReceiverCheck,
   RunList,
   ScenarioCatalog,
   Settings,
@@ -13,6 +14,7 @@ import { previousRun } from './model/compare.ts';
 import { appsIn, standing } from './model/now.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
 import { renderPlace } from './ui/header.ts';
+import { callbacksPage } from './ui/callbacks-page.ts';
 import { comparePage } from './ui/compare-page.ts';
 import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
@@ -41,6 +43,14 @@ export class Dashboard {
   private settingsDraft: Settings | null = null;
   private settingsProblems: string[] = [];
   private settingsSaved = false;
+  /** Undefined until asked; null where nothing can be checked. */
+  private signingKey: string | null | undefined = undefined;
+  private receiver = {
+    url: 'http://localhost:3000/callbacks',
+    check: null as ReceiverCheck | null,
+    checking: false,
+    error: null as string | null,
+  };
   /** Why the last look failed: nothing on the page can be trusted to be current. */
   private problem: string | null = null;
   /** Why a run didn't start. The page itself is fine. */
@@ -85,6 +95,8 @@ export class Dashboard {
           : await Promise.all([this.readRun(route.before), this.readRun(route.after)]);
       const catalog = route.page === 'scenarios' ? await this.data.scenarios() : this.catalog;
       const settings = route.page === 'settings' ? await this.data.settings() : this.settings;
+      if (route.page === 'callbacks' && this.signingKey === undefined)
+        this.signingKey = await this.data.callbackKey();
       if (hrefOf(route) !== hrefOf(this.route)) return; // Moved on while reading: that look will draw.
       Object.assign(this, { status, list, run, pair, catalog, settings, problem: null });
     } catch (e) {
@@ -116,6 +128,8 @@ export class Dashboard {
         return [this.catalog, this.list];
       case 'settings':
         return [this.settings, this.settingsProblems, this.settingsSaved];
+      case 'callbacks':
+        return [this.signingKey, this.receiver.check, this.receiver.checking, this.receiver.error];
       default:
         return null;
     }
@@ -152,6 +166,20 @@ export class Dashboard {
     }
     this.draw();
     if (this.settingsProblems.length) document.getElementById('settings-problems')?.focus();
+  }
+
+  private async checkReceiver(): Promise<void> {
+    const r = this.receiver;
+    Object.assign(r, { checking: true, error: null });
+    this.draw();
+    try {
+      r.check = await this.data.checkReceiver(r.url);
+    } catch (e) {
+      r.error = e instanceof Error ? e.message : String(e);
+    }
+    r.checking = false;
+    this.draw();
+    document.getElementById(r.error ? 'receiver-url' : 'probes-h')?.focus();
   }
 
   private async launch(only: string[] | null): Promise<void> {
@@ -235,6 +263,13 @@ export class Dashboard {
           },
         );
       }
+      if (route.page === 'callbacks')
+        return this.signingKey === undefined
+          ? null
+          : callbacksPage(
+              { signingKey: this.signingKey, ...this.receiver },
+              { url: (url) => (this.receiver.url = url), check: () => void this.checkReceiver() },
+            );
       if (route.page === 'compare') {
         const [before, after] = this.pair;
         if (!before || !after) return noSuchRun();
