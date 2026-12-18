@@ -22,6 +22,7 @@ import { readSetup, type Setup } from '../setup/load.ts';
 import { reportKey, stampKey, type ReportKey } from '../sign/keys.ts';
 import { StampError, stampSigned } from '../stamp/attach.ts';
 import { HorizonError, horizonFromEnv } from '../stamp/horizon.ts';
+import type { ReportStamp } from '../stamp/stamp.ts';
 import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
@@ -97,13 +98,34 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
       io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
     }
   }
-  const json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
+  let json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
   const signed =
     key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
   const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
   const seal = source?.signature
     ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
     : undefined;
+  // Stamped before anything is written, so every report can say where. The JSON report if there is one, else the run.
+  if (c.stamp && seal) {
+    try {
+      const { key: from } = await stampKeyOrSay(io);
+      if (signed && json) {
+        const stamped = await stampSigned(JSON.parse(json) as object, from, horizonFromEnv());
+        json = `${JSON.stringify(stamped, null, 2)}\n`;
+        Object.assign(seal, { stamp: stamped.stamp });
+      } else if (kept) {
+        const { stamp: put } = await stampSigned(kept.run, from, horizonFromEnv());
+        await new RunStore(resolve(io.cwd, c.runs!)).addStamp(kept.run.id, put);
+        Object.assign(seal, { stamp: put });
+      }
+      const put = (seal as { stamp?: ReportStamp }).stamp;
+      if (put && !c.quiet) io.out(`Stamped on testnet in ledger ${put.ledger}: ${put.explorer}\n`);
+    } catch (e) {
+      if (!(e instanceof StampError) && !(e instanceof HorizonError)) throw e;
+      // The verdicts stand without the stamp: say so, and let `prova stamp` try again later.
+      io.err(`prova: couldn’t stamp on testnet: ${e.message}. Try again with prova stamp.\n`);
+    }
+  }
   for (const [file, text] of [
     [c.html, () => toHtml(report, seal ? { seal } : {})],
     [c.json, () => json!],

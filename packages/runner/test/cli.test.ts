@@ -223,6 +223,33 @@ describe('prova verify', () => {
   });
 });
 
+describe('prova run --stamp', () => {
+  it('stamps the JSON report, or else the kept run, and goes on when testnet is down', async () => {
+    const fake = fakeHorizon();
+    const served = await serveFake(fake);
+    Object.assign(process.env, served.env);
+    try {
+      const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--stamp');
+      expect(r.out).toMatch(/Stamped on testnet in ledger 1001/);
+      const file = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as { stamp?: unknown };
+      expect(file.stamp).toBeDefined();
+
+      await prova('run', '--demo', '--only', 'sep1.toml', '--stamp');
+      const store = new RunStore(join(dir, '.prova', 'runs'));
+      const [newest] = (await store.list()).runs;
+      expect(newest!.seal?.stamp?.ledger).toBe(1002);
+    } finally {
+      await served.close();
+    }
+    // Nothing answers there now.
+    const down = await prova('run', '--demo', '--only', 'sep1.toml', '--stamp');
+    expect(down.code).toBe(0);
+    expect(down.err).toMatch(/couldn’t stamp on testnet: .*Try again with prova stamp/);
+    delete process.env.PROVA_STAMP_HORIZON_URL;
+    delete process.env.PROVA_STAMP_FRIENDBOT_URL;
+  });
+});
+
 describe('prova stamp', () => {
   it('puts a signed report on testnet and writes the stamp into it', async () => {
     const fake = fakeHorizon();

@@ -18,6 +18,8 @@ export type Command =
       quiet: boolean;
       /** Sign the JSON report and the kept run. Off with --no-sign. */
       sign: boolean;
+      /** Stamp the signed JSON report, or else the kept run, on testnet. */
+      stamp: boolean;
     }
   | {
       kind: 'dashboard';
@@ -62,6 +64,7 @@ Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --no-save                 Don't keep it
   --no-sign                 Don't sign the JSON report or the kept run (signed with PROVA_REPORT_SECRET,
                             or a key kept in .prova/keys)
+  --stamp                   Put the signed report's digest on the Stellar testnet, as a public timestamp
   --timeout <seconds>       Real time each scenario gets (default 15)
   --quiet                   Print only the totals
 
@@ -190,6 +193,7 @@ export function parseArgs(args: string[]): Command {
     timeoutMs: 15_000,
     quiet: false,
     sign: true,
+    stamp: false,
   };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -198,6 +202,7 @@ export function parseArgs(args: string[]): Command {
     else if (a === '--no-evidence') run.evidence = false;
     else if (a === '--no-save') run.runs = null;
     else if (a === '--no-sign') run.sign = false;
+    else if (a === '--stamp') run.stamp = true;
     else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(
@@ -218,5 +223,8 @@ export function parseArgs(args: string[]): Command {
   }
   if (run.demo && run.app !== null) throw new UsageError('Pass an app file or --demo, not both');
   if (!run.demo && run.app === null) throw new UsageError('prova run needs an app file, or --demo');
+  if (run.stamp && !run.sign) throw new UsageError('--stamp stamps a signed report: leave out --no-sign');
+  if (run.stamp && run.json === null && run.runs === null)
+    throw new UsageError('--stamp needs a report to stamp: add --json, or keep the run');
   return run;
 }
