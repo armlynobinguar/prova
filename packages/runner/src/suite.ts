@@ -1,8 +1,9 @@
-import { coreScenarios, loadConfig } from '@prova/anchor';
+import { coreScenarios, loadConfig, type Scenario } from '@prova/anchor';
 import { Keypair } from '@stellar/stellar-sdk';
 import { checkFor } from './checks/index.ts';
 import { ANCHOR_URL } from './harness.ts';
 import { runScenario, type RunOptions } from './run.ts';
+import type { CustomScenario } from './setup/scenario.ts';
 import type { AppUnderTest, RunReport, ScenarioResult } from './types.ts';
 
 export interface SuiteOptions extends RunOptions {
@@ -12,14 +13,14 @@ export interface SuiteOptions extends RunOptions {
   onResult?: (result: ScenarioResult, index: number, total: number) => void;
 }
 
-/** The ids of the core scenarios, in the order they run. */
-export function scenarioIds(): string[] {
+/** The ids of the core scenarios, then of `extra` ones you wrote, in the order they run. */
+export function scenarioIds(extra: readonly Scenario[] = []): string[] {
   const config = loadConfig({
     PROVA_PUBLIC_URL: ANCHOR_URL,
     PROVA_SIGNING_SECRET: Keypair.random().secret(),
     PROVA_JWT_SECRET: 'x'.repeat(48),
   });
-  return coreScenarios(config).map((s) => s.id);
+  return [...coreScenarios(config), ...extra].map((s) => s.id);
 }
 
 /**
@@ -28,7 +29,7 @@ export function scenarioIds(): string[] {
  * evidence behind it.
  */
 export async function runApp(app: AppUnderTest, o: SuiteOptions = {}): Promise<RunReport> {
-  const all = scenarioIds();
+  const all = scenarioIds(o.scenarios);
   const unknown = (o.only ?? []).filter((id) => !all.includes(id));
   if (unknown.length) throw new Error(`No scenario called ${unknown.join(', ')}. Known: ${all.join(', ')}`);
   const ids = o.only ? all.filter((id) => o.only!.includes(id)) : all;
@@ -45,7 +46,8 @@ export async function runApp(app: AppUnderTest, o: SuiteOptions = {}): Promise<R
       name: s.name,
       does: s.does,
       expect: s.expect,
-      ...checkFor(s.id)(run.evidence),
+      ...(o.scenarios?.some((c) => c.id === s.id) ? { custom: true } : {}),
+      ...checkFor((s as CustomScenario).checkAs ?? s.id)(run.evidence),
       durationMs: run.durationMs,
       virtualMs: run.virtualMs,
       evidence: run.evidence,

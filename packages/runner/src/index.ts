@@ -23,3 +23,14 @@ export { summarize, type RunOrigin, type RunSummary, type StoredRun } from './ru
 export { toHtml } from './report/html.ts';
 export { toJson } from './report/json.ts';
 export { refusals, resultLine, totals } from './report/text.ts';
+export { PROVA_DIR } from './setup/files.ts';
+export { checkSettings, SETTINGS, type Settings, type SettingSpec } from './setup/settings.ts';
+export { SettingsError, SettingsStore } from './setup/settings-store.ts';
+export {
+  checkScenario,
+  coreCatalog,
+  leverDefaults,
+  YOUR_GROUP,
+  type CustomScenario,
+} from './setup/scenario.ts';
+export { ScenarioError, ScenarioStore, type BrokenScenario } from './setup/scenario-store.ts';

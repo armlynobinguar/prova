@@ -5,6 +5,7 @@ import { VirtualClock } from './clock.ts';
 import { ANCHOR_URL, APP_URL, createHarness } from './harness.ts';
 import { RunOrder } from './order.ts';
 import { pacer, WARPS } from './pacing.ts';
+import type { CustomScenario } from './setup/scenario.ts';
 import type { AppUnderTest, DeliveredCallback, Evidence, Note, RunContext } from './types.ts';
 
 export interface RunOptions {
@@ -14,6 +15,8 @@ export interface RunOptions {
   env?: Record<string, string>;
   /** Where the virtual clock starts. */
   clockStart?: number;
+  /** Scenarios you wrote, runnable by id next to the core ones. */
+  scenarios?: CustomScenario[];
 }
 
 export interface ScenarioRun {
@@ -56,6 +59,7 @@ export async function runScenario(
     onCall: (call) => order.add(`call:${call.id}`),
     onCallback: (id) => order.add(`callback:${id}`),
     ...(o.env ? { env: o.env } : {}),
+    ...(o.scenarios?.length ? { extra: o.scenarios } : {}),
     deliver: async (url, init) => {
       const text = typeof init.body === 'string' ? init.body : '';
       let body: unknown = text;
@@ -78,7 +82,8 @@ export async function runScenario(
     throw new Error(`No scenario called ${scenarioId}`);
   }
 
-  const pace = pacer(clock, WARPS[scenario.id]);
+  // A scenario judged like a core one gets the same pauses: its check relies on them.
+  const pace = pacer(clock, WARPS[(scenario as CustomScenario).checkAs ?? scenario.id]);
   const anchorFetch = bridgeFetch(harness.app, ANCHOR_URL, (req, res) => {
     const before = pace.records.length;
     pace.after(req, res);
