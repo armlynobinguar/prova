@@ -131,6 +131,11 @@ hand:
 Commit `.prova/settings.json` and `.prova/scenarios` if your team should share them. Keep `.prova/runs` out:
 Prova writes a `.gitignore` there.
 
+## Signed reports
+
+Every JSON report and kept run is signed, and `prova verify prova.json` says whether it is still exactly what was
+signed. [How signing works](SIGNING.md).
+
 ## Reports and CI
 
 | Option              | What it does                                                                            |

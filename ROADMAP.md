@@ -18,7 +18,8 @@ Each day is one branch and one pull request.
 - [x] **Day 8 · Browser extension.** DevTools panel, popup, welcome page. Built ahead of days 6 and 7, as it
       needs neither.
 - [ ] **Day 9 · Trust and CI.** Signed reports anchored on testnet, verify page, share links. Done ahead: the
-      GitHub Action, JUnit and Markdown reports, and `useprova` ready for npm.
+      GitHub Action, JUnit and Markdown reports, and `useprova` ready for npm. Done: signed reports and
+      `prova verify`.
 - [ ] **Day 10 · Launch.** Landing, docs, onboarding, states, deploy, demo.
 
 Later: reverse mode (test an anchor), SEP-24 and SEP-6, chaos mode, record and replay, hosted plans.

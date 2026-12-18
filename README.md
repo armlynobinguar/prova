@@ -119,7 +119,9 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
   the wrong memo. It works with any anchor, and can send a tab to Prova with no change to your app.
 - **See exactly what your app sent.** Every request is kept with its SEP, status, timing, body and
   account, ready for a check to judge.
-- **Trust the run.** KYC and quotes are deterministic: the same inputs give the same answers, every time.
+- **Trust the run.** KYC and quotes are deterministic: the same inputs give the same answers, every time. Every
+  report is signed, so no verdict can be changed unseen: `npx useprova verify prova.json`.
+  [How signing works](docs/SIGNING.md).
 - **Stay safe.** Prova only runs on test networks and refuses the public network at startup. It never
   holds real funds.
 
@@ -140,7 +142,8 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 - [x] Web app: scenarios, settings, callback checker, run comparison and a scenario editor
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
-- [ ] Signed reports anchored on testnet, a verify page and share links
+- [x] Signed reports, and `useprova verify`
+- [ ] Reports anchored on testnet, a verify page and share links
 - [ ] Launch
 
 Day by day in [ROADMAP.md](ROADMAP.md).

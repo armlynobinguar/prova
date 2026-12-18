@@ -43,8 +43,9 @@ the job's summary, and the reports are uploaded as `prova-report`. The job fails
 | `fail-on-refused`   | `true`         | `false` reports refusals and lets the job pass, to start on an app that isn't there yet |
 | `comment`           | `true`         | `false` keeps the verdicts off the pull request                                         |
 | `artifact-name`     | `prova-report` | The name of the uploaded reports. Empty uploads none                                    |
+| `report-secret`     | none           | A Stellar seed from a secret, to [sign the reports](SIGNING.md). Empty signs nothing    |
 
-Outputs: `struck`, `refused`, and `reports`, the folder with `prova.html`, `prova.json`, `prova.xml` and `prova.md`.
+Outputs: `struck`, `refused`, `signer` (empty when unsigned), and `reports`, the folder with `prova.html`, `prova.json`, `prova.xml` and `prova.md`.
 
 Without a `version` it runs the `useprova` in your `package.json`, or the latest if there is none. Installing it keeps
 a new scenario from failing a pull request that has nothing to do with it.
@@ -56,6 +57,9 @@ Good to know:
   code with your repository's permissions.
 - **What sees your token.** Only the step that comments. The one that runs your app gets none.
 - **Several apps.** Each app file has a comment of its own. Give each job its own `artifact-name`.
+- **Signed reports.** Make a seed with `npx useprova keys`, keep it as a repository secret and pass it as
+  `report-secret: ${{ secrets.PROVA_REPORT_SECRET }}`. Anyone can then check a report from the artifact with
+  `npx useprova verify prova.json --signer <its account>`.
 
 ## Anywhere else
 
