@@ -124,3 +124,15 @@ export class Horizon {
     };
   }
 }
+
+/**
+ * Where stamps go, from the environment: testnet unless PROVA_STAMP_HORIZON_URL
+ * and PROVA_STAMP_FRIENDBOT_URL point elsewhere, e.g. at a testnet of your own
+ * or a fake one in tests.
+ */
+export function horizonFromEnv(env: Record<string, string | undefined> = process.env): HorizonOptions {
+  return {
+    ...(env.PROVA_STAMP_HORIZON_URL ? { horizonUrl: env.PROVA_STAMP_HORIZON_URL } : {}),
+    ...(env.PROVA_STAMP_FRIENDBOT_URL ? { friendbotUrl: env.PROVA_STAMP_FRIENDBOT_URL } : {}),
+  };
+}

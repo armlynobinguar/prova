@@ -19,7 +19,9 @@ import { RunStore } from '../runs/store.ts';
 import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
-import { reportKey, type ReportKey } from '../sign/keys.ts';
+import { reportKey, stampKey, type ReportKey } from '../sign/keys.ts';
+import { StampError, stampSigned } from '../stamp/attach.ts';
+import { HorizonError, horizonFromEnv } from '../stamp/horizon.ts';
 import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
@@ -122,16 +124,43 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   return report.refused > 0 ? 1 : 0;
 }
 
-/** Checks a signed report or kept run, and says what it found. */
-function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
-  const path = resolve(io.cwd, c.file);
-  let value: unknown;
+/** Reads a report or kept run as JSON, or a usage error naming the file. */
+function readReportFile(io: CliIo, file: string): { path: string; value: unknown } {
+  const path = resolve(io.cwd, file);
   try {
-    value = JSON.parse(readFileSync(path, 'utf8'));
+    return { path, value: JSON.parse(readFileSync(path, 'utf8')) as unknown };
   } catch (e) {
     const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
     throw new UsageError(missing ? `No file at ${path}` : `${path} isn’t JSON`);
   }
+}
+
+/** Stamps a signed report on testnet, and writes the stamp into the file. */
+async function stamp(c: Extract<Command, { kind: 'stamp' }>, io: CliIo): Promise<number> {
+  const { path, value } = readReportFile(io, c.file);
+  const { key } = await stampKeyOrSay(io);
+  io.out(`Stamping on testnet from ${key.publicKey()}…\n`);
+  try {
+    const stamped = await stampSigned(value as object, key, horizonFromEnv());
+    writeFileSync(path, `${JSON.stringify(stamped, null, 2)}\n`);
+    io.out(`✓ Stamped in ledger ${stamped.stamp.ledger}: ${stamped.stamp.explorer}\n`);
+    return 0;
+  } catch (e) {
+    if (!(e instanceof StampError) && !(e instanceof HorizonError)) throw e;
+    io.err(`✗ ${e.message}\n`);
+    return 1;
+  }
+}
+
+async function stampKeyOrSay(io: CliIo): Promise<ReportKey> {
+  return stampKey(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
+}
+
+/** Checks a signed report or kept run, and says what it found. */
+function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
+  const { value } = readReportFile(io, c.file);
   const v = verifySigned(value, c.signer ? { signer: c.signer } : {});
   if (!v.ok) {
     io.err(`✗ ${v.message}\n`);
@@ -265,6 +294,8 @@ export async function main(args: string[], io: CliIo): Promise<number> {
         return await list(io);
       case 'verify':
         return verify(command, io);
+      case 'stamp':
+        return await stamp(command, io);
       case 'init':
         return init(command.file, io);
       case 'run':

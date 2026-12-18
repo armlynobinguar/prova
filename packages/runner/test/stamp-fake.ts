@@ -1,4 +1,6 @@
 import { Networks, TransactionBuilder, type Transaction } from '@stellar/stellar-sdk';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Fetch } from '../src/stamp/horizon.ts';
 
 /**
@@ -13,7 +15,7 @@ export function fakeHorizon() {
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
   const fetch: Fetch = async (url, init) => {
     const u = new URL(url);
-    if (u.host === 'friendbot.test') {
+    if (u.host === 'friendbot.test' || u.pathname === '/friendbot/') {
       accounts.set(u.searchParams.get('addr')!, 5000n << 32n);
       return json(200, {});
     }
@@ -57,5 +59,28 @@ export function fakeHorizon() {
     txs,
     /** Makes the next submission fail with this result code. */
     refuse: (code: string) => (refuseNext = code),
+  };
+}
+
+/** Serves a fake Horizon over HTTP, for code that only takes URLs. Friendbot is at /friendbot. */
+export async function serveFake(fake: ReturnType<typeof fakeHorizon>) {
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', async () => {
+      const body = Buffer.concat(chunks).toString();
+      const answer = await fake.options.fetch(`http://${req.headers.host}${req.url}`, {
+        method: req.method ?? 'GET',
+        ...(body ? { body } : {}),
+      });
+      res.writeHead(answer.status, { 'content-type': 'application/json' });
+      res.end(await answer.text());
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    env: { PROVA_STAMP_HORIZON_URL: url, PROVA_STAMP_FRIENDBOT_URL: `${url}/friendbot` },
+    close: () => new Promise<void>((done) => server.close(() => done())),
   };
 }

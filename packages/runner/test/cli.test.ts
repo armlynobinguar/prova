@@ -10,6 +10,7 @@ import { main } from '../src/cli/main.ts';
 import type { DashboardStatus, RunList } from '../src/dashboard/types.ts';
 import { RunStore } from '../src/runs/store.ts';
 import { verifySigned } from '../src/sign/signature.ts';
+import { fakeHorizon, serveFake } from './stamp-fake.ts';
 import type { RunReport } from '../src/types.ts';
 
 let dir: string;
@@ -219,6 +220,35 @@ describe('prova verify', () => {
     expect((await prova('verify', 'missing.json')).code).toBe(2);
     expect((await prova('verify', 'r.json', '--signer', 'nope')).code).toBe(2);
     expect((await prova('verify')).code).toBe(2);
+  });
+});
+
+describe('prova stamp', () => {
+  it('puts a signed report on testnet and writes the stamp into it', async () => {
+    const fake = fakeHorizon();
+    const served = await serveFake(fake);
+    Object.assign(process.env, served.env);
+    try {
+      await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json');
+      const r = await prova('stamp', 'r.json');
+      expect(r.code).toBe(0);
+      expect(r.out).toMatch(
+        /✓ Stamped in ledger 1001: https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}/,
+      );
+      const file = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as { stamp: { txHash: string } };
+      expect(fake.txs.has(file.stamp.txHash)).toBe(true);
+      expect((await prova('verify', 'r.json')).code).toBe(0);
+
+      await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'u.json', '--no-sign');
+      const unsigned = await prova('stamp', 'u.json');
+      expect(unsigned.code).toBe(1);
+      expect(unsigned.err).toBe('✗ Only a signed report can be stamped: The report isn’t signed\n');
+      expect((await prova('stamp')).code).toBe(2);
+    } finally {
+      delete process.env.PROVA_STAMP_HORIZON_URL;
+      delete process.env.PROVA_STAMP_FRIENDBOT_URL;
+      await served.close();
+    }
   });
 });
 

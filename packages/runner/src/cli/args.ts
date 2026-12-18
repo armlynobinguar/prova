@@ -29,6 +29,7 @@ export type Command =
       timeoutMs: number;
     }
   | { kind: 'verify'; file: string; signer: string | null }
+  | { kind: 'stamp'; file: string }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
   | { kind: 'anchor'; port: number | null }
@@ -45,6 +46,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
   prova verify <report.json> Check a signed report or kept run is exactly what was signed
+  prova stamp <report.json>  Put a signed report's digest on the Stellar testnet, as a public timestamp
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
   prova anchor              Start the mock anchor, with its playground, for your app to call
   prova keys                Print a signing key and a JWT secret, to give the anchor the same ones each time
@@ -167,6 +169,11 @@ export function parseArgs(args: string[]): Command {
   }
   if (command === 'dashboard') return parseDashboard(rest);
   if (command === 'verify') return parseVerify(rest);
+  if (command === 'stamp') {
+    if (rest.length !== 1 || rest[0]!.startsWith('-'))
+      throw new UsageError('prova stamp takes one signed report, e.g. prova stamp prova.json');
+    return { kind: 'stamp', file: rest[0]! };
+  }
   if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
 
   const run: Extract<Command, { kind: 'run' }> = {
