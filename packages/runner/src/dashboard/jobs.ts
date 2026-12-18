@@ -1,3 +1,4 @@
+import type { Keypair } from '@stellar/stellar-sdk';
 import { originOf } from '../runs/origin.ts';
 import type { RunStore } from '../runs/store.ts';
 import type { Setup } from '../setup/load.ts';
@@ -13,6 +14,8 @@ export interface JobsOptions {
   timeoutMs?: number;
   /** Reads your settings and scenarios afresh for each run. Without it, runs use Prova's defaults. */
   setup?: () => Promise<Pick<Setup, 'settings' | 'scenarios'>>;
+  /** The key each run is signed with, asked for once a run is done. Without it, runs are kept unsigned. */
+  key?: () => Promise<Keypair>;
 }
 
 /** Why a run couldn't start. The message is for the person who asked for it. */
@@ -92,7 +95,8 @@ export class Jobs {
       });
       const origin = originOf(cwd, { source: 'dashboard' });
       const changed = Object.keys(settings).length > 0;
-      job.runId = (await store.save(report, { ...origin, ...(changed ? { settings } : {}) })).id;
+      const key = await this.o.key?.();
+      job.runId = (await store.save(report, { ...origin, ...(changed ? { settings } : {}) }, key)).id;
       job.state = 'done';
     } catch (e) {
       job.error = e instanceof Error ? e.message : String(e);

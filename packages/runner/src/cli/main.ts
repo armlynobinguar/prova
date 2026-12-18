@@ -181,7 +181,15 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
   const prova = resolve(io.cwd, PROVA_DIR);
   const jobs =
-    load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
+    load &&
+    new Jobs({
+      store,
+      load,
+      cwd: io.cwd,
+      timeoutMs: c.timeoutMs,
+      setup: () => readSetup(io.cwd),
+      key: async () => (await reportKey(io.cwd)).key,
+    });
   const setup = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
   // Signs like your local anchor when PROVA_SIGNING_SECRET is set, so a receiver set up for it passes as is.
   const given = process.env.PROVA_SIGNING_SECRET ?? '';
