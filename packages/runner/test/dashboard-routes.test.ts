@@ -62,7 +62,12 @@ describe('dataRoutes', () => {
 
   it('only shows runs when it has no app', async () => {
     const viewer = dataRoutes({ store, jobs: null, app: null });
-    expect(await json('/status.json', viewer)).toEqual({ mode: 'live', app: null, job: null });
+    expect(await json('/status.json', viewer)).toEqual({
+      mode: 'live',
+      app: null,
+      job: null,
+      canStamp: false,
+    });
     expect((await post('{}', viewer)).status).toBe(409);
   });
 });

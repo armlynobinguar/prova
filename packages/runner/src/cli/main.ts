@@ -279,6 +279,7 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
     port: c.port,
     setup,
     callbackSecret,
+    stamp: async (run) => (await stampSigned(run, (await stampKey(io.cwd)).key, horizonFromEnv())).stamp,
     ...page,
   }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
