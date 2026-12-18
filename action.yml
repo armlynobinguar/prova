@@ -27,6 +27,9 @@ inputs:
   comment:
     description: Set to false to keep the verdicts off the pull request. The comment needs `pull-requests write`.
     default: 'true'
+  report-secret:
+    description: A Stellar secret seed (S...) to sign the reports with, from a repository secret. Empty leaves them unsigned. Check one with `npx useprova verify prova.json --signer <its G... account>`.
+    default: ''
   artifact-name:
     description: What to call the uploaded reports (HTML, JSON and JUnit). Empty uploads none. A matrix needs a name per job.
     default: prova-report
@@ -38,6 +41,9 @@ outputs:
   refused:
     description: How many it didn't.
     value: ${{ steps.run.outputs.refused }}
+  signer:
+    description: The account that signed the reports, or empty when they weren't signed.
+    value: ${{ steps.run.outputs.signer }}
   reports:
     description: The folder with prova.html, prova.json, prova.xml (JUnit) and prova.md.
     value: ${{ steps.run.outputs.reports }}
@@ -55,6 +61,7 @@ runs:
         ONLY: ${{ inputs.only }}
         TIMEOUT: ${{ inputs.timeout }}
         VERSION: ${{ inputs.version }}
+        PROVA_REPORT_SECRET: ${{ inputs.report-secret }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
 
     - if: inputs.artifact-name != '' && steps.run.outputs.refused != ''

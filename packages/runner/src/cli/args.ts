@@ -16,6 +16,8 @@ export type Command =
       runs: string | null;
       timeoutMs: number;
       quiet: boolean;
+      /** Sign the JSON report and the kept run. Off with --no-sign. */
+      sign: boolean;
     }
   | {
       kind: 'dashboard';
@@ -26,6 +28,7 @@ export type Command =
       port: number;
       timeoutMs: number;
     }
+  | { kind: 'verify'; file: string; signer: string | null }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
   | { kind: 'anchor'; port: number | null }
@@ -41,6 +44,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova run --demo          Run Prova's demo app, which is refused twice on purpose
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
+  prova verify <report.json> Check a signed report or kept run is exactly what was signed
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
   prova anchor              Start the mock anchor, with its playground, for your app to call
   prova keys                Print a signing key and a JWT secret, to give the anchor the same ones each time
@@ -54,6 +58,8 @@ Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --no-evidence             Leave the raw calls and steps out of the JSON
   --runs <dir>              Keep the run here for the dashboard (default .prova/runs)
   --no-save                 Don't keep it
+  --no-sign                 Don't sign the JSON report or the kept run (signed with PROVA_REPORT_SECRET,
+                            or a key kept in .prova/keys)
   --timeout <seconds>       Real time each scenario gets (default 15)
   --quiet                   Print only the totals
 
@@ -63,10 +69,14 @@ Options for dashboard:
   --port <number>           Default 4310
   --timeout <seconds>       As for run
 
+Options for verify:
+  --signer <G...>           Also require this account's signature
+
 Options for anchor:
   --port <number>           Default 8080
 
 run exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
+verify exits 0 when the report is as it was signed, 1 when it isn't, 2 on a usage error.
 `;
 
 const value = (args: string[], i: number, flag: string): string => {
@@ -99,6 +109,23 @@ function parseAnchor(rest: string[]): Command {
     else throw new UsageError(`Unknown option ${a}. Try prova --help`);
   }
   return { kind: 'anchor', port: chosen };
+}
+
+function parseVerify(rest: string[]): Command {
+  let file: string | null = null;
+  let signer: string | null = null;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    if (a === '--signer') {
+      signer = value(rest, i++, a);
+      if (!/^G[A-Z2-7]{55}$/.test(signer)) throw new UsageError('--signer must be a Stellar account (G...)');
+    } else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
+    else if (file !== null) throw new UsageError(`One report at a time: got ${file} and ${a}`);
+    else file = a;
+  }
+  if (file === null) throw new UsageError('prova verify needs a report, e.g. prova verify prova.json');
+  return { kind: 'verify', file, signer };
 }
 
 function parseDashboard(rest: string[]): Command {
@@ -139,6 +166,7 @@ export function parseArgs(args: string[]): Command {
     return { kind: 'init', file: rest[0] ?? 'prova.app.ts' };
   }
   if (command === 'dashboard') return parseDashboard(rest);
+  if (command === 'verify') return parseVerify(rest);
   if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
 
   const run: Extract<Command, { kind: 'run' }> = {
@@ -154,6 +182,7 @@ export function parseArgs(args: string[]): Command {
     runs: DEFAULT_RUNS_DIR,
     timeoutMs: 15_000,
     quiet: false,
+    sign: true,
   };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -161,6 +190,7 @@ export function parseArgs(args: string[]): Command {
     else if (a === '--quiet' || a === '-q') run.quiet = true;
     else if (a === '--no-evidence') run.evidence = false;
     else if (a === '--no-save') run.runs = null;
+    else if (a === '--no-sign') run.sign = false;
     else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(

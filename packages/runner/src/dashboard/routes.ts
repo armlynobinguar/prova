@@ -52,7 +52,11 @@ export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: D
     const run = match ? await store.get(match[1]!) : null;
     if (!run) return c.json({ error: 'No such run' }, 404);
     if (match![2] === 'json') return c.json(run);
-    return c.html(toHtml(run.report), 200, { 'content-security-policy': REPORT_POLICY });
+    const sig = run.signature;
+    const seal = sig && { signer: sig.signer, digest: sig.digest, file: `.prova/runs/${run.id}.json` };
+    return c.html(toHtml(run.report, seal ? { seal } : {}), 200, {
+      'content-security-policy': REPORT_POLICY,
+    });
   });
 
   routes.post('/runs', async (c) => {

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
 import { keysFile, newKeys } from '@prova/anchor/keys';
@@ -16,11 +16,15 @@ import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
 import { RunStore } from '../runs/store.ts';
+import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
+import { reportKey, type ReportKey } from '../sign/keys.ts';
+import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
 import { runApp } from '../suite.ts';
+import type { RunReport } from '../types.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
 import { APP_TEMPLATE } from './template.ts';
@@ -72,31 +76,81 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   });
   if (!c.quiet && report.refused > 0) io.out(`\n${refusals(report, paint)}\n`);
   io.out(`\n${totals(report, paint)}\n`);
-  for (const [file, text] of [
-    [c.html, () => toHtml(report)],
-    [c.json, () => toJson(report, { evidence: c.evidence })],
-    [c.junit, () => toJunit(report)],
-    [c.markdown, () => toMarkdown(report)],
-  ] as const) {
-    if (!file) continue;
-    const path = resolve(io.cwd, file);
-    writeFileSync(path, text());
-    io.out(`Wrote ${path}\n`);
-  }
+  const signing = c.sign && (c.json !== null || c.runs !== null) ? await signingKey(io) : null;
+  const key = signing?.key;
+  // Kept first: the HTML names the signed file to check, the JSON report or else the kept run.
+  let kept: { run: StoredRun; path: string } | null = null;
   if (c.runs !== null) {
     const dir = resolve(io.cwd, c.runs);
     try {
-      const run = await new RunStore(dir).save(report, {
-        ...originOf(io.cwd),
-        ...(Object.keys(settings).length ? { settings } : {}),
-      });
+      const run = await new RunStore(dir).save(
+        report,
+        { ...originOf(io.cwd), ...(Object.keys(settings).length ? { settings } : {}) },
+        key,
+      );
+      kept = { run, path: join(c.runs, `${run.id}.json`) };
       if (!c.quiet) io.out(`Kept as run ${run.number} in ${dir}\n`);
     } catch (e) {
       // A read-only folder shouldn't turn a verdict into a crash.
       io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
     }
   }
+  const json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
+  const signed =
+    key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
+  const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
+  const seal = source?.signature
+    ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
+    : undefined;
+  for (const [file, text] of [
+    [c.html, () => toHtml(report, seal ? { seal } : {})],
+    [c.json, () => json!],
+    [c.junit, () => toJunit(report)],
+    [c.markdown, () => toMarkdown(report, seal ? { seal: { ...seal, file: basename(seal.file) } } : {})],
+  ] as const) {
+    if (!file) continue;
+    const path = resolve(io.cwd, file);
+    writeFileSync(path, text());
+    io.out(`Wrote ${path}\n`);
+  }
+  if (signing && !c.quiet) {
+    const where = signing.from === 'env' ? 'PROVA_REPORT_SECRET' : signing.file;
+    io.out(
+      `${signing.from === 'created' ? 'Made a report key and signed' : 'Signed'} as ${signing.key.publicKey()} (${where})\n`,
+    );
+  }
   return report.refused > 0 ? 1 : 0;
+}
+
+/** Checks a signed report or kept run, and says what it found. */
+function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
+  const path = resolve(io.cwd, c.file);
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
+    throw new UsageError(missing ? `No file at ${path}` : `${path} isn’t JSON`);
+  }
+  const v = verifySigned(value, c.signer ? { signer: c.signer } : {});
+  if (!v.ok) {
+    io.err(`✗ ${v.message}\n`);
+    return 1;
+  }
+  const report = (value as { report?: RunReport }).report ?? (value as RunReport);
+  io.out(`✓ Signed by ${v.signer} at ${v.signedAt}, and unchanged since\n`);
+  if (typeof report.app === 'string')
+    io.out(`  ${report.app}: ${report.struck} struck, ${report.refused} refused\n`);
+  io.out(`  sha256 ${v.digest}\n`);
+  if (!c.signer) io.out('  Pass --signer <G...> to also require that account’s signature.\n');
+  return 0;
+}
+
+/** The key to sign with, or a usage error that says what's wrong with the one given. */
+async function signingKey(io: CliIo): Promise<ReportKey> {
+  return reportKey(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
 }
 
 const portTaken =
@@ -138,7 +192,15 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
   const prova = resolve(io.cwd, PROVA_DIR);
   const jobs =
-    load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
+    load &&
+    new Jobs({
+      store,
+      load,
+      cwd: io.cwd,
+      timeoutMs: c.timeoutMs,
+      setup: () => readSetup(io.cwd),
+      key: async () => (await reportKey(io.cwd)).key,
+    });
   const setup = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
   // Signs like your local anchor when PROVA_SIGNING_SECRET is set, so a receiver set up for it passes as is.
   const given = process.env.PROVA_SIGNING_SECRET ?? '';
@@ -201,6 +263,8 @@ export async function main(args: string[], io: CliIo): Promise<number> {
         return await anchor(command, io);
       case 'list':
         return await list(io);
+      case 'verify':
+        return verify(command, io);
       case 'init':
         return init(command.file, io);
       case 'run':

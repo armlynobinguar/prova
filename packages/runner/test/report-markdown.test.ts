@@ -10,6 +10,16 @@ beforeAll(async () => {
 });
 
 describe('toMarkdown', () => {
+  it('ends with who signed it, when it was signed', async () => {
+    const signer = `G${'A'.repeat(55)}`;
+    const md = toMarkdown(await runApp(demoApp(), { only: ['sep1.toml'] }), {
+      seal: { signer, digest: 'cd'.repeat(32), file: 'prova.json' },
+    });
+    expect(md.trimEnd().split('\n').at(-1)).toBe(
+      `Signed by \`${signer}\` · sha256 \`${'cd'.repeat(8)}…\` · check it with \`npx useprova verify prova.json --signer ${signer}\``,
+    );
+  });
+
   it('leads with what was refused and why, and folds the rest', () => {
     const md = toMarkdown(report);
     expect(md).toMatch(/^### ✗ Prova: 2 of 14 scenarios refused\n/);

@@ -99,6 +99,13 @@ try {
   for (const f of files.filter((f) => f.startsWith('r.'))) assert(existsSync(join(dir, f)), f);
   step('runs the demo: 12 struck, 2 refused, and writes every report');
 
+  const { signature } = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
+  assert.match(run('npx', ['useprova', 'verify', 'r.json', '--signer', signature.signer]), /^✓ Signed by G/);
+  const report = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'));
+  writeFileSync(join(dir, 'edited.json'), JSON.stringify({ ...report, refused: 0 }));
+  run('npx', ['useprova', 'verify', 'edited.json'], { code: 1 });
+  step('signs the report, and finds it changed once edited');
+
   run('npx', ['useprova', 'init', 'starter.ts']);
   run('npx', ['useprova', 'run', 'starter.ts', '--quiet'], { code: 1 });
   writeFileSync(

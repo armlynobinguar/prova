@@ -1,4 +1,6 @@
+import { Keypair } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
+import { verifySigned } from '../src/sign/signature.ts';
 import { demoApp } from '../src/demo/app.ts';
 import { toJson } from '../src/report/json.ts';
 import { runApp } from '../src/suite.ts';
@@ -18,5 +20,15 @@ describe('toJson', () => {
     const [r] = (JSON.parse(toJson(report, { evidence: false })) as RunReport).results;
     expect(r).not.toHaveProperty('evidence');
     expect(r!.cited.length).toBeGreaterThan(0);
+  });
+
+  it('signs what the file holds, with or without the evidence', async () => {
+    const report = await runApp(demoApp(), { only: ['sep1.toml'] });
+    const key = Keypair.random();
+    for (const evidence of [true, false]) {
+      const file = JSON.parse(toJson(report, { evidence, key })) as unknown;
+      expect(verifySigned(file, { signer: key.publicKey() }).ok).toBe(true);
+    }
+    expect(JSON.parse(toJson(report))).not.toHaveProperty('signature');
   });
 });

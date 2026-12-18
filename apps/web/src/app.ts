@@ -417,6 +417,7 @@ export class Dashboard {
           report: this.data.report(run.id),
           now,
           previous: summary ? previousRun(list.runs, summary) : null,
+          summary: summary ?? null,
         },
         (only) => void this.launch(only),
       );

@@ -32,4 +32,11 @@ describe('writeSample', () => {
     }
     expect(read<DashboardStatus>('status.json')).toEqual({ mode: 'sample', app: null, job: null });
   });
+
+  it('signs each run with one key, as a real dashboard would', () => {
+    const { runs } = read<RunList>('runs.json');
+    const signers = new Set(runs.map((r) => r.seal?.state === 'signed' && r.seal.signer));
+    expect(signers.size).toBe(1);
+    expect([...signers][0]).toMatch(/^G/);
+  });
 });

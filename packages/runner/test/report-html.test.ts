@@ -12,6 +12,15 @@ beforeAll(async () => {
 });
 
 describe('toHtml', () => {
+  it('says who signed it and how to check, when it was signed', () => {
+    expect(html).not.toContain('aria-label="Signature"');
+    const signer = `G${'A'.repeat(55)}`;
+    const signed = toHtml(report, { seal: { signer, digest: 'ab'.repeat(32), file: 'prova.json' } });
+    expect(signed).toContain('aria-label="Signature"');
+    expect(signed).toContain(`npx useprova verify prova.json --signer ${signer}`);
+    expect(signed).toContain(`sha256 <code>${'ab'.repeat(32)}</code>`);
+  });
+
   it('is one self-contained page with the totals and the stamp', () => {
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).not.toContain('<script');

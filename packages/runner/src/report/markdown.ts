@@ -1,3 +1,4 @@
+import type { HtmlSeal } from './html.ts';
 import type { RunReport, ScenarioResult } from '../types.ts';
 
 /** GitHub refuses a comment over 65,536 characters. */
@@ -29,7 +30,7 @@ const refusal = (r: ScenarioResult) =>
   ].join('\n');
 
 /** The report as Markdown, for a pull request comment or a job summary: what was refused first, the rest folded. */
-export function toMarkdown(report: RunReport): string {
+export function toMarkdown(report: RunReport, o: { seal?: HtmlSeal } = {}): string {
   const refused = report.results.filter((r) => r.verdict === 'refused');
   const struck = report.results.filter((r) => r.verdict === 'struck');
   const n = report.results.length;
@@ -52,6 +53,10 @@ export function toMarkdown(report: RunReport): string {
   if (struck.length > 0)
     parts.push(
       `<details><summary>${struck.length} struck</summary>\n\n${struck.map((r) => `- ${text(r.code)} ${text(r.name)}`).join('\n')}\n\n</details>`,
+    );
+  if (o.seal)
+    parts.push(
+      `Signed by \`${o.seal.signer}\` · sha256 \`${o.seal.digest.slice(0, 16)}…\` · check it with \`npx useprova verify ${text(o.seal.file)} --signer ${o.seal.signer}\``,
     );
   const whole = `${parts.join('\n\n')}\n`;
   // Without the folded parts when they don't fit, so what is left is never cut in the middle of one.

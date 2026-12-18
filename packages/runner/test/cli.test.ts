@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { main } from '../src/cli/main.ts';
 import type { DashboardStatus, RunList } from '../src/dashboard/types.ts';
 import { RunStore } from '../src/runs/store.ts';
+import { verifySigned } from '../src/sign/signature.ts';
 import type { RunReport } from '../src/types.ts';
 
 let dir: string;
@@ -158,6 +159,66 @@ describe('prova dashboard', () => {
     const r = await prova('dashboard', 'missing.ts');
     expect(r).toMatchObject({ code: 2 });
     expect(r.err).toMatch(/No file at/);
+  });
+});
+
+describe('signing', () => {
+  it('signs the JSON report and the kept run with a key made for the folder', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json');
+    expect(r.out).toMatch(/Made a report key and signed as G[A-Z2-7]{55} \(.*report\.json\)/);
+    const signer = /as (G[A-Z2-7]{55})/.exec(r.out)![1]!;
+    expect(verifySigned(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')), { signer }).ok).toBe(true);
+    const store = new RunStore(join(dir, '.prova', 'runs'));
+    const [summary] = (await store.list()).runs;
+    expect(summary!.seal).toMatchObject({ state: 'signed', signer });
+    const again = await prova('run', '--demo', '--only', 'sep1.toml', '--html', 'r.html');
+    expect(again.out).toContain(`Signed as ${signer}`);
+    // No JSON this time: the page points at the kept run.
+    expect(readFileSync(join(dir, 'r.html'), 'utf8')).toMatch(
+      /useprova verify \.prova[\\/]runs[\\/]\S+\.json --signer/,
+    );
+  });
+
+  it('signs nothing with --no-sign, and refuses a broken secret', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--no-sign');
+    expect(JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8'))).not.toHaveProperty('signature');
+    expect(r.out).not.toContain('Signed');
+    process.env.PROVA_REPORT_SECRET = 'nope';
+    try {
+      const bad = await prova('run', '--demo', '--only', 'sep1.toml');
+      expect(bad.code).toBe(2);
+      expect(bad.err).toMatch(/PROVA_REPORT_SECRET must be a Stellar secret seed/);
+    } finally {
+      delete process.env.PROVA_REPORT_SECRET;
+    }
+  });
+});
+
+describe('prova verify', () => {
+  it('checks a signed report and a kept run, and finds what was changed', async () => {
+    const r = await prova('run', '--demo', '--only', 'sep10.jwt-expires', '--json', 'r.json');
+    const signer = /as (G[A-Z2-7]{55})/.exec(r.out)![1]!;
+    const ok = await prova('verify', 'r.json', '--signer', signer);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain(`✓ Signed by ${signer}`);
+    expect(ok.out).toContain('0 struck, 1 refused');
+
+    const [summary] = (await new RunStore(join(dir, '.prova', 'runs')).list()).runs;
+    expect((await prova('verify', join('.prova', 'runs', `${summary!.id}.json`))).code).toBe(0);
+
+    const report = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as RunReport;
+    writeFileSync(join(dir, 'r.json'), JSON.stringify({ ...report, refused: 0, struck: 1 }));
+    const changed = await prova('verify', 'r.json');
+    expect(changed.code).toBe(1);
+    expect(changed.err).toBe('✗ The report was changed after it was signed\n');
+  });
+
+  it('says when it can’t check', async () => {
+    await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--no-sign');
+    expect((await prova('verify', 'r.json')).err).toBe('✗ The report isn’t signed\n');
+    expect((await prova('verify', 'missing.json')).code).toBe(2);
+    expect((await prova('verify', 'r.json', '--signer', 'nope')).code).toBe(2);
+    expect((await prova('verify')).code).toBe(2);
   });
 });
 

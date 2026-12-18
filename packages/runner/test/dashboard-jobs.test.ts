@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Keypair } from '@stellar/stellar-sdk';
 import { Jobs } from '../src/dashboard/jobs.ts';
+import { verifySigned } from '../src/sign/signature.ts';
 import { demoApp } from '../src/demo/app.ts';
 import { RunStore } from '../src/runs/store.ts';
 
@@ -24,6 +26,14 @@ describe('Jobs', () => {
     expect(jobs.current()).toMatchObject({ state: 'done', error: null });
     expect(job.finished.map((f) => f.verdict)).toEqual(['struck', 'refused']);
     expect(await store.get(job.runId!)).toMatchObject({ number: 1, source: 'dashboard' });
+  });
+
+  it('signs each run with the key it is given', async () => {
+    const key = Keypair.random();
+    const jobs = new Jobs({ store, cwd: dir, load: async () => demoApp(), key: async () => key });
+    const job = await jobs.start(['sep1.toml']);
+    await jobs.settled();
+    expect(verifySigned(await store.get(job.runId!), { signer: key.publicKey() }).ok).toBe(true);
   });
 
   it('loads the app again for each run, so an edit counts', async () => {

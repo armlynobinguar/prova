@@ -12,6 +12,7 @@ export {
   toJunit,
   toMarkdown,
   totals,
+  verifySigned,
 } from '@prova/runner';
 export type {
   AppUnderTest,
@@ -19,8 +20,10 @@ export type {
   Evidence,
   Note,
   RunContext,
+  ReportSignature,
   RunReport,
   ScenarioResult,
   SuiteOptions,
   Verdict,
+  Verification,
 } from '@prova/runner';

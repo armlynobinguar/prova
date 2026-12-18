@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -65,7 +66,8 @@ test('picks up a run made in a terminal, and filters by where runs came from', a
   execFileSync(
     process.execPath,
     [bin, 'run', '--demo', '--only', 'sep1.toml', '--quiet', '--runs', process.env.PROVA_E2E_RUNS!],
-    { env: { ...process.env, CI: 'true' } },
+    // In the dashboard's own folder, so the run is signed with the same key as the dashboard's.
+    { env: { ...process.env, CI: 'true' }, cwd: process.env.PROVA_E2E_HOME },
   );
   // Nobody reloaded the page, and the filter is still the one picked.
   await expect(page.getByRole('row', { name: /^Run 3 / })).toContainText('Struck 1/1', { timeout: 10_000 });
@@ -166,4 +168,27 @@ test('checks a callback receiver', async ({ page }) => {
   } finally {
     server.close();
   }
+});
+
+test('signs every run, and warns about one changed after signing', async ({ page }) => {
+  await page.goto('/');
+  const first = page.getByRole('row', { name: /^Run 1 / });
+  await expect(first).toContainText(/Signed · G[A-Z2-7]{3}…/);
+
+  // Someone turns the first run's refusals into passes by hand.
+  const dir = process.env.PROVA_E2E_RUNS!;
+  const name = readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()[0]!;
+  const run = JSON.parse(readFileSync(join(dir, name), 'utf8')) as {
+    report: { struck: number; refused: number; results: { verdict: string }[] };
+  };
+  for (const r of run.report.results) r.verdict = 'struck';
+  run.report.struck += run.report.refused;
+  run.report.refused = 0;
+  writeFileSync(join(dir, name), JSON.stringify(run));
+
+  await expect(first).toContainText('Changed after signing', { timeout: 10_000 });
+  await first.getByRole('link').click();
+  await expect(page.getByRole('alert')).toContainText('edited after it was signed');
 });
