@@ -1,3 +1,4 @@
+import { Keypair } from '@stellar/stellar-sdk';
 import { Hono } from 'hono';
 import { toHtml } from '../report/html.ts';
 import type { RunStore } from '../runs/store.ts';
@@ -5,6 +6,7 @@ import { checkScenario } from '../setup/scenario.ts';
 import { ScenarioError, type ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsError, type SettingsStore } from '../setup/settings-store.ts';
 import { SETTINGS } from '../setup/settings.ts';
+import { checkReceiver } from './callbacks.ts';
 import { catalogOf } from './catalog.ts';
 import { JobError, type Jobs } from './jobs.ts';
 import type { DashboardStatus, RunList, SettingsView } from './types.ts';
@@ -14,6 +16,10 @@ export interface DataOptions {
   /** Null when the dashboard was started without an app: it shows runs but can't start one. */
   jobs: Jobs | null;
   app: DashboardStatus['app'];
+  /** The key the callback checker signs with. Without one, the dashboard can't check a receiver. */
+  callbackSecret?: string;
+  /** Sends the checker's callbacks. Defaults to the global fetch; tests pass a fake. */
+  fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Your settings and scenarios, under .prova. Without them, the dashboard shows Prova's own and changes nothing. */
   setup?: { settings: SettingsStore; scenarios: ScenarioStore };
 }
@@ -27,7 +33,7 @@ const REPORT_POLICY =
  * so a folder of plain files can answer the same ones: that is how the sample
  * on useprova.dev works.
  */
-export function dataRoutes({ store, jobs, app, setup }: DataOptions) {
+export function dataRoutes({ store, jobs, app, setup, callbackSecret, fetch }: DataOptions) {
   const routes = new Hono();
 
   routes.use('*', async (c, next) => {
@@ -60,6 +66,29 @@ export function dataRoutes({ store, jobs, app, setup }: DataOptions) {
     } catch (e) {
       if (e instanceof JobError) return c.json({ error: e.message }, e.status);
       throw e;
+    }
+  });
+
+  routes.get('/callbacks/key.json', (c) =>
+    callbackSecret
+      ? c.json({ signingKey: Keypair.fromSecret(callbackSecret).publicKey() })
+      : c.json({ error: 'This dashboard can’t check receivers' }, 404),
+  );
+
+  // Sends callbacks to a receiver on your machine or anywhere, and says how it answered.
+  routes.post('/callbacks/check', async (c) => {
+    if (!callbackSecret) return c.json({ error: 'This dashboard can’t check receivers' }, 409);
+    const body = (await c.req.json().catch(() => null)) as { url?: unknown } | null;
+    const url = typeof body?.url === 'string' ? body.url.trim() : '';
+    try {
+      new URL(url);
+    } catch {
+      return c.json({ error: 'Send { "url": "http://localhost:3000/callbacks" }' }, 400);
+    }
+    try {
+      return c.json(await checkReceiver(url, { secret: callbackSecret, ...(fetch ? { fetch } : {}) }));
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : String(e) }, 400);
     }
   });
 

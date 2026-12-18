@@ -69,3 +69,32 @@ export interface SettingsView {
   /** Why the saved file couldn't be read, when it couldn't. Runs use the defaults meanwhile. */
   problem: string | null;
 }
+
+/** One callback the checker sent to your receiver, and what it said. */
+export interface CallbackProbe {
+  id: 'signed' | 'repeat' | 'wrong-key' | 'stale' | 'tampered';
+  name: string;
+  /** What a careful receiver answers. */
+  expect: '2xx' | '4xx';
+  /** Why, in a sentence. */
+  why: string;
+  verdict: Verdict;
+  reason: string;
+  /** Null when it didn't answer. */
+  status: number | null;
+  error: string | null;
+  durationMs: number;
+  request: { headers: Record<string, string>; body: string };
+  /** The start of what it answered. */
+  responseBody: string | null;
+}
+
+/** `POST data/callbacks/check`: how your receiver did. */
+export interface ReceiverCheck {
+  url: string;
+  /** The key the callbacks were signed with: what your receiver should trust. */
+  signingKey: string;
+  probes: CallbackProbe[];
+  struck: number;
+  refused: number;
+}

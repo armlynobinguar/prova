@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { coreScenarios, loadConfig } from '@prova/anchor';
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { Jobs } from '../dashboard/jobs.ts';
 import { startDashboard } from '../dashboard/server.ts';
 import { demoApp } from '../demo/app.ts';
@@ -98,13 +98,21 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const jobs =
     load && new Jobs({ store, load, cwd: io.cwd, timeoutMs: c.timeoutMs, setup: () => readSetup(io.cwd) });
   const setupStores = { settings: new SettingsStore(prova), scenarios: new ScenarioStore(prova) };
-  const running = await startDashboard({ store, jobs, app, port: c.port, setup: setupStores }).catch(
-    (e: unknown) => {
-      if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
-        throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
-      throw e;
-    },
-  );
+  // Signs like your local anchor when PROVA_SIGNING_SECRET is set, so a receiver set up for it passes as is.
+  const given = process.env.PROVA_SIGNING_SECRET ?? '';
+  const callbackSecret = StrKey.isValidEd25519SecretSeed(given) ? given : Keypair.random().secret();
+  const running = await startDashboard({
+    store,
+    jobs,
+    app,
+    port: c.port,
+    setup: setupStores,
+    callbackSecret,
+  }).catch((e: unknown) => {
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
+      throw new UsageError(`Port ${c.port} is taken: pass another with --port`);
+    throw e;
+  });
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
   if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
   await (io.stop ?? new Promise<never>(() => {}));
