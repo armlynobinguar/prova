@@ -9,6 +9,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const LIVE_PORT = 8095;
 const SITE_PORT = 8096;
+const HORIZON_PORT = 8097;
+const HORIZON_URL = `http://127.0.0.1:${HORIZON_PORT}`;
 const LIVE_URL = `http://localhost:${LIVE_PORT}`;
 const SITE_URL = `http://localhost:${SITE_PORT}`;
 // The live dashboard runs in a folder of its own, so settings and scenarios it saves land there.
@@ -42,8 +44,15 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: `node e2e/fake-horizon.mjs ${HORIZON_PORT}`,
+      url: `${HORIZON_URL}/health`,
+      reuseExistingServer: false,
+    },
+    {
       command: `node "${PROVA}" dashboard --demo --port ${LIVE_PORT} --runs "${process.env.PROVA_E2E_RUNS}"`,
       cwd: process.env.PROVA_E2E_HOME,
+      // Stamps go to a fake testnet started below, so the tests need no network.
+      env: { PROVA_STAMP_HORIZON_URL: HORIZON_URL, PROVA_STAMP_FRIENDBOT_URL: `${HORIZON_URL}/friendbot` },
       url: `${LIVE_URL}/data/status.json`,
       reuseExistingServer: false,
     },
