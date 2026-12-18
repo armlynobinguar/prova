@@ -55,6 +55,18 @@ main a.btn:hover {
   background: rgb(215 255 58 / 0.12);
   color: var(--lime);
 }
+.chip-seal.is-ok {
+  background: rgb(215 255 58 / 0.08);
+  color: var(--soft);
+}
+.chip-seal.is-bad {
+  background: rgb(255 106 77 / 0.14);
+  color: var(--coral);
+}
+.chip-seal.is-dim {
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
 .chip-refused {
   background: rgb(255 106 77 / 0.14);
   color: var(--coral);

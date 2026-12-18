@@ -6,6 +6,7 @@ import { citedKeys } from '../model/cited.ts';
 import { eventsOf } from '../model/events.ts';
 import { foldRows, type Row } from '../model/fold.ts';
 import { inspect } from '../model/inspect.ts';
+import { sealView } from '../model/seal.ts';
 import { commitLabel, sourceLabel } from '../model/list.ts';
 import { hrefOf } from '../route.ts';
 import { ago, duration } from './format.ts';
@@ -23,6 +24,8 @@ export interface RunView {
   now: number;
   /** The run to compare this one with, if there is one. */
   previous?: RunSummary | null;
+  /** The run as the list has it: its seal says whether it is as it was signed. */
+  summary?: RunSummary | null;
 }
 
 /** The scenario asked for, or the first refused one, or the first. */
@@ -54,7 +57,7 @@ export function runPage(view: RunView, run: (only: string[]) => void): HTMLEleme
 }
 
 function toolbar(
-  { status, run, report, now, previous }: RunView,
+  { status, run, report, now, previous, summary }: RunView,
   rerun: (only: string[]) => void,
 ): HTMLElement {
   const refused = run.report.results.filter((r) => r.verdict === 'refused').map((r) => r.id);
@@ -72,6 +75,7 @@ function toolbar(
         h('span', { 'aria-current': 'page' }, `run ${run.number}`),
       ),
       verdictChip(run.report),
+      sealChip(summary),
       h(
         'span',
         { class: 'dim' },
@@ -106,7 +110,18 @@ function toolbar(
         ),
     ),
     status.job && status.job.state !== 'done' && h('div', { class: 'bar-in' }, jobState(status.job)),
+    sealView(summary?.seal).broken &&
+      h(
+        'div',
+        { class: 'bar-in' },
+        h('p', { class: 'alert', role: 'alert' }, sealView(summary?.seal).detail),
+      ),
   );
+}
+
+function sealChip(summary: RunSummary | null | undefined): HTMLElement {
+  const seal = sealView(summary?.seal);
+  return h('span', { class: `chip chip-seal is-${seal.tone}`, title: seal.detail }, seal.label);
 }
 
 function scenarios(run: StoredRun, current: string): HTMLElement {
