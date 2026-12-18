@@ -14,6 +14,10 @@ describe('parseArgs', () => {
         'r.html',
         '--json',
         'r.json',
+        '--junit',
+        'r.xml',
+        '--markdown',
+        'r.md',
         '--no-evidence',
         '--runs',
         'kept',
@@ -28,6 +32,8 @@ describe('parseArgs', () => {
       only: ['sep1.toml', 'sep31.refund'],
       html: 'r.html',
       json: 'r.json',
+      junit: 'r.xml',
+      markdown: 'r.md',
       evidence: false,
       runs: 'kept',
       timeoutMs: 3_000,
@@ -59,6 +65,10 @@ describe('parseArgs', () => {
     expect(parseArgs(['list'])).toEqual({ kind: 'list' });
     expect(parseArgs(['init'])).toEqual({ kind: 'init', file: 'prova.app.ts' });
     expect(parseArgs([])).toEqual({ kind: 'help' });
+    expect(parseArgs(['--version'])).toEqual({ kind: 'version' });
+    expect(parseArgs(['keys'])).toEqual({ kind: 'keys' });
+    expect(parseArgs(['anchor'])).toEqual({ kind: 'anchor', port: null });
+    expect(parseArgs(['anchor', '--port', '9000'])).toEqual({ kind: 'anchor', port: 9000 });
   });
 
   it.each([
@@ -70,6 +80,8 @@ describe('parseArgs', () => {
     [['run', '--demo', '--loud'], /Unknown option --loud/],
     [['dashboard', '--port', 'http'], /--port must be a number/],
     [['dashboard', 'a.ts', '--demo'], /not both/],
+    [['anchor', '--port', '70000'], /--port must be a number/],
+    [['anchor', 'app.ts'], /Unknown option app.ts/],
     [['dashboard', '--html', 'x'], /Unknown option --html/],
     [['assay'], /Unknown command "assay"/],
   ])('explains %j', (args, message) => {

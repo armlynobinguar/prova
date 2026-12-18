@@ -18,7 +18,7 @@ export {
   type QuoteBody,
   type QuoteStore,
 } from './sep38/quotes.ts';
-export { createAnchor } from './app.ts';
+export { createAnchor, type Anchor } from './app.ts';
 export { MemoryCallbackLog, sendCallback, type CallbackLog, type CallbackRecord } from './callbacks/send.ts';
 export { signCallback, verifyCallback } from './callbacks/sign.ts';
 export { fetchPayments, fromHorizon } from './payments/horizon.ts';

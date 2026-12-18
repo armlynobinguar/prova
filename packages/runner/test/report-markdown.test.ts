@@ -1,0 +1,49 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { demoApp } from '../src/demo/app.ts';
+import { toMarkdown } from '../src/report/markdown.ts';
+import { runApp } from '../src/suite.ts';
+import type { RunReport } from '../src/types.ts';
+
+let report: RunReport;
+beforeAll(async () => {
+  report = await runApp(demoApp());
+});
+
+describe('toMarkdown', () => {
+  it('leads with what was refused and why, and folds the rest', () => {
+    const md = toMarkdown(report);
+    expect(md).toMatch(/^### ✗ Prova: 2 of 14 scenarios refused\n/);
+    expect(md).toMatch(/\| \*\*S10\*\* JWT expires mid-flow \| \S/);
+    expect(md).toContain('<summary>12 struck</summary>');
+    expect(md.indexOf('| Refused | Why |')).toBeLessThan(md.indexOf('<details>'));
+  });
+
+  it('says so in one line when everything was struck', () => {
+    const results = report.results.filter((r) => r.verdict === 'struck');
+    const md = toMarkdown({ ...report, refused: 0, results });
+    expect(md).toMatch(/^### ✓ Prova: all 12 scenarios struck\n/);
+    expect(md).not.toContain('| Why |');
+  });
+
+  it('keeps an app’s own words from mentioning, linking or breaking the table', () => {
+    const [r] = report.results;
+    const reason = 'a | b\n\n# @octocat see #12 <img src=x> [x](https://evil.example) `code`';
+    const md = toMarkdown({ ...report, refused: 1, results: [{ ...r!, verdict: 'refused', reason }] });
+    const row = md.split('\n').find((l) => l.includes('octocat'))!;
+    expect(row).toMatch(/^\| .* \|$/);
+    expect(row.replaceAll('\\|', '').match(/\|/g)).toHaveLength(3);
+    expect(md).not.toMatch(/@octocat|#12|<img|https:\/\/evil|\]\(/);
+  });
+
+  it('never outgrows a GitHub comment', () => {
+    const [r] = report.results;
+    const many = Array.from({ length: 400 }, () => ({
+      ...r!,
+      verdict: 'refused' as const,
+      cited: ['x'.repeat(400)],
+    }));
+    const md = toMarkdown({ ...report, refused: 400, results: many });
+    expect(md.length).toBeLessThan(65_536);
+    expect(md).toContain('The whole story is in the HTML report.');
+  });
+});

@@ -1,3 +1,5 @@
+import type { AddressInfo } from 'node:net';
+import { createServer } from 'node:net';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,14 +25,26 @@ async function prova(...args: string[]) {
 }
 
 describe('prova run', () => {
-  it('prints the verdicts, writes both reports and exits 1 when something is refused', async () => {
-    const r = await prova('run', '--demo', '--html', 'report.html', '--json', 'report.json', '--no-evidence');
+  it('prints the verdicts, writes the reports and exits 1 when something is refused', async () => {
+    const files = [
+      '--html',
+      'report.html',
+      '--json',
+      'report.json',
+      '--junit',
+      'r.xml',
+      '--markdown',
+      'r.md',
+    ];
+    const r = await prova('run', '--demo', ...files, '--no-evidence');
     expect(r.code).toBe(1);
     expect(r.out).toContain('✗ refused  S10  JWT expires mid-flow');
     expect(r.out).toMatch(/12 struck, 2 refused of 14 scenarios/);
     expect(readFileSync(join(dir, 'report.html'), 'utf8')).toContain('12/14 scenarios');
     const json = JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')) as RunReport;
     expect(json).toMatchObject({ version: 1, struck: 12, refused: 2 });
+    expect(readFileSync(join(dir, 'r.xml'), 'utf8')).toContain('tests="14" failures="2"');
+    expect(readFileSync(join(dir, 'r.md'), 'utf8')).toContain('2 of 14 scenarios refused');
   });
 
   it('keeps each run for the dashboard, unless told not to', async () => {
@@ -177,4 +191,70 @@ describe('the prova command', () => {
     expect(r.stdout).toContain('Read stellar.toml, then never called an endpoint it lists');
     expect(r.status).toBe(1);
   }, 30_000);
+});
+
+describe('prova anchor', () => {
+  const freePort = () =>
+    new Promise<number>((done) => {
+      const s = createServer().listen(0, () => {
+        const { port } = s.address() as AddressInfo;
+        s.close(() => done(port));
+      });
+    });
+
+  /** Starts an anchor on a free port, hands over its URL, and stops it after. */
+  async function started(
+    visit: (url: string, port: number) => Promise<void>,
+    env: Record<string, string> = {},
+  ) {
+    let out = '';
+    let stop = () => {};
+    const port = await freePort();
+    const code = main(['anchor', '--port', String(port)], {
+      out: (t) => (out += t),
+      err: (t) => (out += t),
+      cwd: dir,
+      colour: false,
+      stop: new Promise<void>((done) => (stop = done)),
+      env,
+    });
+    await expect.poll(() => out).toContain('/playground');
+    try {
+      await visit(`http://localhost:${port}`, port);
+    } finally {
+      stop();
+    }
+    return { code: await code, out };
+  }
+  const signingKey = async (url: string) =>
+    /SIGNING_KEY="(\w+)"/.exec(await (await fetch(`${url}/.well-known/stellar.toml`)).text())![1];
+
+  it('answers with keys of its own when it was given none', async () => {
+    const r = await started(async (url) => expect(await signingKey(url)).toMatch(/^G/));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('throwaway signing key');
+  });
+
+  it('keeps the keys in .env', async () => {
+    const { out: keys } = await prova('keys');
+    writeFileSync(join(dir, '.env'), keys);
+    const r = await started(async (url) =>
+      expect(await signingKey(url)).toBe(/public: (\w+)/.exec(keys)![1]),
+    );
+    expect(r.out).not.toContain('throwaway');
+  });
+
+  it('says when the port is taken', async () => {
+    await started(async (_url, port) => {
+      const r = await prova('anchor', '--port', String(port));
+      expect([r.code, r.err]).toEqual([2, `prova: Port ${port} is taken: pass another with --port\n`]);
+    });
+  });
+
+  it('refuses half a set of keys', async () => {
+    writeFileSync(join(dir, '.env'), 'PROVA_JWT_SECRET=short\n');
+    const r = await prova('anchor');
+    expect(r.code).toBe(2);
+    expect(r.err).toContain('Run `prova keys` to make one');
+  });
 });

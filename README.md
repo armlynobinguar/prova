@@ -42,6 +42,18 @@ exactly how your integration held up.
   </tr>
 </table>
 
+### Run your app through it
+
+```bash
+npx useprova run --demo        # see it work: the demo app is refused twice, on purpose
+npx useprova init my-app.ts    # a starter file to fill in with your own code
+npx useprova run my-app.ts     # a verdict for each of the 14 scenarios
+npx useprova anchor            # only the mock anchor, with its playground, on http://localhost:8080
+```
+
+On GitHub, `uses: armlynobinguar/prova@v0` does the same on every pull request and comments what was refused.
+[Prova in CI](docs/CI.md).
+
 ### Try it in the browser
 
 Open [useprova.dev/playground](https://useprova.dev/playground), or run `pnpm dev` and open
@@ -53,7 +65,7 @@ site a private Prova anchor runs right in your tab. [What it can do](docs/GUIDE.
 
 ### See every run, down to the call
 
-Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm dashboard my-app.ts` for your own.
+Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx useprova dashboard my-app.ts` for your own.
 
 <img src="docs/images/dashboard-run.png" alt="Prova's dashboard: a refused scenario, everything that happened in order, and the 401 behind the refusal" />
 
@@ -94,10 +106,11 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm da
   broken, and copy it as curl, TypeScript or a Prova test.
 - **Pay without a wallet.** Watch Horizon for real testnet payments, or tell Prova a payment arrived and
   watch the transaction go `pending_receiver`, then `completed`, with a signed callback at each step.
-- **Find out which scenarios your app handles.** `prova run my-app.ts` puts it through all 14 in under a
+- **Find out which scenarios your app handles.** `npx useprova run my-app.ts` puts it through all 14 in under a
   second and calls each one struck or refused, with the requests, steps and callbacks that prove it, in the
-  terminal, as JSON for CI or as one HTML page. [How the runner works](docs/RUNNER.md).
-- **Fix and rerun from a dashboard.** `pnpm dashboard my-app.ts` shows where your app stands, each run with its
+  terminal, as JSON, JUnit or Markdown for [CI](docs/CI.md), or as one HTML page.
+  [How the runner works](docs/RUNNER.md).
+- **Fix and rerun from a dashboard.** `npx useprova dashboard my-app.ts` shows where your app stands, each run with its
   commit, and for every refusal the call that caused it. One button reruns only what was refused.
   [How the dashboard works](docs/DASHBOARD.md).
 - **Check calls as you click.** [Prova for DevTools](docs/EXTENSION.md) is a Chrome extension that lists every
@@ -125,7 +138,8 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `pnpm da
 - [x] Web app: runs dashboard and run detail with the call inspector
 - [ ] Web app: scenarios, settings, callback checker and run comparison
 - [x] Browser extension: DevTools panel, popup and welcome page
-- [ ] Signed reports anchored on testnet, a verify page, share links and a GitHub Action
+- [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
+- [ ] Signed reports anchored on testnet, a verify page and share links
 - [ ] Launch
 
 Day by day in [ROADMAP.md](ROADMAP.md).
@@ -156,6 +170,8 @@ packages/anchor/     the mock anchor (Hono on Node): SEP-1, 10, 12, 31 and 38, s
 packages/playground/ the browser walkthrough
 packages/runner/     the prova command and its checks
 packages/extension/  Prova for DevTools, the Chrome extension
+packages/useprova/   what npm gets: all of the above but the extension, in one package
+action/              the GitHub Action, with action.yml
 apps/web/            the dashboard
 site/                the landing page at useprova.dev
 docs/                the guide and the README images
@@ -171,6 +187,6 @@ docker run -p 8080:8080 --env-file prova.env prova
 
 ## License
 
-MIT · Built on [Stellar](https://stellar.org)
+[MIT](LICENSE) · Built on [Stellar](https://stellar.org)
 
 Prova is a testing tool for Stellar test networks. It never moves real money.

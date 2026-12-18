@@ -8,6 +8,7 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./cli": "./src/cli/main.ts",
     "./cite": "./src/checks/evidence.ts",
     "./runs": "./src/runs/types.ts",
     "./dashboard": "./src/dashboard/types.ts"

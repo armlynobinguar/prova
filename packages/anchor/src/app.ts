@@ -66,12 +66,18 @@ export interface AppDeps {
 export type AnchorEnv = { Variables: CallVariables };
 
 /** Builds the mock anchor's HTTP app. No I/O happens until a request arrives. */
-export function createApp(deps: AppDeps) {
+export function createApp(deps: AppDeps): Hono<AnchorEnv> {
   return createAnchor(deps).app;
 }
 
+export interface Anchor {
+  app: Hono<AnchorEnv>;
+  desk: Sep31Desk;
+  scenarios: ScenarioEngine;
+}
+
 /** The app and the SEP-31 desk behind it, for the server to tick and feed payments to. */
-export function createAnchor(deps: AppDeps) {
+export function createAnchor(deps: AppDeps): Anchor {
   const { config } = deps;
   const calls = deps.calls ?? new MemoryCallStore();
   const now = deps.now ?? Date.now;
