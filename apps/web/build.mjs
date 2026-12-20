@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyBrand, fillSlots, header, SITE } from '@prova/brand/build';
+import { copyBrand, fillSlots, header, SITE, social } from '@prova/brand/build';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const flag = process.argv.indexOf('--at');
@@ -23,6 +23,15 @@ writeFileSync(
   fillSlots(page, {
     // Absolute paths: a static host may answer /runs without its trailing slash.
     BASE: site ? '/runs/' : '/',
+    // The dashboard on your machine isn't a page to find or share.
+    SOCIAL: site
+      ? social({
+          path: '/runs',
+          title: 'Sample runs · Prova',
+          description:
+            'Real runs of an app that gets two of 14 scenarios wrong: each verdict, and every call behind it.',
+        })
+      : '',
     HEADER: site
       ? header({ site: '', current: 'runs', runs: { href: '#/', label: 'Sample runs' } })
       : header({

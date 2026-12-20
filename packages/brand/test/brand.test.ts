@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { toHtml } from '@prova/runner';
-import { fillSlots, footer, header, LOGO } from '../build.mjs';
+import { fillSlots, footer, header, LOGO, social } from '../build.mjs';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const css = read('../brand.css');
@@ -78,6 +78,13 @@ describe('footer', () => {
     expect(html).toContain('href="https://github.com/armlynobinguar/prova"');
     expect(html).toContain('never holds real funds');
   });
+});
+
+it('social gives a page one address, whole links and safe text', () => {
+  const html = social({ path: '/docs/ci', title: 'A "b" <c>', description: 'd & e' });
+  expect(html).toContain('<link rel="canonical" href="https://useprova.dev/docs/ci" />');
+  expect(html).toContain('content="A &#34;b&#34; &#60;c&#62;"');
+  expect(html).toContain('content="https://useprova.dev/og.png"');
 });
 
 describe('fillSlots', () => {

@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyBrand, fillSlots, header, SITE } from '@prova/brand/build';
+import { copyBrand, fillSlots, header, SITE, social } from '@prova/brand/build';
 import { stellarFromSource } from './stellar.mjs';
 
 /** An anchor serves this file to everyone who opens it, so it stays small. */
@@ -34,6 +34,15 @@ writeFileSync(
       place: '<span class="tag">Your anchor, test networks only</span>',
     }),
     SITE: site,
+    // Your own anchor's copy isn't a page to find or share.
+    SOCIAL: sandboxAt
+      ? social({
+          path: '/playground',
+          title: 'Prova playground · walk a SEP-31 transfer',
+          description:
+            'Walk a SEP-31 transfer against a mock Stellar anchor in your browser, then edit any request and make the anchor fail the way you choose.',
+        })
+      : '',
   }),
 );
 

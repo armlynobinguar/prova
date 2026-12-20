@@ -65,6 +65,29 @@ export function footer({ site }) {
     </footer>`;
 }
 
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * What search engines and chat apps read from a page of useprova.dev: its one address, and the card its link turns into.
+ * @param {{ path: string, title: string, description: string }} o
+ */
+export function social({ path, title, description }) {
+  const url = `${SITE}${path}`;
+  return [
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Prova" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:image" content="${SITE}/og.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="Prova: every way an anchor can say no, on demand" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ].join('\n    ');
+}
+
 /** Puts values in a page's %NAME% slots. A slot nobody filled is a mistake in the build. */
 export function fillSlots(html, values) {
   const filled = html.replace(/%([A-Z]+)%/g, (slot, name) => values[name] ?? slot);

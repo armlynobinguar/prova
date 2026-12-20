@@ -7,7 +7,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDocs } from '../apps/docs/src/build.mjs';
-import { copyBrand, fillSlots, footer, header } from '../packages/brand/build.mjs';
+import { copyBrand, fillSlots, footer, header, social } from '../packages/brand/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist-site');
@@ -34,6 +34,15 @@ for (const page of ['index.html', '404.html']) {
     fillSlots(html, {
       HEADER: header({ site: '' }),
       FOOTER: footer({ site: '' }),
+      SOCIAL:
+        page === 'index.html'
+          ? social({
+              path: '/',
+              title: 'Prova · Every way an anchor can say no. On demand.',
+              description:
+                'A mock Stellar anchor you control, for testing SEP-31 integrations before real money moves.',
+            })
+          : '',
       SLIP: page === 'index.html' ? slip() : '',
     }),
   );

@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fillSlots, footer, header, REPO } from '@prova/brand/build';
+import { fillSlots, footer, header, REPO, social } from '@prova/brand/build';
 import { readPages } from './pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -56,25 +56,27 @@ function around(pages, page) {
 export function buildDocs({ docs, out }) {
   const pages = readPages(docs);
   const template = readFileSync(join(here, '..', 'public', 'page.html'), 'utf8');
-  const write = (slug, slots) => {
+  const write = (slug, title, description, slots) => {
     const dir = join(out, 'docs', slug);
     mkdirSync(dir, { recursive: true });
-    const shared = { HEADER: header({ site: '', current: 'docs' }), FOOTER: footer({ site: '' }) };
+    const shared = {
+      TITLE: escape(title),
+      SUMMARY: escape(description),
+      SOCIAL: social({ path: slug ? `/docs/${slug}` : '/docs', title, description }),
+      HEADER: header({ site: '', current: 'docs' }),
+      FOOTER: footer({ site: '' }),
+    };
     writeFileSync(join(dir, 'index.html'), fillSlots(template, { ...shared, ...slots }));
   };
   for (const page of pages)
-    write(page.slug, {
-      TITLE: `${escape(page.label)} · Prova docs`,
-      SUMMARY: escape(page.summary),
+    write(page.slug, `${page.label} · Prova docs`, page.summary, {
       LIST: list(pages, page),
       CONTENTS: contents(page),
       BODY: `${page.html}
         ${around(pages, page)}
         <p class="doc-edit"><a href="${REPO}/blob/main/docs/${page.name}.md">See this guide on GitHub</a></p>`,
     });
-  write('', {
-    TITLE: 'Prova docs',
-    SUMMARY: 'How to run Prova, put your app through its scenarios and read what it finds.',
+  write('', 'Prova docs', 'How to run Prova, put your app through its scenarios and read what it finds.', {
     LIST: list(pages, null),
     CONTENTS: '',
     BODY: `<h1 tabindex="-1">Docs</h1>
