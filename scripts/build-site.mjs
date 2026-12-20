@@ -7,7 +7,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDocs } from '../apps/docs/src/build.mjs';
-import { copyBrand, fillSlots, footer, header, social } from '../packages/brand/build.mjs';
+import { copyBrand, fillSlots, footer, header, SITE, social } from '../packages/brand/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist-site');
@@ -25,7 +25,21 @@ node(
   join(out, 'runs', 'data'),
 );
 
-buildDocs({ docs: join(root, 'docs'), out });
+const guides = buildDocs({ docs: join(root, 'docs'), out });
+const paths = ['/', '/playground', '/runs', '/docs', ...guides.map((g) => `/docs/${g.slug}`)];
+writeFileSync(
+  join(out, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}
+</urlset>
+`,
+);
+// The sample's raw data is for the page that shows it, not for search results.
+writeFileSync(
+  join(out, 'robots.txt'),
+  `User-agent: *\nDisallow: /runs/data/\n\nSitemap: ${SITE}/sitemap.xml\n`,
+);
 
 for (const page of ['index.html', '404.html']) {
   const html = readFileSync(join(root, 'site', page), 'utf8');
