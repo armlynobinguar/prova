@@ -23,4 +23,6 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  // Runs in the browser as it is.
+  { files: ['site/**/*.js'], languageOptions: { globals: { ...globals.browser } } },
 );

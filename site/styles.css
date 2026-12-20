@@ -197,12 +197,18 @@ main:focus {
 }
 .steps li {
   display: grid;
-  grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
-  gap: 8px 24px;
-  align-items: center;
+  gap: 8px;
 }
 .steps li + li {
-  margin-top: 16px;
+  margin-top: 24px;
+}
+.copyable {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.copyable .cmd {
+  flex: 1;
 }
 .steps p {
   color: var(--soft);
@@ -257,9 +263,6 @@ main:focus {
   }
   .lede {
     font-size: 17px;
-  }
-  .steps li {
-    grid-template-columns: minmax(0, 1fr);
   }
   .hero .calls .btn {
     flex: 1 1 100%;

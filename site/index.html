@@ -20,6 +20,7 @@
     />
     <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/site.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -118,17 +119,17 @@
         </div>
         <ol class="steps">
           <li>
-            <code class="cmd">npx useprova init my-app.ts</code>
+            <div class="copyable"><code class="cmd">npx useprova init my-app.ts</code></div>
             <p>Writes a starter file. Fill in how your app logs in, quotes and pays.</p>
           </li>
           <li>
-            <code class="cmd">npx useprova run my-app.ts</code>
+            <div class="copyable"><code class="cmd">npx useprova run my-app.ts</code></div>
             <p>
               Runs all 14 scenarios and prints a verdict for each. Exits 1 when any is refused, so CI stops.
             </p>
           </li>
           <li>
-            <code class="cmd">npx useprova dashboard my-app.ts</code>
+            <div class="copyable"><code class="cmd">npx useprova dashboard my-app.ts</code></div>
             <p>Shows every run, opens each refusal on the call that caused it and reruns only those.</p>
           </li>
         </ol>

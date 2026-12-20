@@ -127,6 +127,24 @@ main:focus {
   line-height: 1.6;
   overflow-x: auto;
 }
+.code .copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+.code:hover .copy,
+.code:focus-within .copy {
+  opacity: 1;
+}
+/* Nothing to hover with: always there. */
+@media (hover: none) {
+  .code .copy {
+    position: static;
+    margin-top: 8px;
+    opacity: 1;
+  }
+}
 .doc img {
   max-width: 100%;
   height: auto;
