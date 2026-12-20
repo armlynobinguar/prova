@@ -34,4 +34,21 @@ workflow `release.yml`. From then on the workflow proves who it is, and there is
 
 Push the tag for that version too (`v0.1.0`). The workflow sees it is on npm already, and makes the release and `v0`.
 
+## Before telling people
+
+The landing page and the guides tell everyone to type two things, and both come from a release. Check that they work:
+
+```bash
+npm view useprova version                                             # npx useprova
+git ls-remote --tags https://github.com/armlynobinguar/prova v0       # uses: armlynobinguar/prova@v0
+pnpm check:site https://useprova.dev                                  # the pages, as visitors get them
+```
+
+The first answers with a version, the second with a line, and the third with "nothing broken". If `v0` is missing, no
+release has gone through: the workflow only starts for a tag that is exactly `v` and three numbers, such as `v0.1.0`. A
+tag with anything after it, even a comma, makes a release on GitHub and nothing else. Push the right one, and delete the
+other with its release.
+
+Then show someone: [a three-minute walk](DEMO.md).
+
 To list the action on GitHub's Marketplace, edit the release on GitHub and tick **Publish this Action**.
