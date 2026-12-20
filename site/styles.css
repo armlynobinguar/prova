@@ -148,6 +148,15 @@ main:focus {
   margin-top: 12px;
   color: var(--soft);
 }
+.more {
+  margin-top: 12px;
+}
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
 .ways {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

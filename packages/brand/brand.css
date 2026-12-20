@@ -254,6 +254,38 @@ h1:focus {
   white-space: nowrap;
 }
 
+/* A block of code */
+.code {
+  position: relative;
+}
+.code pre {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.code .copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+.code:hover .copy,
+.code:focus-within .copy {
+  opacity: 1;
+}
+/* Nothing to hover with: always there. */
+@media (hover: none) {
+  .code .copy {
+    position: static;
+    margin-top: 8px;
+    opacity: 1;
+  }
+}
+
 /* Footer, on the pages people read */
 .foot {
   display: flex;

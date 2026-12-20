@@ -109,17 +109,16 @@
           <p class="lead">
             One command, nothing to set up. It needs Node 22, and a run takes about a second.
           </p>
+          <p class="more"><a href="/docs/start">Follow the getting started guide</a></p>
         </div>
         <ol class="steps">
           <li>
             <div class="copyable"><code class="cmd">npx useprova init my-app.ts</code></div>
-            <p>Writes a starter file. Fill in how your app logs in, quotes and pays.</p>
+            <p>Writes a starter that finds the anchor. Fill in how your app logs in, quotes and pays.</p>
           </li>
           <li>
             <div class="copyable"><code class="cmd">npx useprova run my-app.ts</code></div>
-            <p>
-              Runs all 14 scenarios and prints a verdict for each. Exits 1 when any is refused, so CI stops.
-            </p>
+            <p>Runs all 14 scenarios and prints a verdict for each, with the calls behind every refusal.</p>
           </li>
           <li>
             <div class="copyable"><code class="cmd">npx useprova dashboard my-app.ts</code></div>
@@ -128,12 +127,29 @@
         </ol>
       </section>
 
+      <section class="band split" id="ci" aria-labelledby="ci-h">
+        <div>
+          <h2 id="ci-h">Keep it that way</h2>
+          <p class="lead">
+            Run it on every pull request. When a change stops handling a refund, the job fails and a comment
+            says which scenario, and why.
+          </p>
+          <p class="more"><a href="/docs/ci">Set it up on GitHub, GitLab or anywhere else</a></p>
+        </div>
+        <div class="code" data-lang="yaml">
+          <pre tabindex="0"><code>- uses: armlynobinguar/prova@v0
+  with:
+    app: my-app.ts</code></pre>
+        </div>
+      </section>
+
       <section class="band" id="devtools" aria-labelledby="devtools-h">
         <h2 id="devtools-h">Prova for DevTools</h2>
         <p class="lead">
           Every SEP call your app makes, checked as you click: a reused challenge, an expired quote, a payment
           one stroop short. Nothing leaves your browser. It isn’t in the Chrome Web Store yet.
         </p>
+        <p class="more"><a href="/docs/extension">See how to install it</a></p>
         <img
           src="/panel.png"
           width="1200"
