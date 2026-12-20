@@ -48,7 +48,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `node ../../packages/playground/e2e/serve-static.mjs ../../dist-site ${SITE_PORT}`,
+      command: `node ../../packages/playground/e2e/serve-static.mjs ../../dist-site ${SITE_PORT} ../../vercel.json`,
       url: `${SITE_URL}/runs/`,
       reuseExistingServer: false,
     },

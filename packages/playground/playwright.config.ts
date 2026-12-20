@@ -52,7 +52,7 @@ export default defineConfig({
       },
     },
     {
-      command: `node e2e/serve-static.mjs ../../dist-site ${SITE_PORT}`,
+      command: `node e2e/serve-static.mjs ../../dist-site ${SITE_PORT} ../../vercel.json`,
       url: `${SITE_URL}/playground/`,
       reuseExistingServer: false,
       timeout: 30_000,
