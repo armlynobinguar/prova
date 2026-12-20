@@ -1,6 +1,7 @@
 import { coreScenarios, loadConfig, type Scenario } from '@prova/anchor';
 import { Keypair } from '@stellar/stellar-sdk';
 import { checkFor } from './checks/index.ts';
+import { closest } from './closest.ts';
 import { ANCHOR_URL } from './harness.ts';
 import { runScenario, type RunOptions } from './run.ts';
 import type { CustomScenario } from './setup/scenario.ts';
@@ -31,7 +32,13 @@ export function scenarioIds(extra: readonly Scenario[] = []): string[] {
 export async function runApp(app: AppUnderTest, o: SuiteOptions = {}): Promise<RunReport> {
   const all = scenarioIds(o.scenarios);
   const unknown = (o.only ?? []).filter((id) => !all.includes(id));
-  if (unknown.length) throw new Error(`No scenario called ${unknown.join(', ')}. Known: ${all.join(', ')}`);
+  if (unknown.length) {
+    const meant = unknown.map((id) => closest(id, all));
+    const hint = meant.every((id) => id !== null)
+      ? `Did you mean ${meant.join(', ')}?`
+      : `Known: ${all.join(', ')}`;
+    throw new Error(`No scenario called ${unknown.join(', ')}. ${hint}`);
+  }
   const ids = o.only ? all.filter((id) => o.only!.includes(id)) : all;
 
   const started = Date.now();
