@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 
 const ASSETS = join(here, 'assets');
 export const SITE = 'https://useprova.dev';
+export const REPO = 'https://github.com/armlynobinguar/prova';
 
 /** The mark and the name. The mark is inline, so a page needs no path to it, and silent: the name is beside it. */
 export const LOGO = `${readFileSync(join(ASSETS, 'icon.svg'), 'utf8')
@@ -47,6 +48,19 @@ export function header({ site, current, runs, home, place = '' }) {
         <div class="place" id="place">${place}</div>
       </div>
     </header>`;
+}
+
+/** The footer of the pages people read: where the code is, and what Prova never does. `site` as for the header. */
+export function footer({ site }) {
+  return `<footer class="foot">
+      <nav aria-label="More">
+        <a href="${site}/playground">Playground</a>
+        <a href="${site}/runs">Sample runs</a>
+        <a href="${REPO}">GitHub</a>
+        <a href="${REPO}/issues">Report a problem</a>
+      </nav>
+      <p>Open source, MIT. Test networks only: it never holds real funds.</p>
+    </footer>`;
 }
 
 /** Puts values in a page's %NAME% slots. A slot nobody filled is a mistake in the build. */

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyBrand, fillSlots, header } from '../packages/brand/build.mjs';
+import { copyBrand, fillSlots, footer, header } from '../packages/brand/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist-site');
@@ -24,15 +24,15 @@ node(
   join(out, 'runs', 'data'),
 );
 
-const FOOTER = `<footer class="foot">
-      <span>Prova · in development · open source, MIT</span>
-      <span>Test networks only. It never holds real funds.</span>
-    </footer>`;
 for (const page of ['index.html', '404.html']) {
   const html = readFileSync(join(root, 'site', page), 'utf8');
   writeFileSync(
     join(out, page),
-    fillSlots(html, { HEADER: header({ site: '' }), FOOTER, SLIP: page === 'index.html' ? slip() : '' }),
+    fillSlots(html, {
+      HEADER: header({ site: '' }),
+      FOOTER: footer({ site: '' }),
+      SLIP: page === 'index.html' ? slip() : '',
+    }),
   );
 }
 console.log(`site built into ${out}`);

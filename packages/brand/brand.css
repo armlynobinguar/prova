@@ -229,6 +229,31 @@ h1:focus {
   overflow-wrap: anywhere;
 }
 
+/* Footer, on the pages people read */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 72px auto 0;
+  padding: 20px var(--gutter) 28px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+}
+
 @media (max-width: 720px) {
   .top-in {
     padding-top: 8px;
