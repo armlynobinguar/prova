@@ -288,10 +288,9 @@ describe('the prova command', () => {
       env: { ...process.env, NO_COLOR: '1' },
     });
     expect(r.stderr).toBe('');
-    // The starter reads the toml and stops there, so even discovery is refused: it has to be filled in.
-    expect(r.stdout).toContain('My remittance app: 0 struck, 1 refused');
-    expect(r.stdout).toContain('Read stellar.toml, then never called an endpoint it lists');
-    expect(r.status).toBe(1);
+    // The starter finds the anchor by itself, so there is something struck to build on.
+    expect(r.stdout).toContain('My remittance app: 1 struck, 0 refused');
+    expect(r.status).toBe(0);
   }, 30_000);
 });
 
