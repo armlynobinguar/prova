@@ -148,7 +148,7 @@ describe('prova dashboard', () => {
         await expect.poll(async () => (await status()).job?.state, { timeout: 5_000 }).toBe('done');
         return (await status()).job!.finished[0]!.verdict;
       };
-      expect((await status()).app).toEqual({ name: 'Tiny', command: 'prova run app.mjs' });
+      expect((await status()).app).toEqual({ name: 'Tiny', command: 'npx useprova run app.mjs' });
       expect(await run()).toBe('refused');
       write('/.well-known/stellar.toml');
       expect(await run()).toBe('struck');

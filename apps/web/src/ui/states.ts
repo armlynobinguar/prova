@@ -23,7 +23,7 @@ export function noRuns(status: DashboardStatus, run: () => void): HTMLElement {
         ),
     status.app
       ? h('button', { type: 'button', id: 'run-all', class: 'btn btn-go', onclick: run }, 'Run all scenarios')
-      : command('pnpm prova run my-app.ts'),
+      : command('npx useprova run my-app.ts'),
   );
 }
 

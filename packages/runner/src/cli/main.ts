@@ -38,10 +38,14 @@ export interface CliIo {
   /** Resolves when the dashboard or the anchor should stop. Without it, they run until the process does. */
   stop?: Promise<void>;
   env?: Record<string, string | undefined>;
+  /** How to call this command again, for the hints it prints: `npx useprova` unless told otherwise. */
+  command?: string;
   /** Where the built pages are, when they aren't where the repository keeps them. */
   pages?: { dashboard: string; playground: string };
   version?: string;
 }
+
+const commandOf = (io: CliIo) => io.command ?? 'npx useprova';
 
 /** Your settings and scenarios, or a usage error naming the file that's broken. */
 async function setup(io: CliIo): Promise<Setup> {
@@ -177,7 +181,7 @@ async function anchor(c: Extract<Command, { kind: 'anchor' }>, io: CliIo): Promi
     warn: (line) => io.err(`${line}\n`),
     ...(io.pages && { playgroundDir: io.pages.playground }),
   }).catch(portTaken(config.port));
-  if (made) io.out('Using a throwaway signing key. To keep one: prova keys >> .env\n');
+  if (made) io.out(`Using a throwaway signing key. To keep one: ${commandOf(io)} keys >> .env\n`);
   io.out(`Playground: http://localhost:${running.port}/playground\n`);
   await (io.stop ?? new Promise<never>(() => {}));
   await running.close();
@@ -189,7 +193,10 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const file = c.app;
   const load = c.demo ? async () => demoApp() : file !== null ? () => loadApp(file, io.cwd) : null;
   // Loaded once up front, so a wrong file name is said here and not on the first run.
-  const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
+  const app = load && {
+    name: (await load()).name,
+    command: `${commandOf(io)} run ${c.demo ? '--demo' : file}`,
+  };
   const prova = resolve(io.cwd, PROVA_DIR);
   const jobs =
     load &&
@@ -216,7 +223,7 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
     ...page,
   }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
-  if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
+  if (!app) io.out(`To run your app from it, start it with the app: ${commandOf(io)} dashboard my-app.ts\n`);
   await (io.stop ?? new Promise<never>(() => {}));
   await running.close();
   return 0;
