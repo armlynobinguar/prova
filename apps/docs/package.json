@@ -1,0 +1,15 @@
+{
+  "name": "@prova/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "useprova.dev/docs: the guides in docs/, as pages.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@prova/brand": "workspace:*",
+    "marked": "^18.4.2"
+  }
+}
