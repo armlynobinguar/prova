@@ -229,6 +229,7 @@ h1:focus {
 
 @media (max-width: 720px) {
   .top-in {
+    column-gap: 12px;
     padding-top: 8px;
   }
   .place {
