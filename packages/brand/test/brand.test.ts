@@ -58,6 +58,13 @@ it('the report carries the same logo', () => {
   for (const [shape] of LOGO.matchAll(/<(path|circle|rect)[^>]*>/g)) expect(html).toContain(shape);
 });
 
+it('the favicon is the mark in the logo', () => {
+  const [yes, no] = [...LOGO.matchAll(/<path[^>]*>/g)].map(([shape]) => shape);
+  const favicon = read('../assets/icon.svg');
+  expect(favicon).toContain(yes);
+  expect(favicon).toContain(no);
+});
+
 describe('header', () => {
   it('names the logo and marks the page you are on', () => {
     const html = header({ site: '', current: 'playground' });
