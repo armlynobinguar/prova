@@ -158,6 +158,50 @@
           alt="The extension’s panel: a transfer’s calls on the left, and on the right a payment of 99.9999999 with the check it failed, as amount_in is 100."
         />
       </section>
+
+      <section class="band" aria-labelledby="ask-h">
+        <h2 id="ask-h">Before you try it</h2>
+        <div class="asks">
+          <details>
+            <summary>Can it touch real money?</summary>
+            <p>
+              No. Prova runs on test networks only and refuses the public network when it starts. In a run of
+              your app there is no network at all: payments are made up, the way Horizon would report them.
+            </p>
+          </details>
+          <details>
+            <summary>Does it replace testing with a real anchor?</summary>
+            <p>
+              No. Test with your anchor’s sandbox too, as only it knows its own rules. Prova is for what a
+              sandbox won’t do when you ask: expire a quote mid-transfer, send a callback twice, go down for
+              30 seconds.
+            </p>
+          </details>
+          <details>
+            <summary>My app isn’t written in TypeScript. Can I use it?</summary>
+            <p>
+              Yes. <code>npx useprova anchor</code> serves the mock anchor at
+              <code>http://localhost:8080</code> for anything that speaks HTTP, and you start its scenarios
+              with a request. The verdicts need an app file in TypeScript or JavaScript.
+              <a href="/docs/guide#scenarios">See the scenarios</a>.
+            </p>
+          </details>
+          <details>
+            <summary>Which parts of Stellar does it cover?</summary>
+            <p>
+              Cross-border payments with SEP-31, and what they stand on: SEP-1, SEP-10, SEP-12 and SEP-38.
+              Deposits and withdrawals with SEP-6 and SEP-24 aren’t covered yet.
+            </p>
+          </details>
+          <details>
+            <summary>Where does what my app sends go?</summary>
+            <p>
+              Nowhere. Runs are files in your project, the dashboard answers only on your machine, and the
+              playground on this site runs its anchor inside your tab.
+            </p>
+          </details>
+        </div>
+      </section>
     </main>
 
     %FOOTER%
