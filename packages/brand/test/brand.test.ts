@@ -45,7 +45,7 @@ describe('the colours', () => {
   });
 });
 
-it('the report carries the same mark', () => {
+it('the report carries the same logo', () => {
   // It is one file with nothing beside it, so it has its own copy.
   const html = toHtml({
     app: 'x',
@@ -61,7 +61,7 @@ it('the report carries the same mark', () => {
 describe('header', () => {
   it('names the logo and marks the page you are on', () => {
     const html = header({ site: '', current: 'playground' });
-    expect(html).toMatch(/<a class="logo" href="\/" aria-label="Prova home">.*<span>Prova<\/span>/s);
+    expect(html).toMatch(/<a class="logo" href="\/" aria-label="Prova home"><svg [^>]*aria-label="Prova"/);
     expect(html).toContain('<a href="/playground" aria-current="page">Playground</a>');
     expect(html.match(/aria-current/g)).toHaveLength(1);
   });

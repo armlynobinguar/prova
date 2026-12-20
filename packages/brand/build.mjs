@@ -10,10 +10,13 @@ const require = createRequire(import.meta.url);
 const ASSETS = join(here, 'assets');
 export const SITE = 'https://useprova.dev';
 
-/** The mark and the name. The mark is inline, so a page needs no path to it, and silent: the name is beside it. */
-export const LOGO = `${readFileSync(join(ASSETS, 'icon.svg'), 'utf8')
-  .replace('<svg ', '<svg width="28" height="28" aria-hidden="true" ')
-  .trim()}<span>Prova</span>`;
+/**
+ * The mark and the name, inline, so a page needs no path to it. The name is drawn (Archivo, weight 800, width 125),
+ * so no page loads a font for one word, and it takes the colour of the text around it.
+ */
+export const LOGO = readFileSync(join(ASSETS, 'logo.svg'), 'utf8')
+  .replace('<svg ', '<svg width="116.48" height="28" ')
+  .trim();
 
 /** Copies brand.css, fonts/ and favicon.svg into a page's folder. */
 export function copyBrand(out) {
