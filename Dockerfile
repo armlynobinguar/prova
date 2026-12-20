@@ -17,6 +17,7 @@ COPY packages/runner/package.json packages/runner/
 COPY packages/extension/package.json packages/extension/
 COPY packages/useprova/package.json packages/useprova/
 COPY apps/web/package.json apps/web/
+COPY apps/docs/package.json apps/docs/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build:playground

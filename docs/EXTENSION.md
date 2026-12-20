@@ -63,7 +63,7 @@ can run scenarios against an unchanged build.
 Two things to know:
 
 - Wallets check that a challenge names the anchor's domain. Start Prova with the domain it stands in for:
-  `PROVA_HOME_DOMAIN=testanchor.stellar.org pnpm dev`.
+  `PROVA_HOME_DOMAIN=testanchor.stellar.org npx useprova anchor`.
 - An app with its endpoints written in, instead of read from `stellar.toml`, keeps calling the old ones.
 
 ## Privacy

@@ -13,7 +13,8 @@ Everything you need to run Prova, point an app at it and use it in tests. Back t
 
 ## Quick start
 
-Needs Node 22+.
+Needs Node 22+. To put an app of yours through the scenarios, begin with [Getting started](START.md): this guide is about
+the anchor itself.
 
 ```bash
 npx useprova anchor            # http://localhost:8080, with its playground at /playground
@@ -432,6 +433,7 @@ pnpm lint
 pnpm format:check
 pnpm build:playground && pnpm e2e   # the playground in a real browser, desktop and phone
 pnpm e2e:extension                  # the extension in Chromium
+pnpm build:site && pnpm check:site  # useprova.dev as built: every page, link and section
 ```
 
 `pnpm e2e` starts its own anchor with throwaway keys on port 8091 (`PROVA_E2E_PORT` to change it) and
@@ -457,6 +459,7 @@ packages/playground/ the playground at /playground
 packages/checks/    what each SEP asks of a call, shared by the playground and the extension
 packages/brand/     the colours, type and header the pages share
 packages/extension/ the Chrome extension, see EXTENSION.md
+apps/docs/          the guides in docs/ as pages of the site
 site/              the landing page at useprova.dev
 ```
 
@@ -479,9 +482,13 @@ restart starts clean.
 ## Website
 
 [useprova.dev](https://useprova.dev) is built by Vercel from this repo with `pnpm build:site`: the
-landing page from `site/`, plus the playground at
-[useprova.dev/playground](https://useprova.dev/playground). Every pull request gets a preview and `main`
-goes to production.
+landing page from `site/`, [the playground](https://useprova.dev/playground),
+[sample runs](https://useprova.dev/runs) made during the build, and [these guides](https://useprova.dev/docs). Every
+pull request gets a preview and `main` goes to production, where a workflow checks every page once it is up.
+
+A new guide is a Markdown file in `docs/`, named in capitals. Its place in the list is set in
+`apps/docs/src/pages.mjs`. The headers every page is sent with, its content security policy among them, are in
+`vercel.json`, and the browser tests serve the site with the same ones.
 
 The site has no server behind it, so its playground runs a sandbox: the real anchor code, started
 inside the visitor's tab with fresh keys. Every visitor gets a private anchor, nothing leaves the

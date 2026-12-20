@@ -55,3 +55,29 @@ test('shows the sample runs as signed, down to the report', async ({ page }) => 
   await page.getByRole('link', { name: 'Open report' }).click();
   await expect(page.getByLabel('Signature')).toContainText('npx useprova verify prova-run-1.json --signer G');
 });
+
+test('says what it is waiting for, and what went wrong', async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route('**/data/runs.json', async (r) => {
+    await held;
+    await r.abort();
+  });
+  await page.goto('/runs/');
+  await expect(page.getByRole('status')).toHaveText('Reading your runs…');
+  answer();
+  // Nobody can start this dashboard again from a terminal, so it doesn't say to.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('The sample runs didn’t load');
+  await page.unroute('**/data/runs.json');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('13 of 14 struck.');
+});
+
+test('a run it can’t draw leaves the rest working', async ({ page }) => {
+  await page.route('**/data/runs/*.json', (r) => r.fulfill({ json: { id: 'x', number: 1, report: {} } }));
+  await page.goto('/runs/');
+  await page.getByRole('link', { name: 'Run 1', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Prova couldn’t show this');
+  await page.getByRole('link', { name: 'See all runs' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('13 of 14 struck.');
+});

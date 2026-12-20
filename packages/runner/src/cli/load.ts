@@ -22,7 +22,9 @@ export async function loadApp(file: string, cwd = process.cwd()): Promise<AppUnd
   const candidate = inner ?? mod.default ?? mod.app;
   const app = candidate as Partial<AppUnderTest> | undefined;
   if (!app || typeof app.run !== 'function') {
-    throw new UsageError(`${file} must export default an app with an async run(ctx). See prova init`);
+    throw new UsageError(
+      `${file} must export default an app with an async run(ctx). npx useprova init writes one to start from`,
+    );
   }
   return { ...app, name: typeof app.name === 'string' && app.name ? app.name : file } as AppUnderTest;
 }

@@ -229,6 +229,88 @@ h1:focus {
   overflow-wrap: anywhere;
 }
 
+/* The button site.js puts on a command, and what a screen reader hears from it */
+.copy {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--ink-2);
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.copy:hover {
+  border-color: var(--lime);
+  color: var(--paper);
+}
+.copy-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A block of code */
+.code {
+  position: relative;
+}
+.code pre {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.code .copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+}
+.code:hover .copy,
+.code:focus-within .copy {
+  opacity: 1;
+}
+/* Nothing to hover with: always there. */
+@media (hover: none) {
+  .code .copy {
+    position: static;
+    margin-top: 8px;
+    opacity: 1;
+  }
+}
+
+/* Footer, on the pages people read */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 72px auto 0;
+  padding: 20px var(--gutter) 28px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--soft);
+}
+
 @media (max-width: 720px) {
   .top-in {
     padding-top: 8px;

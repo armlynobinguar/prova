@@ -1,0 +1,232 @@
+/* The guides. Colours, type, header and footer come from brand.css. */
+main:focus {
+  outline: none;
+}
+.doc-grid {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 200px;
+  gap: 0 48px;
+  align-items: start;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 40px var(--gutter) 0;
+}
+
+/* The guides on the left, this one's sections on the right */
+.doc-list,
+.doc-contents {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  font-size: 15px;
+}
+.doc-list summary {
+  display: none;
+}
+.doc-section {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.doc-list ul + .doc-section {
+  margin-top: 20px;
+}
+.doc-list a,
+.doc-contents a {
+  display: block;
+  padding: 5px 0 5px 12px;
+  border-left: 1px solid var(--line);
+  color: var(--soft);
+  text-decoration: none;
+}
+.doc-list a:hover,
+.doc-contents a:hover {
+  color: var(--paper);
+  border-color: var(--edge);
+}
+.doc-list a[aria-current] {
+  border-color: var(--lime);
+  color: var(--paper);
+  font-weight: 600;
+}
+.doc-list a:focus-visible,
+.doc-contents a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The guide itself */
+.doc {
+  min-width: 0;
+  max-width: 74ch;
+}
+.doc > * + * {
+  margin-top: 18px;
+}
+.doc h1 {
+  font-size: clamp(32px, 4vw, 44px);
+}
+.doc h1 + p {
+  color: var(--soft);
+  font-size: 18px;
+}
+.doc > h2 {
+  margin-top: 52px;
+  font-size: 28px;
+}
+.doc > h3 {
+  margin-top: 36px;
+  font-size: 21px;
+}
+.doc h2,
+.doc h3 {
+  scroll-margin-top: 24px;
+}
+.anchor {
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+:is(h2, h3, h4):hover .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+.doc > ul,
+.doc > ol {
+  padding-left: 22px;
+}
+.doc > ul:not(.doc-cards) {
+  list-style: disc;
+}
+.doc > ol {
+  list-style: decimal;
+}
+.doc li + li {
+  margin-top: 8px;
+}
+.doc li::marker {
+  color: var(--muted);
+}
+.doc :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--ink-3);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.doc img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+th,
+td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--muted);
+  font-weight: 500;
+}
+tbody td {
+  border-top: 1px solid var(--line);
+}
+td:first-child {
+  min-width: 170px;
+}
+
+.doc-around {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-top: 40px;
+}
+.doc-around a {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.doc-around a:hover {
+  border-color: var(--lime);
+}
+.doc-around small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.doc-around .is-next {
+  text-align: right;
+}
+.doc-edit {
+  font-size: 15px;
+}
+
+.doc .doc-cards {
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.doc-cards li {
+  margin: 0;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.doc-cards a {
+  font: 600 22px/1.25 var(--serif);
+}
+.doc-cards p {
+  margin-top: 4px;
+  color: var(--soft);
+}
+
+@media (max-width: 1080px) {
+  .doc-grid {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .doc-contents {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .doc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 16px;
+  }
+  .doc-list {
+    position: static;
+    max-height: none;
+    margin-bottom: 28px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .doc-list summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .doc-list nav {
+    padding-bottom: 16px;
+  }
+  .doc-list a {
+    padding-block: 10px;
+  }
+}

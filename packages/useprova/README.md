@@ -64,6 +64,5 @@ jobs:
 
 Anywhere else, `--junit results.xml` gives your CI tool test results it can show.
 
-[Guide to the runner](https://github.com/armlynobinguar/prova/blob/main/docs/RUNNER.md) ·
-[CI](https://github.com/armlynobinguar/prova/blob/main/docs/CI.md) ·
-[useprova.dev](https://useprova.dev) · MIT
+[Getting started](https://useprova.dev/docs/start) · [The runner](https://useprova.dev/docs/runner) ·
+[CI](https://useprova.dev/docs/ci) · [Troubleshooting](https://useprova.dev/docs/troubleshooting) · MIT

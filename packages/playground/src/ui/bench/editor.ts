@@ -395,7 +395,7 @@ export class Editor {
         notes.push('It carries a signed challenge, which logs in as your test account once.');
       if (inTab)
         notes.push(
-          `The anchor in this tab can’t be reached from a terminal, so it points at ${codeOrigin}: run pnpm dev. Ids made here don’t exist there.`,
+          `The anchor in this tab can’t be reached from a terminal, so it points at ${codeOrigin}: run npx useprova anchor there first. Ids made here don’t exist there.`,
         );
       return { code: curlFor(built.request, bench.origin, codeOrigin), notes };
     }

@@ -47,7 +47,7 @@ export function callbacksPage(v: CallbacksView, act: CallbacksActions): HTMLElem
             {},
             'It sends real requests to your receiver, so it needs the dashboard running where the receiver can be reached.',
           ),
-          command('pnpm dashboard my-app.ts'),
+          command('npx useprova dashboard my-app.ts'),
         )
       : h(
           'div',

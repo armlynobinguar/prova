@@ -123,7 +123,7 @@ export function settingsPage(v: SettingsPageView, act: SettingsActions): HTMLEle
               { class: 'card' },
               eyebrow('Change them on your machine'),
               h('p', {}, 'These are the defaults. Start the dashboard to change them for your runs.'),
-              command('pnpm dashboard my-app.ts'),
+              command('npx useprova dashboard my-app.ts'),
             ),
       ),
     ),

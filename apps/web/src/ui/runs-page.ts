@@ -251,14 +251,14 @@ function aside({ status, list, app }: RunsView, refused: LatestOutcome[], act: R
           { class: 'card' },
           eyebrow('See your own app here'),
           h('p', {}, 'These are real runs of Prova’s demo app, made when this site was built.'),
-          command('pnpm dashboard my-app.ts'),
+          command('npx useprova dashboard my-app.ts'),
         )
       : h(
           'section',
           { class: 'card' },
           eyebrow('From a terminal'),
           h('p', {}, 'A run made there shows up here by itself.'),
-          command(`pnpm ${status.app?.command ?? 'prova run my-app.ts'}`),
+          command(status.app?.command ?? 'npx useprova run my-app.ts'),
           !status.app && h('p', { class: 'dim' }, 'Start the dashboard with your app to run it from here.'),
         ),
   );

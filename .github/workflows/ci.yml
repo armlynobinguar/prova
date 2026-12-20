@@ -46,6 +46,8 @@ jobs:
       - run: pnpm build:web
       # useprova.dev as Vercel builds it: the landing page, the playground sandbox and the sample runs.
       - run: pnpm build:site
+      # Every page, link and section of it.
+      - run: pnpm check:site
       # Drive the playground in a real browser against a real anchor, desktop and phone.
       - run: pnpm --filter @prova/playground exec playwright install --with-deps chromium
       - run: pnpm e2e

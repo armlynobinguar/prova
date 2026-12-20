@@ -15,7 +15,7 @@ import { toJunit } from '../report/junit.ts';
 import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
-import { RunStore } from '../runs/store.ts';
+import { DEFAULT_RUNS_DIR, RunStore } from '../runs/store.ts';
 import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
@@ -29,6 +29,8 @@ import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
 import { APP_TEMPLATE } from './template.ts';
 
+export { endQuietlyWhenUnread } from './pipe.ts';
+
 export interface CliIo {
   out: (text: string) => void;
   err: (text: string) => void;
@@ -38,10 +40,14 @@ export interface CliIo {
   /** Resolves when the dashboard or the anchor should stop. Without it, they run until the process does. */
   stop?: Promise<void>;
   env?: Record<string, string | undefined>;
+  /** How to call this command again, for the hints it prints: `npx useprova` unless told otherwise. */
+  command?: string;
   /** Where the built pages are, when they aren't where the repository keeps them. */
   pages?: { dashboard: string; playground: string };
   version?: string;
 }
+
+const commandOf = (io: CliIo) => io.command ?? 'npx useprova';
 
 /** Your settings and scenarios, or a usage error naming the file that's broken. */
 async function setup(io: CliIo): Promise<Setup> {
@@ -51,6 +57,17 @@ async function setup(io: CliIo): Promise<Setup> {
   for (const b of found.broken)
     io.err(`prova: left out .prova/scenarios/${b.file}: ${b.problems.join('; ')}\n`);
   return found;
+}
+
+/** What someone would want to do after this run, for a person at a terminal. */
+function nextSteps(c: Extract<Command, { kind: 'run' }>, report: RunReport, command: string): string[] {
+  const where = c.runs === null || c.runs === DEFAULT_RUNS_DIR ? '' : ` --runs ${c.runs}`;
+  return [
+    ...(report.refused > 0 && c.runs !== null
+      ? [`See the calls behind each refusal: ${command} dashboard ${c.demo ? '--demo' : c.app}${where}`]
+      : []),
+    ...(c.demo ? [`Now your own app: ${command} init my-app.ts`] : []),
+  ];
 }
 
 async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
@@ -119,6 +136,7 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
       `${signing.from === 'created' ? 'Made a report key and signed' : 'Signed'} as ${signing.key.publicKey()} (${where})\n`,
     );
   }
+  if (!c.quiet) for (const hint of nextSteps(c, report, commandOf(io))) io.out(`${paint.dim(hint)}\n`);
   return report.refused > 0 ? 1 : 0;
 }
 
@@ -177,7 +195,7 @@ async function anchor(c: Extract<Command, { kind: 'anchor' }>, io: CliIo): Promi
     warn: (line) => io.err(`${line}\n`),
     ...(io.pages && { playgroundDir: io.pages.playground }),
   }).catch(portTaken(config.port));
-  if (made) io.out('Using a throwaway signing key. To keep one: prova keys >> .env\n');
+  if (made) io.out(`Using a throwaway signing key. To keep one: ${commandOf(io)} keys >> .env\n`);
   io.out(`Playground: http://localhost:${running.port}/playground\n`);
   await (io.stop ?? new Promise<never>(() => {}));
   await running.close();
@@ -189,7 +207,10 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   const file = c.app;
   const load = c.demo ? async () => demoApp() : file !== null ? () => loadApp(file, io.cwd) : null;
   // Loaded once up front, so a wrong file name is said here and not on the first run.
-  const app = load && { name: (await load()).name, command: `prova run ${c.demo ? '--demo' : file}` };
+  const app = load && {
+    name: (await load()).name,
+    command: `${commandOf(io)} run ${c.demo ? '--demo' : file}`,
+  };
   const prova = resolve(io.cwd, PROVA_DIR);
   const jobs =
     load &&
@@ -216,7 +237,7 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
     ...page,
   }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
-  if (!app) io.out('To run your app from it, start it with the app: prova dashboard my-app.ts\n');
+  if (!app) io.out(`To run your app from it, start it with the app: ${commandOf(io)} dashboard my-app.ts\n`);
   await (io.stop ?? new Promise<never>(() => {}));
   await running.close();
   return 0;
@@ -239,7 +260,14 @@ function init(file: string, io: CliIo): number {
   const path = resolve(io.cwd, file);
   if (existsSync(path)) throw new UsageError(`${path} already exists: pick another name`);
   writeFileSync(path, APP_TEMPLATE);
-  io.out(`Wrote ${path}\nFill in run(), then: prova run ${file}\n`);
+  io.out(
+    [
+      `Wrote ${path}`,
+      `It finds the anchor already: see what is struck with ${commandOf(io)} run ${file}`,
+      'Then fill in run(), step by step: https://useprova.dev/docs/start',
+      '',
+    ].join('\n'),
+  );
   return 0;
 }
 

@@ -60,7 +60,7 @@ export function editorPage(v: EditorView, act: EditorActions): HTMLElement {
           {},
           'Scenarios you write are kept with your project, in .prova/scenarios, and run next to the core ones.',
         ),
-        command('pnpm dashboard my-app.ts'),
+        command('npx useprova dashboard my-app.ts'),
       ),
     );
   const problems = h('div', { id: 'draft-problems', class: 'draft-problems', 'aria-live': 'polite' });

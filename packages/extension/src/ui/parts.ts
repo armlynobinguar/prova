@@ -72,7 +72,11 @@ export function scenarioList(view: ScenarioView | null, act: ScenarioActions): H
       'div',
       { class: 'notice' },
       h('p', { role: 'alert' }, view.error),
-      h('p', { class: 'quiet' }, 'Start it with pnpm dev, or change its address on the welcome page.'),
+      h(
+        'p',
+        { class: 'quiet' },
+        'Start it with npx useprova anchor, or change its address on the welcome page.',
+      ),
       h('button', { type: 'button', class: 'btn', onclick: act.retry }, 'Try again'),
     );
   }

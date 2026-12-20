@@ -8,18 +8,12 @@
       name="description"
       content="Prova is an open-source mock Stellar anchor for testing SEP-31 integrations: script expired quotes, KYC rejections, refunds and outages, then get a compatibility report."
     />
-    <link rel="canonical" href="https://useprova.dev/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#0b1716" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://useprova.dev/" />
-    <meta property="og:title" content="Prova · Every way an anchor can say no. On demand." />
-    <meta
-      property="og:description"
-      content="A mock Stellar anchor you control, for testing SEP-31 integrations before real money moves."
-    />
+    %SOCIAL%
     <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/site.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -115,23 +109,38 @@
           <p class="lead">
             One command, nothing to set up. It needs Node 22, and a run takes about a second.
           </p>
+          <p class="more"><a href="/docs/start">Follow the getting started guide</a></p>
         </div>
         <ol class="steps">
           <li>
-            <code class="cmd">npx useprova init my-app.ts</code>
-            <p>Writes a starter file. Fill in how your app logs in, quotes and pays.</p>
+            <div class="copyable"><code class="cmd">npx useprova init my-app.ts</code></div>
+            <p>Writes a starter that finds the anchor. Fill in how your app logs in, quotes and pays.</p>
           </li>
           <li>
-            <code class="cmd">npx useprova run my-app.ts</code>
-            <p>
-              Runs all 14 scenarios and prints a verdict for each. Exits 1 when any is refused, so CI stops.
-            </p>
+            <div class="copyable"><code class="cmd">npx useprova run my-app.ts</code></div>
+            <p>Runs all 14 scenarios and prints a verdict for each, with the calls behind every refusal.</p>
           </li>
           <li>
-            <code class="cmd">npx useprova dashboard my-app.ts</code>
+            <div class="copyable"><code class="cmd">npx useprova dashboard my-app.ts</code></div>
             <p>Shows every run, opens each refusal on the call that caused it and reruns only those.</p>
           </li>
         </ol>
+      </section>
+
+      <section class="band split" id="ci" aria-labelledby="ci-h">
+        <div>
+          <h2 id="ci-h">Keep it that way</h2>
+          <p class="lead">
+            Run it on every pull request. When a change stops handling a refund, the job fails and a comment
+            says which scenario, and why.
+          </p>
+          <p class="more"><a href="/docs/ci">Set it up on GitHub, GitLab or anywhere else</a></p>
+        </div>
+        <div class="code" data-lang="yaml">
+          <pre tabindex="0"><code>- uses: armlynobinguar/prova@v0
+  with:
+    app: my-app.ts</code></pre>
+        </div>
       </section>
 
       <section class="band" id="devtools" aria-labelledby="devtools-h">
@@ -140,6 +149,7 @@
           Every SEP call your app makes, checked as you click: a reused challenge, an expired quote, a payment
           one stroop short. Nothing leaves your browser. It isn’t in the Chrome Web Store yet.
         </p>
+        <p class="more"><a href="/docs/extension">See how to install it</a></p>
         <img
           src="/panel.png"
           width="1200"
@@ -147,6 +157,50 @@
           loading="lazy"
           alt="The extension’s panel: a transfer’s calls on the left, and on the right a payment of 99.9999999 with the check it failed, as amount_in is 100."
         />
+      </section>
+
+      <section class="band" aria-labelledby="ask-h">
+        <h2 id="ask-h">Before you try it</h2>
+        <div class="asks">
+          <details>
+            <summary>Can it touch real money?</summary>
+            <p>
+              No. Prova runs on test networks only and refuses the public network when it starts. In a run of
+              your app there is no network at all: payments are made up, the way Horizon would report them.
+            </p>
+          </details>
+          <details>
+            <summary>Does it replace testing with a real anchor?</summary>
+            <p>
+              No. Test with your anchor’s sandbox too, as only it knows its own rules. Prova is for what a
+              sandbox won’t do when you ask: expire a quote mid-transfer, send a callback twice, go down for
+              30 seconds.
+            </p>
+          </details>
+          <details>
+            <summary>My app isn’t written in TypeScript. Can I use it?</summary>
+            <p>
+              Yes. <code>npx useprova anchor</code> serves the mock anchor at
+              <code>http://localhost:8080</code> for anything that speaks HTTP, and you start its scenarios
+              with a request. The verdicts need an app file in TypeScript or JavaScript.
+              <a href="/docs/guide#scenarios">See the scenarios</a>.
+            </p>
+          </details>
+          <details>
+            <summary>Which parts of Stellar does it cover?</summary>
+            <p>
+              Cross-border payments with SEP-31, and what they stand on: SEP-1, SEP-10, SEP-12 and SEP-38.
+              Deposits and withdrawals with SEP-6 and SEP-24 aren’t covered yet.
+            </p>
+          </details>
+          <details>
+            <summary>Where does what my app sends go?</summary>
+            <p>
+              Nowhere. Runs are files in your project, the dashboard answers only on your machine, and the
+              playground on this site runs its anchor inside your tab.
+            </p>
+          </details>
+        </div>
       </section>
     </main>
 

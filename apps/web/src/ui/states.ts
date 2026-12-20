@@ -23,12 +23,65 @@ export function noRuns(status: DashboardStatus, run: () => void): HTMLElement {
         ),
     status.app
       ? h('button', { type: 'button', id: 'run-all', class: 'btn btn-go', onclick: run }, 'Run all scenarios')
-      : command('pnpm prova run my-app.ts'),
+      : firstRun(),
   );
 }
 
-/** The dashboard's own server doesn't answer, most likely because it was stopped. */
-export function unreachable(reason: string, retry: () => void): HTMLElement {
+/** From nothing to a first run, for someone who opened the dashboard before anything else. */
+function firstRun(): HTMLElement {
+  const step = (text: string, line: string) => h('li', {}, h('p', {}, text), command(line));
+  return h(
+    'div',
+    { class: 'first-run' },
+    h(
+      'ol',
+      {},
+      step(
+        'Write an app file. It finds the anchor already, and you fill in the rest.',
+        'npx useprova init my-app.ts',
+      ),
+      step('Run it. This page shows the run as soon as it is done.', 'npx useprova run my-app.ts'),
+    ),
+    h('p', {}, 'Or look around first, with an app that gets two wrong:'),
+    command('npx useprova run --demo'),
+  );
+}
+
+/** The first look is taking a while. Shown after a moment, so a quick one doesn't flash. */
+export function loading(): HTMLElement {
+  return h('p', { class: 'state-loading', role: 'status' }, 'Reading your runs…');
+}
+
+/** Something on the page broke while drawing it. Better said than a blank page. */
+export function broken(reason: string): HTMLElement {
+  return h(
+    'section',
+    { class: 'state state-bad', role: 'alert' },
+    eyebrow('This page broke', 'bad'),
+    h('h1', { tabindex: -1 }, 'Prova couldn’t show this'),
+    h('p', {}, 'The rest of the dashboard still works. A run’s file that was edited by hand can do this.'),
+    h('p', { class: 'mono dim' }, reason),
+    h(
+      'div',
+      { class: 'actions' },
+      h('a', { class: 'btn', href: hrefOf({ page: 'runs' }) }, 'See all runs'),
+      h('a', { class: 'btn', href: 'https://github.com/armlynobinguar/prova/issues' }, 'Report it'),
+    ),
+  );
+}
+
+/** The runs don't load. On your machine the dashboard was most likely stopped; on useprova.dev it's the connection. */
+export function unreachable(reason: string, retry: () => void, hosted = false): HTMLElement {
+  if (hosted)
+    return h(
+      'section',
+      { class: 'state state-bad', role: 'alert' },
+      eyebrow('Can’t load the sample', 'bad'),
+      h('h1', { tabindex: -1 }, 'The sample runs didn’t load'),
+      h('p', {}, 'Check your connection, then try again.'),
+      h('p', { class: 'mono dim' }, reason),
+      h('button', { type: 'button', id: 'retry', class: 'btn', onclick: retry }, 'Try again'),
+    );
   return h(
     'section',
     { class: 'state state-bad', role: 'alert' },

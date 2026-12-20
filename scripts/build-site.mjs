@@ -1,12 +1,13 @@
-// Builds useprova.dev into dist-site/: the landing page from site/, the
-// playground sandbox at /playground, where a real Prova anchor runs in each
-// visitor's tab, and the dashboard at /runs, over runs of the demo app made here. The landing page shows the first of
-// those runs as it came out. Vercel runs this (see vercel.json); locally: pnpm build:site
+// Builds useprova.dev into dist-site/: the landing page from site/, the playground sandbox at /playground,
+// where a real Prova anchor runs in each visitor's tab, the guides in docs/ at /docs, and the dashboard at
+// /runs, over runs of the demo app made here. The landing page shows the first of those runs as it came
+// out. Vercel runs this (see vercel.json); locally: pnpm build:site
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyBrand, fillSlots, header } from '../packages/brand/build.mjs';
+import { buildDocs } from '../apps/docs/src/build.mjs';
+import { copyBrand, fillSlots, footer, header, SITE, social } from '../packages/brand/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist-site');
@@ -24,15 +25,40 @@ node(
   join(out, 'runs', 'data'),
 );
 
-const FOOTER = `<footer class="foot">
-      <span>Prova · in development · open source, MIT</span>
-      <span>Test networks only. It never holds real funds.</span>
-    </footer>`;
+const guides = buildDocs({ docs: join(root, 'docs'), out });
+const paths = ['/', '/playground', '/runs', '/docs', ...guides.map((g) => `/docs/${g.slug}`)];
+writeFileSync(
+  join(out, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}
+</urlset>
+`,
+);
+// The sample's raw data is for the page that shows it, not for search results.
+writeFileSync(
+  join(out, 'robots.txt'),
+  `User-agent: *\nDisallow: /runs/data/\n\nSitemap: ${SITE}/sitemap.xml\n`,
+);
+
 for (const page of ['index.html', '404.html']) {
   const html = readFileSync(join(root, 'site', page), 'utf8');
   writeFileSync(
     join(out, page),
-    fillSlots(html, { HEADER: header({ site: '' }), FOOTER, SLIP: page === 'index.html' ? slip() : '' }),
+    fillSlots(html, {
+      HEADER: header({ site: '' }),
+      FOOTER: footer({ site: '' }),
+      SOCIAL:
+        page === 'index.html'
+          ? social({
+              path: '/',
+              title: 'Prova · Every way an anchor can say no. On demand.',
+              description:
+                'A mock Stellar anchor you control, for testing SEP-31 integrations before real money moves.',
+            })
+          : '',
+      SLIP: page === 'index.html' ? slip() : '',
+    }),
   );
 }
 console.log(`site built into ${out}`);
