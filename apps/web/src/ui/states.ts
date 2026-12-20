@@ -23,7 +23,27 @@ export function noRuns(status: DashboardStatus, run: () => void): HTMLElement {
         ),
     status.app
       ? h('button', { type: 'button', id: 'run-all', class: 'btn btn-go', onclick: run }, 'Run all scenarios')
-      : command('npx useprova run my-app.ts'),
+      : firstRun(),
+  );
+}
+
+/** From nothing to a first run, for someone who opened the dashboard before anything else. */
+function firstRun(): HTMLElement {
+  const step = (text: string, line: string) => h('li', {}, h('p', {}, text), command(line));
+  return h(
+    'div',
+    { class: 'first-run' },
+    h(
+      'ol',
+      {},
+      step(
+        'Write an app file. It finds the anchor already, and you fill in the rest.',
+        'npx useprova init my-app.ts',
+      ),
+      step('Run it. This page shows the run as soon as it is done.', 'npx useprova run my-app.ts'),
+    ),
+    h('p', {}, 'Or look around first, with an app that gets two wrong:'),
+    command('npx useprova run --demo'),
   );
 }
 

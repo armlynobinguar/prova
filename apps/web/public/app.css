@@ -141,6 +141,22 @@ main a.btn:hover {
 .state progress::-moz-progress-bar {
   background: var(--lime);
 }
+.first-run,
+.first-run ol {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.first-run ol {
+  padding-left: 22px;
+  list-style: decimal;
+}
+.first-run li::marker {
+  color: var(--muted);
+}
+.first-run .actions {
+  margin-top: 8px;
+}
 .state-loading {
   max-width: calc(var(--wide) + 2 * var(--gutter));
   margin: 0 auto;
