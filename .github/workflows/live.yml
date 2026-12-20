@@ -1,0 +1,27 @@
+name: Live site
+
+# Vercel deploys main to useprova.dev and tells GitHub when it is up. Then this looks at what visitors get.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      startsWith(github.event.deployment_status.environment, 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # It needs nothing installed.
+      - run: node scripts/check-site.mjs https://useprova.dev
