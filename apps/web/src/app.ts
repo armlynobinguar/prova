@@ -23,12 +23,22 @@ import { runPage, scenarioToShow } from './ui/run-page.ts';
 import { runsPage } from './ui/runs-page.ts';
 import { scenariosPage } from './ui/scenarios-page.ts';
 import { settingsPage, unsaved } from './ui/settings-page.ts';
-import { noSuchRun, unreachable } from './ui/states.ts';
+import { broken, loading, noSuchRun, unreachable } from './ui/states.ts';
 import { tabs } from './ui/tabs.ts';
 
 /** How often to look while a run is going, and while nothing is. */
 const BUSY_MS = 250;
 const IDLE_MS = 4_000;
+
+/** The page, or what to show when it can't be drawn, e.g. over a run file someone edited. */
+function attempt(page: () => HTMLElement | null): HTMLElement | null {
+  try {
+    return page();
+  } catch (e) {
+    console.error(e);
+    return broken(e instanceof Error ? e.message : String(e));
+  }
+}
 
 /**
  * The dashboard: reads the route and the data, draws one page, and looks
@@ -73,6 +83,8 @@ export class Dashboard {
     private readonly data: Data,
     private readonly place: HTMLElement,
     private readonly main: HTMLElement,
+    /** On useprova.dev, over plain files: there is no dashboard to start again. */
+    private readonly hosted = false,
   ) {}
 
   start(): void {
@@ -80,7 +92,10 @@ export class Dashboard {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) void this.look();
     });
-    void this.look();
+    const slow = setTimeout(() => {
+      if (!this.drawn) fill(this.main, loading());
+    }, 300);
+    void this.look().finally(() => clearTimeout(slow));
   }
 
   private get route(): Route {
@@ -328,7 +343,7 @@ export class Dashboard {
     renderPlace(this.place, status);
     const page = () => {
       if (this.problem || !status || !list)
-        return unreachable(this.problem ?? 'no answer', () => void this.look());
+        return unreachable(this.problem ?? 'no answer', () => void this.look(), this.hosted);
       if (route.page === 'runs')
         return runsPage(
           { status, list, app, filter: this.filter, now },
@@ -424,7 +439,7 @@ export class Dashboard {
       this.main,
       tabs(route.page),
       this.notice && h('p', { class: 'alert', role: 'alert' }, `The run didn’t start: ${this.notice}`),
-      page(),
+      attempt(page),
     );
     if (focused && focused !== 'main') document.getElementById(focused)?.focus();
     // On a phone the scenarios are a strip: bring the open one into it, without moving the page.

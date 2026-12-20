@@ -141,6 +141,13 @@ main a.btn:hover {
 .state progress::-moz-progress-bar {
   background: var(--lime);
 }
+.state-loading {
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 40px var(--gutter);
+  color: var(--muted);
+}
+
 /* Runs */
 .runs {
   display: flex;
