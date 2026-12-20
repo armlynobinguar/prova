@@ -106,7 +106,8 @@ You have a client already, so call it instead of writing one here. It needs to t
 | the user's screen  | `ctx.note`    | Prova can't see what you show, and some checks depend on it |
 
 Go scenario by scenario: `npx useprova list` has what each expects. The order they are listed in is the order of a
-transfer, so each one you get struck makes the next easier. [The runner](RUNNER.md) explains every check.
+transfer, so each one you get struck makes the next easier. [The runner](RUNNER.md) explains every check, and
+[Troubleshooting](TROUBLESHOOTING.md) has the messages that stop people.
 
 ## 5. Look at the calls
 
