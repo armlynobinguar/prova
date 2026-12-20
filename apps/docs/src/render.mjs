@@ -71,7 +71,7 @@ export function render(markdown, { link = (href) => href, image = (src) => src }
   const h1 = tokens.find((t) => t.type === 'heading' && t.depth === 1);
   if (h1) title = decode(plain(h1.tokens));
   const first = tokens.find((t) => t.type === 'paragraph');
-  const summary = first ? decode(plain(first.tokens)).replace(/\s+/g, ' ').trim() : '';
+  const summary = first ? decode(plain(first.tokens)).replace(/\s+/g, ' ').trim().replace(/:$/, '.') : '';
   // A wide table scrolls by itself, not the page.
   const html = marked
     .parser(tokens)

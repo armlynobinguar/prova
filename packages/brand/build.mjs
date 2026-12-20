@@ -28,9 +28,9 @@ export function copyBrand(out) {
 }
 
 /**
- * The header on every page: the logo, the three places to go and a slot for where you are.
+ * The header on every page: the logo, the places to go and a slot for where you are.
  * `site` is '' on useprova.dev, so previews link to themselves, and the full address elsewhere.
- * @param {{ site: string, current?: 'playground' | 'runs', runs?: { href: string, label: string }, home?: { href: string, label: string }, place?: string }} o
+ * @param {{ site: string, current?: 'playground' | 'runs' | 'docs', runs?: { href: string, label: string }, home?: { href: string, label: string }, place?: string }} o
  */
 export function header({ site, current, runs, home, place = '' }) {
   const link = (id, href, label) =>
@@ -43,6 +43,7 @@ export function header({ site, current, runs, home, place = '' }) {
         <nav class="nav" aria-label="Prova">
           ${link('playground', `${site}/playground`, 'Playground')}
           ${link('runs', list.href, list.label)}
+          ${link('docs', `${site}/docs`, 'Docs')}
           ${link('devtools', `${site}/#devtools`, 'DevTools')}
         </nav>
         <div class="place" id="place">${place}</div>
@@ -56,6 +57,7 @@ export function footer({ site }) {
       <nav aria-label="More">
         <a href="${site}/playground">Playground</a>
         <a href="${site}/runs">Sample runs</a>
+        <a href="${site}/docs">Docs</a>
         <a href="${REPO}">GitHub</a>
         <a href="${REPO}/issues">Report a problem</a>
       </nav>

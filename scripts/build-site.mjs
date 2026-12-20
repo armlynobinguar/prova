@@ -1,11 +1,12 @@
-// Builds useprova.dev into dist-site/: the landing page from site/, the
-// playground sandbox at /playground, where a real Prova anchor runs in each
-// visitor's tab, and the dashboard at /runs, over runs of the demo app made here. The landing page shows the first of
-// those runs as it came out. Vercel runs this (see vercel.json); locally: pnpm build:site
+// Builds useprova.dev into dist-site/: the landing page from site/, the playground sandbox at /playground,
+// where a real Prova anchor runs in each visitor's tab, the guides in docs/ at /docs, and the dashboard at
+// /runs, over runs of the demo app made here. The landing page shows the first of those runs as it came
+// out. Vercel runs this (see vercel.json); locally: pnpm build:site
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildDocs } from '../apps/docs/src/build.mjs';
 import { copyBrand, fillSlots, footer, header } from '../packages/brand/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,6 +24,8 @@ node(
   join(runner, 'src', 'scripts', 'sample.ts'),
   join(out, 'runs', 'data'),
 );
+
+buildDocs({ docs: join(root, 'docs'), out });
 
 for (const page of ['index.html', '404.html']) {
   const html = readFileSync(join(root, 'site', page), 'utf8');

@@ -11,5 +11,8 @@
   "devDependencies": {
     "@prova/brand": "workspace:*",
     "marked": "^18.4.2"
+  },
+  "exports": {
+    "./build": "./src/build.mjs"
   }
 }
