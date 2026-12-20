@@ -134,10 +134,8 @@ h1:focus {
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
   color: var(--paper);
-  font: 600 24px var(--serif);
   text-decoration: none;
 }
 .nav {
@@ -313,6 +311,7 @@ h1:focus {
 
 @media (max-width: 720px) {
   .top-in {
+    column-gap: 12px;
     padding-top: 8px;
   }
   .place {
