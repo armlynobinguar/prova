@@ -29,6 +29,8 @@ import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
 import { APP_TEMPLATE } from './template.ts';
 
+export { endQuietlyWhenUnread } from './pipe.ts';
+
 export interface CliIo {
   out: (text: string) => void;
   err: (text: string) => void;

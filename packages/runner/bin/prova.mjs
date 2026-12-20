@@ -3,7 +3,8 @@
 import { register } from 'tsx/esm/api';
 
 register();
-const { main } = await import('../src/cli/main.ts');
+const { endQuietlyWhenUnread, main } = await import('../src/cli/main.ts');
+endQuietlyWhenUnread(process.stdout);
 const colour = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 process.exitCode = await main(process.argv.slice(2), {
   out: (text) => process.stdout.write(text),
