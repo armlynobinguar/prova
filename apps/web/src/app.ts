@@ -13,6 +13,7 @@ import type { Filter } from './model/list.ts';
 import { previousRun } from './model/compare.ts';
 import { blankDraft, draftFrom, parseDraft, withStep } from './model/draft.ts';
 import { appsIn, standing } from './model/now.ts';
+import { titleOf } from './model/title.ts';
 import { hrefOf, parseRoute, type Route } from './route.ts';
 import { renderPlace } from './ui/header.ts';
 import { callbacksPage } from './ui/callbacks-page.ts';
@@ -320,13 +321,10 @@ export class Dashboard {
     const apps = list ? appsIn(list.runs) : [];
     const app = this.app !== null && apps.includes(this.app) ? this.app : (apps[0] ?? null);
     const [before, after] = this.pair;
-    const title =
-      run && route.page === 'run'
-        ? `Run ${run.number}`
-        : route.page === 'compare' && before && after
-          ? `Run ${before.number} → ${after.number}`
-          : (({ scenarios: 'Scenarios' } as Record<string, string>)[route.page] ?? 'Runs');
-    document.title = `${title} · Prova`;
+    document.title = titleOf(route, {
+      open: run?.number,
+      pair: before && after ? [before.number, after.number] : null,
+    });
     renderPlace(this.place, status);
     const page = () => {
       if (this.problem || !status || !list)
