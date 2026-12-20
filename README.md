@@ -7,10 +7,10 @@
 **Every way an anchor can say no. On demand.** A mock Stellar anchor you control, for testing SEP-31
 integrations before real money moves.
 
-[**useprova.dev**](https://useprova.dev) · [How it says no](#how-prova-says-no) · [Guide](docs/GUIDE.md) · [Roadmap](#roadmap)
+[**useprova.dev**](https://useprova.dev) · [Get started](docs/START.md) · [Docs](https://useprova.dev/docs) · [How it says no](#how-prova-says-no) · [Roadmap](#roadmap)
 
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-0b1716?logo=stellar&logoColor=d7ff3a)](https://stellar.org)
-[![SEPs](https://img.shields.io/badge/SEP-1%20·%2010%20·%2012%20·%2038-0b1716)](https://github.com/stellar/stellar-protocol/tree/master/ecosystem)
+[![SEPs](https://img.shields.io/badge/SEP-1%20·%2010%20·%2012%20·%2031%20·%2038-0b1716)](https://github.com/stellar/stellar-protocol/tree/master/ecosystem)
 [![Test networks only](https://img.shields.io/badge/networks-test%20only-0b1716)](docs/GUIDE.md#how-prova-differs-from-a-real-anchor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0b1716)](#license)
 
@@ -46,10 +46,12 @@ exactly how your integration held up.
 
 ```bash
 npx useprova run --demo        # see it work: the demo app is refused twice, on purpose
-npx useprova init my-app.ts    # a starter file to fill in with your own code
+npx useprova init my-app.ts    # a starter that finds the anchor, to fill in with your own code
 npx useprova run my-app.ts     # a verdict for each of the 14 scenarios
 npx useprova anchor            # only the mock anchor, with its playground, on http://localhost:8080
 ```
+
+[Getting started](docs/START.md) takes you from here to a login that holds up, one step at a time.
 
 On GitHub, `uses: armlynobinguar/prova@v0` does the same on every pull request and comments what was refused.
 [Prova in CI](docs/CI.md).
@@ -177,6 +179,7 @@ packages/extension/  Prova for DevTools, the Chrome extension
 packages/useprova/   what npm gets: all of the above but the extension, in one package
 action/              the GitHub Action, with action.yml
 apps/web/            the dashboard
+apps/docs/           the guides as pages, at useprova.dev/docs
 site/                the landing page at useprova.dev
 docs/                the guide and the README images
 ```
