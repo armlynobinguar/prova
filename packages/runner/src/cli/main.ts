@@ -9,7 +9,7 @@ import { Jobs } from '../dashboard/jobs.ts';
 import { startDashboard } from '../dashboard/server.ts';
 import { demoApp } from '../demo/app.ts';
 import { ANCHOR_URL } from '../harness.ts';
-import { toHtml } from '../report/html.ts';
+import { toHtml, type HtmlSeal } from '../report/html.ts';
 import { toJson } from '../report/json.ts';
 import { toJunit } from '../report/junit.ts';
 import { toMarkdown } from '../report/markdown.ts';
@@ -19,7 +19,11 @@ import { RunStore } from '../runs/store.ts';
 import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
-import { reportKey, type ReportKey } from '../sign/keys.ts';
+import { reportKey, stampKey, type ReportKey } from '../sign/keys.ts';
+import { StampError, stampSigned } from '../stamp/attach.ts';
+import { HorizonError, horizonFromEnv } from '../stamp/horizon.ts';
+import { checkStamp } from '../stamp/check.ts';
+import { explorerUrl } from '../stamp/stamp.ts';
 import { verifySigned } from '../sign/signature.ts';
 import { ScenarioStore } from '../setup/scenario-store.ts';
 import { SettingsStore } from '../setup/settings-store.ts';
@@ -95,13 +99,34 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
       io.err(`prova: couldn’t keep the run in ${dir}: ${e instanceof Error ? e.message : String(e)}\n`);
     }
   }
-  const json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
+  let json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
   const signed =
     key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
   const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
-  const seal = source?.signature
+  const seal: HtmlSeal | undefined = source?.signature
     ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
     : undefined;
+  // Stamped before anything is written, so every report can say where. The JSON report if there is one, else the run.
+  if (c.stamp && seal) {
+    try {
+      const { key: from } = await stampKeyOrSay(io);
+      if (signed && json) {
+        const stamped = await stampSigned(JSON.parse(json) as object, from, horizonFromEnv());
+        json = `${JSON.stringify(stamped, null, 2)}\n`;
+        seal.stamp = stamped.stamp;
+      } else if (kept) {
+        const { stamp: put } = await stampSigned(kept.run, from, horizonFromEnv());
+        await new RunStore(resolve(io.cwd, c.runs!)).addStamp(kept.run.id, put);
+        seal.stamp = put;
+      }
+      if (seal.stamp && !c.quiet)
+        io.out(`Stamped on testnet in ledger ${seal.stamp.ledger}: ${seal.stamp.explorer}\n`);
+    } catch (e) {
+      if (!(e instanceof StampError) && !(e instanceof HorizonError)) throw e;
+      // The verdicts stand without the stamp: say so, and let `prova stamp` try again later.
+      io.err(`prova: couldn’t stamp on testnet: ${e.message}. Try again with prova stamp.\n`);
+    }
+  }
   for (const [file, text] of [
     [c.html, () => toHtml(report, seal ? { seal } : {})],
     [c.json, () => json!],
@@ -122,16 +147,43 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
   return report.refused > 0 ? 1 : 0;
 }
 
-/** Checks a signed report or kept run, and says what it found. */
-function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
-  const path = resolve(io.cwd, c.file);
-  let value: unknown;
+/** Reads a report or kept run as JSON, or a usage error naming the file. */
+function readReportFile(io: CliIo, file: string): { path: string; value: unknown } {
+  const path = resolve(io.cwd, file);
   try {
-    value = JSON.parse(readFileSync(path, 'utf8'));
+    return { path, value: JSON.parse(readFileSync(path, 'utf8')) as unknown };
   } catch (e) {
     const missing = (e as NodeJS.ErrnoException).code === 'ENOENT';
     throw new UsageError(missing ? `No file at ${path}` : `${path} isn’t JSON`);
   }
+}
+
+/** Stamps a signed report on testnet, and writes the stamp into the file. */
+async function stamp(c: Extract<Command, { kind: 'stamp' }>, io: CliIo): Promise<number> {
+  const { path, value } = readReportFile(io, c.file);
+  const { key } = await stampKeyOrSay(io);
+  io.out(`Stamping on testnet from ${key.publicKey()}…\n`);
+  try {
+    const stamped = await stampSigned(value as object, key, horizonFromEnv());
+    writeFileSync(path, `${JSON.stringify(stamped, null, 2)}\n`);
+    io.out(`✓ Stamped in ledger ${stamped.stamp.ledger}: ${stamped.stamp.explorer}\n`);
+    return 0;
+  } catch (e) {
+    if (!(e instanceof StampError) && !(e instanceof HorizonError)) throw e;
+    io.err(`✗ ${e.message}\n`);
+    return 1;
+  }
+}
+
+async function stampKeyOrSay(io: CliIo): Promise<ReportKey> {
+  return stampKey(io.cwd).catch((e: unknown) => {
+    throw new UsageError(e instanceof Error ? e.message : String(e));
+  });
+}
+
+/** Checks a signed report or kept run, and its stamp on testnet, and says what it found. */
+async function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): Promise<number> {
+  const { value } = readReportFile(io, c.file);
   const v = verifySigned(value, c.signer ? { signer: c.signer } : {});
   if (!v.ok) {
     io.err(`✗ ${v.message}\n`);
@@ -143,6 +195,20 @@ function verify(c: Extract<Command, { kind: 'verify' }>, io: CliIo): number {
     io.out(`  ${report.app}: ${report.struck} struck, ${report.refused} refused\n`);
   io.out(`  sha256 ${v.digest}\n`);
   if (!c.signer) io.out('  Pass --signer <G...> to also require that account’s signature.\n');
+  const stamp = (value as { stamp?: unknown }).stamp;
+  if (stamp === undefined) return 0;
+  if (c.offline) {
+    io.out('  It has a testnet stamp, not checked (--offline).\n');
+    return 0;
+  }
+  const s = await checkStamp(stamp, v.digest, horizonFromEnv());
+  if (!s.ok) {
+    io.err(`✗ The stamp doesn’t hold: ${s.message}\n`);
+    if (s.problem === 'unreachable') io.err('  Check the signature alone with --offline.\n');
+    return 1;
+  }
+  io.out(`✓ Stamped on testnet at ${s.closedAt}, ledger ${s.ledger}, by ${s.account}\n`);
+  io.out(`  ${explorerUrl(s.txHash)}\n`);
   return 0;
 }
 
@@ -213,6 +279,7 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
     port: c.port,
     setup,
     callbackSecret,
+    stamp: async (run) => (await stampSigned(run, (await stampKey(io.cwd)).key, horizonFromEnv())).stamp,
     ...page,
   }).catch(portTaken(c.port));
   io.out(`Prova dashboard on ${running.url}\nRuns from ${store.dir}\n`);
@@ -264,7 +331,9 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'list':
         return await list(io);
       case 'verify':
-        return verify(command, io);
+        return await verify(command, io);
+      case 'stamp':
+        return await stamp(command, io);
       case 'init':
         return init(command.file, io);
       case 'run':

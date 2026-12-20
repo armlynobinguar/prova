@@ -10,6 +10,7 @@ import { main } from '../src/cli/main.ts';
 import type { DashboardStatus, RunList } from '../src/dashboard/types.ts';
 import { RunStore } from '../src/runs/store.ts';
 import { verifySigned } from '../src/sign/signature.ts';
+import { fakeHorizon, serveFake } from './stamp-fake.ts';
 import type { RunReport } from '../src/types.ts';
 
 let dir: string;
@@ -219,6 +220,79 @@ describe('prova verify', () => {
     expect((await prova('verify', 'missing.json')).code).toBe(2);
     expect((await prova('verify', 'r.json', '--signer', 'nope')).code).toBe(2);
     expect((await prova('verify')).code).toBe(2);
+  });
+});
+
+describe('prova run --stamp', () => {
+  it('stamps the JSON report, or else the kept run, and goes on when testnet is down', async () => {
+    const fake = fakeHorizon();
+    const served = await serveFake(fake);
+    Object.assign(process.env, served.env);
+    try {
+      const r = await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json', '--stamp');
+      expect(r.out).toMatch(/Stamped on testnet in ledger 1001/);
+      const file = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as { stamp?: unknown };
+      expect(file.stamp).toBeDefined();
+
+      await prova('run', '--demo', '--only', 'sep1.toml', '--stamp');
+      const store = new RunStore(join(dir, '.prova', 'runs'));
+      const [newest] = (await store.list()).runs;
+      expect(newest!.seal?.stamp?.ledger).toBe(1002);
+    } finally {
+      await served.close();
+    }
+    // Nothing answers there now.
+    const down = await prova('run', '--demo', '--only', 'sep1.toml', '--stamp');
+    expect(down.code).toBe(0);
+    expect(down.err).toMatch(/couldn’t stamp on testnet: .*Try again with prova stamp/);
+    delete process.env.PROVA_STAMP_HORIZON_URL;
+    delete process.env.PROVA_STAMP_FRIENDBOT_URL;
+  });
+});
+
+describe('prova stamp', () => {
+  it('puts a signed report on testnet and writes the stamp into it', async () => {
+    const fake = fakeHorizon();
+    const served = await serveFake(fake);
+    Object.assign(process.env, served.env);
+    try {
+      await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'r.json');
+      const r = await prova('stamp', 'r.json');
+      expect(r.code).toBe(0);
+      expect(r.out).toMatch(
+        /✓ Stamped in ledger 1001: https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}/,
+      );
+      const file = JSON.parse(readFileSync(join(dir, 'r.json'), 'utf8')) as { stamp: { txHash: string } };
+      expect(fake.txs.has(file.stamp.txHash)).toBe(true);
+      const checked = await prova('verify', 'r.json');
+      expect(checked.code).toBe(0);
+      expect(checked.out).toMatch(/✓ Stamped on testnet at 2026-12-18T07:00:\d\dZ, ledger 1001, by G/);
+
+      // A stamp borrowed from another report's transaction.
+      await prova('run', '--demo', '--only', 'sep31.happy-path', '--json', 'b.json');
+      const borrowed = JSON.parse(readFileSync(join(dir, 'b.json'), 'utf8')) as {
+        signature: { digest: string };
+      };
+      const stampOf = (file as unknown as { stamp: Record<string, unknown> }).stamp;
+      writeFileSync(
+        join(dir, 'b.json'),
+        JSON.stringify({ ...borrowed, stamp: { ...stampOf, digest: borrowed.signature.digest } }),
+      );
+      const refused = await prova('verify', 'b.json');
+      expect(refused.code).toBe(1);
+      expect(refused.err).toMatch(/✗ The stamp doesn’t hold: Transaction [0-9a-f]{64} stamps something else/);
+      expect((await prova('verify', 'b.json', '--offline')).out).toContain('not checked (--offline)');
+
+      await prova('run', '--demo', '--only', 'sep1.toml', '--json', 'u.json', '--no-sign');
+      const unsigned = await prova('stamp', 'u.json');
+      expect(unsigned.code).toBe(1);
+      expect(unsigned.err).toBe('✗ Only a signed report can be stamped: The report isn’t signed\n');
+      expect((await prova('stamp')).code).toBe(2);
+    } finally {
+      delete process.env.PROVA_STAMP_HORIZON_URL;
+      delete process.env.PROVA_STAMP_FRIENDBOT_URL;
+      await served.close();
+    }
   });
 });
 

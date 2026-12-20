@@ -19,6 +19,16 @@ describe('toHtml', () => {
     expect(signed).toContain('aria-label="Signature"');
     expect(signed).toContain(`npx useprova verify prova.json --signer ${signer}`);
     expect(signed).toContain(`sha256 <code>${'ab'.repeat(32)}</code>`);
+    expect(signed).not.toContain('Stamped on');
+    const stamped = toHtml(report, {
+      seal: {
+        signer,
+        digest: 'ab'.repeat(32),
+        file: 'prova.json',
+        stamp: { ledger: 7, explorer: 'https://x.test/tx/1' },
+      },
+    });
+    expect(stamped).toContain('Stamped on the Stellar testnet in ledger 7: <a href="https://x.test/tx/1">');
   });
 
   it('is one self-contained page with the totals and the stamp', () => {

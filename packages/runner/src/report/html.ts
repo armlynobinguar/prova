@@ -123,6 +123,8 @@ export interface HtmlSeal {
   digest: string;
   /** The signed JSON report or kept run, as the reader would name it. */
   file: string;
+  /** Where its digest was stamped on testnet, when it was. */
+  stamp?: { ledger: number; explorer: string };
 }
 
 function sealBlock(seal: HtmlSeal | undefined): string {
@@ -131,7 +133,7 @@ function sealBlock(seal: HtmlSeal | undefined): string {
 <div class="eyebrow">Signed</div>
 <p>By <code>${esc(seal.signer)}</code></p>
 <p>sha256 <code>${esc(seal.digest)}</code></p>
-<p>Check that nothing was changed: <code>npx useprova verify ${esc(seal.file)} --signer ${esc(seal.signer)}</code></p>
+${seal.stamp ? `<p>Stamped on the Stellar testnet in ledger ${seal.stamp.ledger}: <a href="${esc(seal.stamp.explorer)}">see the transaction</a></p>\n` : ''}<p>Check that nothing was changed: <code>npx useprova verify ${esc(seal.file)} --signer ${esc(seal.signer)}</code></p>
 </section>`;
 }
 

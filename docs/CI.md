@@ -44,8 +44,11 @@ the job's summary, and the reports are uploaded as `prova-report`. The job fails
 | `comment`           | `true`         | `false` keeps the verdicts off the pull request                                         |
 | `artifact-name`     | `prova-report` | The name of the uploaded reports. Empty uploads none                                    |
 | `report-secret`     | none           | A Stellar seed from a secret, to [sign the reports](SIGNING.md). Empty signs nothing    |
+| `stamp`             | `false`        | `true` [stamps the signed report on testnet](STAMPS.md). Needs `report-secret`          |
+| `stamp-secret`      | none           | A Stellar seed for the account that pays for stamps. Empty funds a new one each run     |
 
-Outputs: `struck`, `refused`, `signer` (empty when unsigned), and `reports`, the folder with `prova.html`, `prova.json`, `prova.xml` and `prova.md`.
+Outputs: `struck`, `refused`, `signer` (empty when unsigned), `stamp` (the transaction's link, empty when not stamped),
+and `reports`, the folder with `prova.html`, `prova.json`, `prova.xml` and `prova.md`.
 
 Without a `version` it runs the `useprova` in your `package.json`, or the latest if there is none. Installing it keeps
 a new scenario from failing a pull request that has nothing to do with it.

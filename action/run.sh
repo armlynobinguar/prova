@@ -14,6 +14,15 @@ args+=(--junit "$reports/prova.xml" --markdown "$reports/prova.md")
 [ -n "$ONLY" ] && args+=(--only "$ONLY")
 # A key made on a throwaway runner would prove nothing: sign only with the one you gave.
 [ -z "${PROVA_REPORT_SECRET:-}" ] && args+=(--no-sign)
+if [ "${STAMP:-false}" = true ]; then
+  if [ -n "${PROVA_REPORT_SECRET:-}" ]; then
+    args+=(--stamp)
+  else
+    echo "::warning title=Prova::stamp needs report-secret: an unsigned report can't be stamped"
+  fi
+fi
+# Without a stamp secret Prova makes and funds an account in .prova/keys, gone with the runner.
+[ -z "${PROVA_STAMP_SECRET:-}" ] && unset PROVA_STAMP_SECRET
 
 npx --yes "$package" "${args[@]}"
 code=$?
@@ -21,8 +30,8 @@ echo "code=$code" >> "$GITHUB_OUTPUT"
 
 if [ -f "$reports/prova.json" ]; then
   node -e '
-    const { struck, refused, signature } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
-    console.log(`struck=${struck}\nrefused=${refused}\nsigner=${signature?.signer ?? ""}`);
+    const { struck, refused, signature, stamp } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+    console.log(`struck=${struck}\nrefused=${refused}\nsigner=${signature?.signer ?? ""}\nstamp=${stamp?.explorer ?? ""}`);
   ' "$reports/prova.json" >> "$GITHUB_OUTPUT"
   cat "$reports/prova.md" >> "$GITHUB_STEP_SUMMARY"
 fi

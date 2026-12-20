@@ -20,7 +20,7 @@ export function sealView(seal: RunSeal | undefined): SealView {
       return {
         label: `Signed · ${shortAccount(seal.signer!)}`,
         tone: 'ok',
-        detail: `Signed by ${seal.signer}, and unchanged since.`,
+        detail: `Signed by ${seal.signer}, and unchanged since.${seal.stamp ? ` Stamped on testnet in ledger ${seal.stamp.ledger}.` : ''}`,
         broken: false,
       };
     case 'changed':

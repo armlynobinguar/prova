@@ -170,6 +170,23 @@ test('checks a callback receiver', async ({ page }) => {
   }
 });
 
+test('stamps a signed run on testnet from its page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Run 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Stamp on testnet' }).click();
+  const chip = page.getByRole('link', { name: /^Stamped · ledger \d+$/ });
+  await expect(chip).toHaveAttribute(
+    'href',
+    /^https:\/\/stellar\.expert\/explorer\/testnet\/tx\/[0-9a-f]{64}$/,
+  );
+  await expect(page.getByRole('button', { name: 'Stamp on testnet' })).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'Where you are' })
+    .getByRole('link', { name: 'All runs' })
+    .click();
+  await expect(page.getByRole('row', { name: /^Run 2 / })).toContainText('· stamped');
+});
+
 test('signs every run, and warns about one changed after signing', async ({ page }) => {
   await page.goto('/');
   const first = page.getByRole('row', { name: /^Run 1 / });

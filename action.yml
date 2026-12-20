@@ -30,6 +30,12 @@ inputs:
   report-secret:
     description: A Stellar secret seed (S...) to sign the reports with, from a repository secret. Empty leaves them unsigned. Check one with `npx useprova verify prova.json --signer <its G... account>`.
     default: ''
+  stamp:
+    description: Set to true to put the signed report's digest on the Stellar testnet, as a public timestamp. Needs report-secret.
+    default: 'false'
+  stamp-secret:
+    description: A Stellar seed for the testnet account that pays for stamps. Empty makes and funds a new one each run.
+    default: ''
   artifact-name:
     description: What to call the uploaded reports (HTML, JSON and JUnit). Empty uploads none. A matrix needs a name per job.
     default: prova-report
@@ -44,6 +50,9 @@ outputs:
   signer:
     description: The account that signed the reports, or empty when they weren't signed.
     value: ${{ steps.run.outputs.signer }}
+  stamp:
+    description: The stamp's transaction on stellar.expert, or empty when the report wasn't stamped.
+    value: ${{ steps.run.outputs.stamp }}
   reports:
     description: The folder with prova.html, prova.json, prova.xml (JUnit) and prova.md.
     value: ${{ steps.run.outputs.reports }}
@@ -62,6 +71,8 @@ runs:
         TIMEOUT: ${{ inputs.timeout }}
         VERSION: ${{ inputs.version }}
         PROVA_REPORT_SECRET: ${{ inputs.report-secret }}
+        PROVA_STAMP_SECRET: ${{ inputs.stamp-secret }}
+        STAMP: ${{ inputs.stamp }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
 
     - if: inputs.artifact-name != '' && steps.run.outputs.refused != ''

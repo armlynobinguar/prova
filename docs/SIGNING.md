@@ -50,6 +50,11 @@ report they made up with a key of their own. So check against the account you ex
 - **The GitHub Action** signs with `report-secret` and has the signer as an output. Without a secret it signs nothing:
   a key made on a throwaway runner would prove nothing.
 
+## A public timestamp
+
+A signature says a report wasn't changed, not when it was made. [Stamp it on testnet](STAMPS.md) for that:
+`npx useprova stamp prova.json`.
+
 ## From code
 
 ```ts
