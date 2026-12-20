@@ -48,6 +48,16 @@ describe('prova run', () => {
     expect(readFileSync(join(dir, 'r.md'), 'utf8')).toContain('2 of 14 scenarios refused');
   });
 
+  it('says what to do next, when there is something to do', async () => {
+    const refused = await prova('run', '--demo', '--only', 'sep10.jwt-expires', '--runs', 'kept');
+    expect(refused.out).toContain('refusal: npx useprova dashboard --demo --runs kept\n');
+    expect(refused.out).toContain('Now your own app: npx useprova init my-app.ts\n');
+    const quiet = await prova('run', '--demo', '--only', 'sep10.jwt-expires', '--quiet');
+    expect(quiet.out).not.toContain('npx useprova');
+    const unkept = await prova('run', '--demo', '--only', 'sep10.jwt-expires', '--no-save');
+    expect(unkept.out).not.toContain('dashboard');
+  });
+
   it('keeps each run for the dashboard, unless told not to', async () => {
     const first = await prova('run', '--demo', '--only', 'sep1.toml');
     expect(first.out).toContain('Kept as run 1 in');
@@ -271,7 +281,9 @@ describe('prova list and init', () => {
   });
 
   it('writes a starter app once', async () => {
-    expect((await prova('init')).code).toBe(0);
+    const first = await prova('init');
+    expect(first.code).toBe(0);
+    expect(first.out).toContain('npx useprova run prova.app.ts');
     const again = await prova('init');
     expect(again.code).toBe(2);
     expect(again.err).toMatch(/already exists/);

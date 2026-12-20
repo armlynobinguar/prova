@@ -15,7 +15,7 @@ import { toJunit } from '../report/junit.ts';
 import { toMarkdown } from '../report/markdown.ts';
 import { COLOURS, PLAIN, refusals, resultLine, totals } from '../report/text.ts';
 import { originOf } from '../runs/origin.ts';
-import { RunStore } from '../runs/store.ts';
+import { DEFAULT_RUNS_DIR, RunStore } from '../runs/store.ts';
 import type { StoredRun } from '../runs/types.ts';
 import { PROVA_DIR } from '../setup/files.ts';
 import { readSetup, type Setup } from '../setup/load.ts';
@@ -55,6 +55,17 @@ async function setup(io: CliIo): Promise<Setup> {
   for (const b of found.broken)
     io.err(`prova: left out .prova/scenarios/${b.file}: ${b.problems.join('; ')}\n`);
   return found;
+}
+
+/** What someone would want to do after this run, for a person at a terminal. */
+function nextSteps(c: Extract<Command, { kind: 'run' }>, report: RunReport, command: string): string[] {
+  const where = c.runs === null || c.runs === DEFAULT_RUNS_DIR ? '' : ` --runs ${c.runs}`;
+  return [
+    ...(report.refused > 0 && c.runs !== null
+      ? [`See the calls behind each refusal: ${command} dashboard ${c.demo ? '--demo' : c.app}${where}`]
+      : []),
+    ...(c.demo ? [`Now your own app: ${command} init my-app.ts`] : []),
+  ];
 }
 
 async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<number> {
@@ -123,6 +134,7 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
       `${signing.from === 'created' ? 'Made a report key and signed' : 'Signed'} as ${signing.key.publicKey()} (${where})\n`,
     );
   }
+  if (!c.quiet) for (const hint of nextSteps(c, report, commandOf(io))) io.out(`${paint.dim(hint)}\n`);
   return report.refused > 0 ? 1 : 0;
 }
 
@@ -246,7 +258,14 @@ function init(file: string, io: CliIo): number {
   const path = resolve(io.cwd, file);
   if (existsSync(path)) throw new UsageError(`${path} already exists: pick another name`);
   writeFileSync(path, APP_TEMPLATE);
-  io.out(`Wrote ${path}\nFill in run(), then: prova run ${file}\n`);
+  io.out(
+    [
+      `Wrote ${path}`,
+      `It finds the anchor already: see what is struck with ${commandOf(io)} run ${file}`,
+      'Then fill in run(), step by step: https://useprova.dev/docs/start',
+      '',
+    ].join('\n'),
+  );
   return 0;
 }
 
