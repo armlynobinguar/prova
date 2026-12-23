@@ -11,6 +11,7 @@
     "./call": "./src/call.ts",
     "./payment": "./src/payment.ts",
     "./sep": "./src/sep.ts",
+    "./stellar": "./src/stellar.ts",
     "./token": "./src/token.ts",
     "./toml": "./src/toml.ts",
     "./types": "./src/types.ts",
