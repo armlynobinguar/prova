@@ -106,9 +106,11 @@ export class TransferDesk {
   /** Why this asset can't move this way, or null when it can. */
   assetProblem(code: string | undefined, kind: TransferKind): string | null {
     if (!code) return 'asset_code is required';
-    if (code !== this.deps.asset.code) return `asset_code ${code} is not supported: Prova moves ${this.deps.asset.code}`;
+    if (code !== this.deps.asset.code)
+      return `asset_code ${code} is not supported: Prova moves ${this.deps.asset.code}`;
     const disabled = kind === 'deposit' ? this.deps.rules.depositDisabled : this.deps.rules.withdrawDisabled;
-    if (disabled.includes(code)) return `${code} ${kind === 'deposit' ? 'deposits' : 'withdrawals'} are disabled`;
+    if (disabled.includes(code))
+      return `${code} ${kind === 'deposit' ? 'deposits' : 'withdrawals'} are disabled`;
     return null;
   }
 
@@ -203,7 +205,8 @@ export class TransferDesk {
         (tx) =>
           tx.sub === sub &&
           tx.sep === sep &&
-          ((query.stellarTransactionId !== undefined && tx.stellarTransactionId === query.stellarTransactionId) ||
+          ((query.stellarTransactionId !== undefined &&
+            tx.stellarTransactionId === query.stellarTransactionId) ||
             (query.externalTransactionId !== undefined &&
               tx.externalTransactionId === query.externalTransactionId)),
       );
@@ -268,7 +271,11 @@ export class TransferDesk {
     if (!owner || payments.has(p.id)) return null;
     this.tick();
     // A SEP-6 withdrawal opened without an amount takes whatever arrives, within the limits.
-    if (owner.amountIn === null && owner.status === 'pending_user_transfer_start' && !this.amountProblem(p.amount))
+    if (
+      owner.amountIn === null &&
+      owner.status === 'pending_user_transfer_start' &&
+      !this.amountProblem(p.amount)
+    )
       this.setAmount(owner, p.amount);
     const payable: Payable<Transfer> = {
       findByMemo: (memo) => store.findByMemo(memo),
@@ -282,7 +289,10 @@ export class TransferDesk {
       record = { payment: p, outcome: 'unmatched', transactionId: null, reason: match.reason };
     } else if (match.kind === 'late') {
       record = { payment: p, outcome: 'late', transactionId: match.tx.id, reason: match.reason };
-    } else if (match.kind === 'mismatched' && (match.problem === 'asset' || rules.amountMismatch === 'error')) {
+    } else if (
+      match.kind === 'mismatched' &&
+      (match.problem === 'asset' || rules.amountMismatch === 'error')
+    ) {
       match.tx.stellarTransactionId = p.transactionHash;
       this.move(match.tx, 'error', match.reason);
       record = { payment: p, outcome: 'mismatched', transactionId: match.tx.id, reason: match.reason };
@@ -332,7 +342,8 @@ export class TransferDesk {
           return this.move(tx, 'pending_anchor');
         }
         if (rules.userTransferTtlSeconds > 0 && after(rules.userTransferTtlSeconds)) {
-          const why = tx.kind === 'deposit' ? 'No deposit arrived in time' : 'No withdrawal payment arrived in time';
+          const why =
+            tx.kind === 'deposit' ? 'No deposit arrived in time' : 'No withdrawal payment arrived in time';
           return this.move(tx, 'expired', why);
         }
         return false;

@@ -221,7 +221,12 @@ export function viewTransfer(
     view.refunds = {
       amount_refunded: tx.refunds.amountRefunded,
       amount_fee: tx.refunds.amountFee,
-      payments: tx.refunds.payments.map((p) => ({ id: p.id, id_type: p.idType, amount: p.amount, fee: p.fee })),
+      payments: tx.refunds.payments.map((p) => ({
+        id: p.id,
+        id_type: p.idType,
+        amount: p.amount,
+        fee: p.fee,
+      })),
     };
   }
   if (tx.depositMemo) view.deposit_memo = tx.depositMemo;

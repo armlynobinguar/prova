@@ -15,7 +15,13 @@ export const TRANSFER_NEXT: Readonly<Record<TransferStatus, readonly TransferSta
     'error',
   ],
   pending_user_transfer_complete: ['pending_anchor', 'refunded', 'error'],
-  pending_customer_info_update: ['pending_user_transfer_start', 'pending_anchor', 'expired', 'refunded', 'error'],
+  pending_customer_info_update: [
+    'pending_user_transfer_start',
+    'pending_anchor',
+    'expired',
+    'refunded',
+    'error',
+  ],
   pending_anchor: [
     'pending_customer_info_update',
     'pending_external',
