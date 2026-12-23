@@ -4,6 +4,7 @@ import type { KycRules } from '../sep12/rules.ts';
 import type { Sep31Rules } from '../sep31/rules.ts';
 import type { Sep31Status } from '../sep31/transaction.ts';
 import type { Market } from '../sep38/market.ts';
+import type { TransferRules } from '../transfer/rules.ts';
 
 /**
  * Everything a scenario can change. Each is the very object the routes read on
@@ -15,6 +16,8 @@ export interface Levers {
   market: Market;
   sep31: Sep31Rules;
   faults: FaultRules;
+  /** SEP-24 and SEP-6 deposits and withdrawals. */
+  transfers: TransferRules;
 }
 
 export type LeverName = keyof Levers;
@@ -42,7 +45,7 @@ export interface Step {
   do: Action[];
 }
 
-export type ScenarioCode = 'S1' | 'S10' | 'S12' | 'S38' | 'S31';
+export type ScenarioCode = 'S1' | 'S10' | 'S12' | 'S38' | 'S31' | 'S24' | 'S6';
 
 export interface Scenario {
   /** Stable id, e.g. `sep10.jwt-expires`. */

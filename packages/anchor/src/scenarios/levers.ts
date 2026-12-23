@@ -1,6 +1,6 @@
 import type { Action, LeverName, Levers } from './types.ts';
 
-const NAMES: LeverName[] = ['auth', 'kyc', 'market', 'sep31', 'faults'];
+const NAMES: LeverName[] = ['auth', 'kyc', 'market', 'sep31', 'faults', 'transfers'];
 
 /** A deep copy of every lever, to put back when the scenario ends. */
 export function snapshot(levers: Levers): Levers {
