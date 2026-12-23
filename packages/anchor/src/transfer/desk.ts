@@ -168,6 +168,11 @@ export class TransferDesk {
     return `${this.deps.publicUrl}/sep24/interactive?token=${tx.interactiveToken}&transaction_id=${tx.id}`;
   }
 
+  /** Any transfer by id, for pages that carry no token. */
+  byId(id: string): Transfer | undefined {
+    return this.deps.store.get(id);
+  }
+
   /** The transaction an interactive token opens, whatever its state. */
   byToken(token: string): Transfer | undefined {
     return token ? this.deps.store.findByToken(token) : undefined;
