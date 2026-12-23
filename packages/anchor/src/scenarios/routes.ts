@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AnchorEnv } from '../app.ts';
 import { sepError } from '../errors.ts';
 import type { ActiveScenario, ScenarioEngine } from './engine.ts';
+import { isTransferScenario } from './transfers.ts';
 import type { Scenario } from './types.ts';
 
 const summary = (s: Scenario) => ({
@@ -29,8 +30,16 @@ const activeView = (a: ActiveScenario | null) =>
 export function scenarioRoutes(engine: ScenarioEngine) {
   const routes = new Hono<AnchorEnv>();
 
+  // The transfer scenarios are listed on their own, so `scenarios` stays the 14 core ones (and any of yours).
   routes.get('/scenarios', (c) =>
-    c.json({ scenarios: engine.list().map(summary), active: activeView(engine.active) }),
+    c.json({
+      scenarios: engine
+        .list()
+        .filter((s) => !isTransferScenario(s))
+        .map(summary),
+      transfers: engine.list().filter(isTransferScenario).map(summary),
+      active: activeView(engine.active),
+    }),
   );
 
   routes.get('/scenarios/active', (c) => c.json({ active: activeView(engine.active) }));
