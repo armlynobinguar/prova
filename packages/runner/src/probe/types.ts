@@ -2,7 +2,7 @@ import type { CallRecord } from '@prova/anchor';
 import type { Keypair } from '@stellar/stellar-sdk';
 import type { WarpRecord } from '../pacing.ts';
 import type { RunReport } from '../types.ts';
-import type { Inbox } from './inbox.ts';
+import type { Inbox, Received } from './inbox.ts';
 import type { ProbeHttp } from './http.ts';
 import type { Target } from './target.ts';
 
@@ -78,9 +78,23 @@ export interface Learned {
     receiverType: string;
   } | null;
   sep38: { sell: string; buy: string; buyMethod: string | null; country: string | null } | null;
+  /** What SEP-12 asks of each customer type, as GET /customer describes it. */
+  fields: { sender: FieldMap | null; receiver: FieldMap | null };
   customers: { sender: string | null; senderStatus: string | null; receiver: string | null; receiverStatus: string | null };
   transaction: { id: string } | null;
+  /** Where the callback probes start reading the inbox, and the callback they read. */
+  callback: { from: number; received: Received | null } | null;
 }
+
+/** One SEP-9 field as SEP-12 describes it. */
+export interface FieldSpec {
+  type?: string;
+  description?: string;
+  choices?: string[];
+  optional?: boolean;
+}
+
+export type FieldMap = Record<string, FieldSpec>;
 
 /** Everything a probe gets. */
 export interface ProbeContext {

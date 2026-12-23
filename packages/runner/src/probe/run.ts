@@ -49,8 +49,10 @@ function learnedAtStart(): Learned {
     token: null,
     sep31: null,
     sep38: null,
+    fields: { sender: null, receiver: null },
     customers: { sender: null, senderStatus: null, receiver: null, receiverStatus: null },
     transaction: null,
+    callback: null,
   };
 }
 
