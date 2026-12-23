@@ -31,6 +31,7 @@ const toml: Probe = {
       return { ...refused(why, [cite(reply)]), stop: true };
     }
     ctx.learned.toml = top;
+    ctx.learned.tomlCall = reply.record;
     const key = top.SIGNING_KEY ?? '';
     ctx.learned.signingKey = StrKey.isValidEd25519PublicKey(key) ? key : null;
     // Only endpoints Prova may call: https, or http on this machine.
@@ -52,11 +53,13 @@ const testnet: Probe = {
   async run(ctx) {
     const passphrase = ctx.learned.toml?.NETWORK_PASSPHRASE;
     const cited = [`NETWORK_PASSPHRASE = ${passphrase === undefined ? '(missing)' : `"${passphrase}"`}`];
-    if (passphrase === Networks.TESTNET) return struck('The stellar.toml names Testnet', cited);
+    const calls = ctx.learned.tomlCall ? [ctx.learned.tomlCall] : [];
+    if (passphrase === Networks.TESTNET) return { ...struck('The stellar.toml names Testnet', cited), calls };
     const which = passphrase === Networks.PUBLIC ? 'the public network, where money is real' : `"${passphrase ?? 'no network'}"`;
     return {
       ...refused(`The stellar.toml names ${which}, not Testnet: Prova only probes Testnet, and stops here`, cited),
       stop: true,
+      calls,
     };
   },
 };
@@ -92,8 +95,9 @@ const fields: Probe = {
     }
     if (top.ANCHOR_QUOTE_SERVER) cited.push(`ANCHOR_QUOTE_SERVER = ${top.ANCHOR_QUOTE_SERVER}`);
     else cited.push('No ANCHOR_QUOTE_SERVER: SEP-38 quotes are optional for SEP-31, so its probes are left out');
-    if (problems.length) return refused(`The stellar.toml has ${problems.join('; ')}`, cited);
-    return struck('Names a valid SIGNING_KEY and every server SEP-31 needs', cited);
+    const calls = ctx.learned.tomlCall ? [ctx.learned.tomlCall] : [];
+    if (problems.length) return { ...refused(`The stellar.toml has ${problems.join('; ')}`, cited), calls };
+    return { ...struck('Names a valid SIGNING_KEY and every server SEP-31 needs', cited), calls };
   },
 };
 

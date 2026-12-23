@@ -8,6 +8,14 @@ import {
 import { Keypair } from '@stellar/stellar-sdk';
 import { Inbox } from '../src/probe/inbox.ts';
 import type { ProbeOptions } from '../src/probe/run.ts';
+import type { ProbeReport } from '../src/probe/types.ts';
+
+/** Each probe's verdict by id, unchecked ones included. */
+export const verdicts = (r: ProbeReport): Record<string, string> =>
+  Object.fromEntries([
+    ...r.results.map((x) => [x.id, x.verdict]),
+    ...r.probe.unchecked.map((x) => [x.id, 'unchecked']),
+  ]);
 
 export const HOME = 'https://acme.prova.test';
 export const HOOKS = 'https://hooks.prova.test/callback';

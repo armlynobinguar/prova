@@ -2,16 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SEP1_PROBES } from '../src/probe/probes/sep1.ts';
 import { SEP10_PROBES } from '../src/probe/probes/sep10.ts';
 import { runProbes } from '../src/probe/run.ts';
-import type { ProbeReport } from '../src/probe/types.ts';
-import { mockAnchor, type MockOptions } from './probe-anchor.ts';
+import { mockAnchor, verdicts, type MockOptions } from './probe-anchor.ts';
 
 const PROBES = [...SEP1_PROBES, ...SEP10_PROBES];
-
-export const verdicts = (r: ProbeReport) =>
-  Object.fromEntries([
-    ...r.results.map((x) => [x.id, x.verdict]),
-    ...r.probe.unchecked.map((x) => [x.id, 'unchecked']),
-  ]);
 
 const probe = (o: MockOptions = {}, extra = {}) => {
   const { options } = mockAnchor(o);

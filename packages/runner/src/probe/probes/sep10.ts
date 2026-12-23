@@ -47,6 +47,15 @@ function kept(ctx: ProbeContext): { tx: Transaction; xdr: string } | Finding {
   return { tx: TransactionBuilder.fromXDR(c.xdr, c.passphrase) as Transaction, xdr: c.xdr };
 }
 
+/** A probe that judges the challenge already fetched, with that request as its evidence. */
+const onChallenge =
+  (judge: (ctx: ProbeContext) => Promise<Finding>) =>
+  async (ctx: ProbeContext): Promise<Finding> => {
+    const finding = await judge(ctx);
+    const call = ctx.learned.challenge?.call;
+    return call ? { ...finding, calls: [call] } : finding;
+  };
+
 /** Signs a challenge as the probe account. */
 function signed(xdr: string, ctx: ProbeContext): string {
   const tx = TransactionBuilder.fromXDR(xdr, Networks.TESTNET) as Transaction;
@@ -79,7 +88,7 @@ const challenge: Probe = {
   async run(ctx) {
     const fresh = await freshChallenge(ctx);
     if (!isFresh(fresh)) return fresh;
-    ctx.learned.challenge = { xdr: fresh.xdr, passphrase: fresh.passphrase };
+    ctx.learned.challenge = { xdr: fresh.xdr, passphrase: fresh.passphrase, call: fresh.reply.record };
     const { tx } = fresh;
     const problems: string[] = [];
     if (tx.sequence !== '0') problems.push(`its sequence number is ${tx.sequence}, not 0`);
@@ -106,7 +115,7 @@ const signingKey: Probe = {
   name: 'Signs challenges with its SIGNING_KEY',
   does: 'Prova checks the challenge’s source account and signature against SIGNING_KEY in the stellar.toml',
   expect: 'builds the challenge from SIGNING_KEY’s account and signs it with that key, for Testnet',
-  async run(ctx) {
+  run: onChallenge(async (ctx) => {
     const c = kept(ctx);
     if (!('tx' in c)) return c;
     const key = ctx.learned.signingKey;
@@ -118,7 +127,7 @@ const signingKey: Probe = {
     if (!read.signedByAnchor)
       return refused('The challenge isn’t signed by SIGNING_KEY for Testnet: a wallet must refuse it', cited);
     return struck('Built and signed by the SIGNING_KEY in the stellar.toml', cited);
-  },
+  }),
 };
 
 const homeDomain: Probe = {
@@ -128,7 +137,7 @@ const homeDomain: Probe = {
   name: 'Names its home domain',
   does: 'Prova reads the name of the challenge’s first operation',
   expect: 'names it "<home domain> auth", for the domain the stellar.toml is on',
-  async run(ctx) {
+  run: onChallenge(async (ctx) => {
     const c = kept(ctx);
     if (!('tx' in c)) return c;
     const name = (c.tx.operations[0] as Operation.ManageData | undefined)?.name ?? '';
@@ -136,7 +145,7 @@ const homeDomain: Probe = {
     const cited = [`First operation: "${name}"`, `Home domain: ${ctx.target.homeDomain}`];
     if (name === want) return struck(`The challenge is for ${ctx.target.homeDomain}`, cited);
     return refused(`The challenge names "${name}", not "${want}": a wallet checking the domain refuses it`, cited);
-  },
+  }),
 };
 
 const webAuthDomain: Probe = {
@@ -146,7 +155,7 @@ const webAuthDomain: Probe = {
   name: 'Names its web_auth_domain',
   does: 'Prova looks for the web_auth_domain operation in the challenge',
   expect: 'has a web_auth_domain operation whose value is the host of WEB_AUTH_ENDPOINT',
-  async run(ctx) {
+  run: onChallenge(async (ctx) => {
     const c = kept(ctx);
     if (!('tx' in c)) return c;
     const want = new URL(ctx.learned.endpoints.auth!).host;
@@ -157,7 +166,7 @@ const webAuthDomain: Probe = {
     if (op!.source !== c.tx.source) return refused('The web_auth_domain operation isn’t from the anchor’s account', cited);
     if (value !== want) return refused(`web_auth_domain is ${value}, not ${want}`, cited);
     return struck(`web_auth_domain is ${want}`, cited);
-  },
+  }),
 };
 
 const timeBounds: Probe = {
@@ -167,7 +176,7 @@ const timeBounds: Probe = {
   name: 'Gives challenges time bounds',
   does: 'Prova reads the challenge’s time bounds',
   expect: 'sets minTime and a maxTime a few minutes ahead, so a captured challenge soon stops working',
-  async run(ctx) {
+  run: onChallenge(async (ctx) => {
     const c = kept(ctx);
     if (!('tx' in c)) return c;
     const bounds = c.tx.timeBounds;
@@ -181,7 +190,7 @@ const timeBounds: Probe = {
     ];
     if (left <= 0) return refused('The challenge had already expired when it was handed out', cited);
     return struck(`The challenge lasts ${secs((max - min) * 1000)}`, cited);
-  },
+  }),
 };
 
 const token: Probe = {

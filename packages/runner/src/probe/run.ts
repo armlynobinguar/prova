@@ -42,6 +42,7 @@ const realSleep = (ms: number) => new Promise<void>((done) => setTimeout(done, m
 function learnedAtStart(): Learned {
   return {
     toml: null,
+    tomlCall: null,
     signingKey: null,
     endpoints: {},
     challenge: null,
@@ -134,7 +135,7 @@ export async function runProbes(probes: readonly Probe[], o: ProbeOptions): Prom
       }
     }
     if (finding.stop && !stopped) stopped = finding.reason;
-    const calls = http.take();
+    const calls = [...(finding.calls ?? []), ...http.take()];
     const base = {
       id: probe.id,
       code: probe.code,

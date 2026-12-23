@@ -20,6 +20,8 @@ export interface Finding {
   cited?: string[];
   /** Stop here: nothing after this probe can run, or should. */
   stop?: boolean;
+  /** Requests an earlier probe made that this verdict rests on, shown with its own. */
+  calls?: CallRecord[];
 }
 
 /** One check of a real anchor against a SEP. */
@@ -63,9 +65,11 @@ export interface ReceiveAsset {
 /** What the probes learn as they go, for the ones after them. */
 export interface Learned {
   toml: Record<string, string> | null;
+  /** The request that read the toml, for the probes that judge what it said. */
+  tomlCall: CallRecord | null;
   signingKey: string | null;
   endpoints: { auth?: string; kyc?: string; quotes?: string; payments?: string };
-  challenge: { xdr: string; passphrase: string } | null;
+  challenge: { xdr: string; passphrase: string; call: CallRecord } | null;
   signedChallenge: string | null;
   token: string | null;
   sep31: {

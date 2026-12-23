@@ -2,13 +2,7 @@ import { Networks } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { SEP1_PROBES } from '../src/probe/probes/sep1.ts';
 import { runProbes } from '../src/probe/run.ts';
-import { HOME, mockAnchor } from './probe-anchor.ts';
-
-const verdicts = (r: Awaited<ReturnType<typeof runProbes>>) =>
-  Object.fromEntries([
-    ...r.results.map((x) => [x.id, x.verdict]),
-    ...r.probe.unchecked.map((x) => [x.id, 'unchecked']),
-  ]);
+import { HOME, mockAnchor, verdicts } from './probe-anchor.ts';
 
 describe('SEP-1 probes', () => {
   it('strike Prova’s own anchor', async () => {
