@@ -2,6 +2,7 @@ import {
   createAnchor,
   defaultAuthRules,
   loadConfig,
+  signCallback,
   type AnchorConfig,
   type AuthRules,
 } from '@prova/anchor';
@@ -29,6 +30,8 @@ export interface MockOptions {
   anyToken?: boolean;
   /** Callbacks go out without their signature headers. */
   unsignedCallbacks?: boolean;
+  /** Callbacks go out signed by a key that isn't SIGNING_KEY. */
+  forgedCallbacks?: boolean;
   /** Answers instead of the anchor, for paths it gives. */
   override?: Record<string, () => Response>;
 }
@@ -56,6 +59,10 @@ export function mockAnchor(o: MockOptions = {}) {
     if (o.unsignedCallbacks) {
       headers.delete('signature');
       headers.delete('x-stellar-signature');
+    }
+    if (o.forgedCallbacks) {
+      const forged = signCallback(Keypair.random().secret(), url, String(init.body), Math.floor(now() / 1000));
+      headers.set('signature', forged);
     }
     return inbox.handle(new Request(url, { ...init, headers }));
   };
