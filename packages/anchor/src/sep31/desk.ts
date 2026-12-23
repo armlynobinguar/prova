@@ -32,11 +32,23 @@ export type StatusListener = (tx: Transaction, from: Sep31Status) => void;
 export class Sep31Desk {
   private inFlight = new Set<Promise<unknown>>();
   private listeners = new Set<StatusListener>();
+  private claimants: ((p: IncomingPayment) => PaymentRecord | null)[] = [];
+  private otherMemos: ((memo: string) => boolean)[] = [];
 
   constructor(private readonly deps: DeskDeps) {}
 
   get rules(): Sep31Rules {
     return this.deps.rules;
+  }
+
+  /**
+   * Lets another desk take payments first: SEP-24 and SEP-6 withdrawals are
+   * paid into the same account, told apart by their memo. `taken` says which
+   * memos that desk has handed out, so a SEP-31 memo never repeats one.
+   */
+  shareAccount(claim: (p: IncomingPayment) => PaymentRecord | null, taken: (memo: string) => boolean): void {
+    this.claimants.push(claim);
+    this.otherMemos.push(taken);
   }
 
   /** Opens a transaction for a checked request. It waits in pending_sender for the payment. */
@@ -59,7 +71,7 @@ export class Sep31Desk {
       receiverId: req.receiverId,
       stellarAccountId: this.deps.receivingAccount,
       stellarMemoType: 'id',
-      stellarMemo: newIdMemo((m) => store.findByMemo(m) !== undefined),
+      stellarMemo: newIdMemo((m) => store.findByMemo(m) !== undefined || this.otherMemos.some((t) => t(m))),
       refundMemo: req.refundMemo,
       refundMemoType: req.refundMemoType,
       stellarTransactionId: null,
@@ -95,6 +107,10 @@ export class Sep31Desk {
   receive(p: IncomingPayment): PaymentRecord | null {
     const { payments, store, receivingAccount, rules } = this.deps;
     if (payments.has(p.id)) return null;
+    for (const claim of this.claimants) {
+      const claimed = claim(p);
+      if (claimed) return claimed;
+    }
     this.tick();
     const match = matchPayment(store, receivingAccount, p);
     let record: PaymentRecord;
