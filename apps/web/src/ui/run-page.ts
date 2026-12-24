@@ -6,6 +6,7 @@ import { citedKeys } from '../model/cited.ts';
 import { eventsOf } from '../model/events.ts';
 import { foldRows, type Row } from '../model/fold.ts';
 import { inspect } from '../model/inspect.ts';
+import { probeOf, sides, type ProbeView } from '../model/probe.ts';
 import { sealView } from '../model/seal.ts';
 import { commitLabel, sourceLabel } from '../model/list.ts';
 import { hrefOf } from '../route.ts';
@@ -52,7 +53,7 @@ export function runPage(view: RunView, run: (only: string[]) => void): HTMLEleme
     'div',
     {},
     toolbar(view, run),
-    h('div', { class: 'run' }, scenarios(view.run, result.id), ...story(result)),
+    h('div', { class: 'run' }, scenarios(view.run, result.id), ...story(result, probeOf(view.run.report))),
   );
 }
 
@@ -75,6 +76,7 @@ function toolbar(
         h('span', { 'aria-current': 'page' }, `run ${run.number}`),
       ),
       verdictChip(run.report),
+      probeChip(probeOf(run.report)),
       sealChip(summary),
       h(
         'span',
@@ -119,6 +121,33 @@ function toolbar(
   );
 }
 
+/** "Probe of anchor.example": this run tested a real anchor, not an app. */
+function probeChip(probe: ProbeView | null): HTMLElement | null {
+  if (!probe) return null;
+  return h(
+    'span',
+    { class: 'chip chip-probe', title: `Reverse mode: ${probe.tomlUrl}, as ${probe.account}` },
+    `Probe of ${probe.homeDomain}`,
+  );
+}
+
+/** The probes Prova couldn't decide, each with why: a report says what it didn't check. */
+function uncheckedList(probe: ProbeView | null): HTMLElement | null {
+  if (!probe || probe.unchecked.length === 0) return null;
+  return h(
+    'div',
+    { class: 'unchecked' },
+    eyebrow(`${probe.unchecked.length} unchecked`),
+    h(
+      'ul',
+      {},
+      ...probe.unchecked.map((u) =>
+        h('li', { title: u.reason }, h('span', { class: 'name' }, u.name), h('span', { class: 'mono dim' }, u.code), h('p', { class: 'dim' }, u.reason)),
+      ),
+    ),
+  );
+}
+
 function sealChip(summary: RunSummary | null | undefined): HTMLElement {
   const seal = sealView(summary?.seal);
   return h('span', { class: `chip chip-seal is-${seal.tone}`, title: seal.detail }, seal.label);
@@ -152,10 +181,12 @@ function scenarios(run: StoredRun, current: string): HTMLElement {
         ),
       ),
     ),
+    uncheckedList(probeOf(run.report)),
   );
 }
 
-function story(result: ScenarioResult): HTMLElement[] {
+function story(result: ScenarioResult, probe: ProbeView | null): HTMLElement[] {
+  const side = sides(probe);
   const { evidence, verdict } = result;
   const events = eventsOf(evidence);
   const rows = foldRows(events, citedKeys(result, events));
@@ -173,11 +204,12 @@ function story(result: ScenarioResult): HTMLElement[] {
       h(
         'dl',
         { class: 'terms' },
-        h('dt', {}, 'The anchor'),
+        h('dt', {}, side.does),
         h('dd', {}, result.does),
-        h('dt', {}, 'A good app'),
+        h('dt', {}, side.expect),
         h('dd', {}, result.expect),
       ),
+      probe?.stopped && h('p', { class: 'alert' }, `Prova stopped early: ${probe.stopped}`),
       evidence.error !== null && h('p', { class: 'alert' }, `Your app threw: ${evidence.error}`),
       evidence.timedOut && h('p', { class: 'alert' }, 'Your app was still running at the time limit.'),
       rows.length > 0 && timeline(rows, verdict, shown?.key ?? null, show),
