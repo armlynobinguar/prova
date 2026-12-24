@@ -39,7 +39,8 @@ export function isAllowedUrl(value: string): boolean {
  */
 export function parseTarget(input: string): Target {
   const given = input.trim();
-  if (given === '') throw new TargetError('Name the anchor to probe, e.g. prova probe testanchor.stellar.org');
+  if (given === '')
+    throw new TargetError('Name the anchor to probe, e.g. prova probe testanchor.stellar.org');
   const bare = !/^[a-z][a-z0-9+.-]*:\/\//i.test(given);
   const host = bare ? given.split('/')[0]! : '';
   const guess = bare ? `${isLocalHost(host.replace(/:\d+$/, '')) ? 'http' : 'https'}://${given}` : given;

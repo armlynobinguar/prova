@@ -1,6 +1,7 @@
 import { readChallenge } from '@prova/checks/stellar';
 import { claimsOf } from '@prova/checks/token';
-import { Keypair, Networks, Operation, TransactionBuilder, WebAuth, type Transaction } from '@stellar/stellar-sdk';
+import type { Operation } from '@stellar/stellar-sdk';
+import { Keypair, Networks, TransactionBuilder, WebAuth, type Transaction } from '@stellar/stellar-sdk';
 import { isAuthError, isClientError, needToken, refused, secs, struck, unchecked } from '../finding.ts';
 import { cite, type Reply } from '../http.ts';
 import type { Finding, Probe, ProbeContext } from '../types.ts';
@@ -34,7 +35,9 @@ async function freshChallenge(ctx: ProbeContext): Promise<Fresh | Finding> {
     if (!('operations' in tx) || 'innerTransaction' in tx) throw new Error('a fee bump');
     return { reply, xdr: body.transaction, passphrase: Networks.TESTNET, tx: tx as Transaction };
   } catch (e) {
-    return refused(`The challenge isn’t a transaction Prova can read: ${(e as Error).message}`, [cite(reply)]);
+    return refused(`The challenge isn’t a transaction Prova can read: ${(e as Error).message}`, [
+      cite(reply),
+    ]);
   }
 }
 
@@ -102,7 +105,10 @@ const challenge: Probe = {
     if (first && nonce !== 64) problems.push(`the nonce is ${nonce} bytes, not 64`);
     for (const op of ops.slice(1) as Operation.ManageData[])
       if (op.source !== tx.source) problems.push(`operation "${op.name}" isn’t from the anchor’s account`);
-    const cited = [cite(fresh.reply), `${ops.length} operations: ${ops.map((o) => (o as Operation.ManageData).name ?? o.type).join(', ')}`];
+    const cited = [
+      cite(fresh.reply),
+      `${ops.length} operations: ${ops.map((o) => (o as Operation.ManageData).name ?? o.type).join(', ')}`,
+    ];
     if (problems.length) return refused(`The challenge is malformed: ${problems.join('; ')}`, cited);
     return struck('The challenge has the shape SEP-10 gives it', cited);
   },
@@ -121,9 +127,16 @@ const signingKey: Probe = {
     const key = ctx.learned.signingKey;
     if (!key) return unchecked('The stellar.toml has no valid SIGNING_KEY to check against');
     const read = readChallenge(c.xdr, Networks.TESTNET, key);
-    const cited = [`SIGNING_KEY = ${key}`, `Challenge source = ${c.tx.source}`, `${c.tx.signatures.length} signature(s)`];
+    const cited = [
+      `SIGNING_KEY = ${key}`,
+      `Challenge source = ${c.tx.source}`,
+      `${c.tx.signatures.length} signature(s)`,
+    ];
     if (!read || read.source !== key)
-      return refused('The challenge comes from another account than SIGNING_KEY: a wallet must refuse it', cited);
+      return refused(
+        'The challenge comes from another account than SIGNING_KEY: a wallet must refuse it',
+        cited,
+      );
     if (!read.signedByAnchor)
       return refused('The challenge isn’t signed by SIGNING_KEY for Testnet: a wallet must refuse it', cited);
     return struck('Built and signed by the SIGNING_KEY in the stellar.toml', cited);
@@ -144,7 +157,10 @@ const homeDomain: Probe = {
     const want = `${ctx.target.homeDomain} auth`;
     const cited = [`First operation: "${name}"`, `Home domain: ${ctx.target.homeDomain}`];
     if (name === want) return struck(`The challenge is for ${ctx.target.homeDomain}`, cited);
-    return refused(`The challenge names "${name}", not "${want}": a wallet checking the domain refuses it`, cited);
+    return refused(
+      `The challenge names "${name}", not "${want}": a wallet checking the domain refuses it`,
+      cited,
+    );
   }),
 };
 
@@ -163,7 +179,8 @@ const webAuthDomain: Probe = {
     const value = op?.value ? Buffer.from(op.value).toString('utf8') : null;
     const cited = [`web_auth_domain = ${value ?? '(missing)'}`, `WEB_AUTH_ENDPOINT host = ${want}`];
     if (value === null) return refused('The challenge has no web_auth_domain operation', cited);
-    if (op!.source !== c.tx.source) return refused('The web_auth_domain operation isn’t from the anchor’s account', cited);
+    if (op!.source !== c.tx.source)
+      return refused('The web_auth_domain operation isn’t from the anchor’s account', cited);
     if (value !== want) return refused(`web_auth_domain is ${value}, not ${want}`, cited);
     return struck(`web_auth_domain is ${want}`, cited);
   }),
@@ -182,7 +199,10 @@ const timeBounds: Probe = {
     const bounds = c.tx.timeBounds;
     const min = Number(bounds?.minTime ?? 0);
     const max = Number(bounds?.maxTime ?? 0);
-    if (!bounds || max === 0) return refused('The challenge never expires: it has no maxTime', [`timeBounds = ${JSON.stringify(bounds ?? null)}`]);
+    if (!bounds || max === 0)
+      return refused('The challenge never expires: it has no maxTime', [
+        `timeBounds = ${JSON.stringify(bounds ?? null)}`,
+      ]);
     const left = max * 1000 - ctx.now();
     const cited = [
       `minTime ${new Date(min * 1000).toISOString()}, maxTime ${new Date(max * 1000).toISOString()}`,
@@ -212,7 +232,9 @@ const token: Probe = {
     const claims = claimsOf(value);
     const cited = [cite(reply)];
     if (!claims) return refused('The token isn’t a JWT', cited);
-    cited.push(`sub ${claims.sub ?? '(missing)'}, expires ${claims.exp ? new Date(claims.exp * 1000).toISOString() : '(never)'}`);
+    cited.push(
+      `sub ${claims.sub ?? '(missing)'}, expires ${claims.exp ? new Date(claims.exp * 1000).toISOString() : '(never)'}`,
+    );
     ctx.learned.token = value;
     ctx.learned.signedChallenge = transaction;
     if (!claims.sub?.startsWith(ctx.keypair.publicKey()))
@@ -234,10 +256,15 @@ const replay: Probe = {
     const transaction = ctx.learned.signedChallenge;
     if (!transaction) return unchecked('Needs a challenge that was swapped for a token, and none was');
     const reply = await post(ctx, transaction);
-    if (isClientError(reply.status)) return struck('The second use of the challenge was refused', [cite(reply)]);
+    if (isClientError(reply.status))
+      return struck('The second use of the challenge was refused', [cite(reply)]);
     if (reply.status === 200)
-      return refused('The same signed challenge got a second token: whoever captures one can log in', [cite(reply)]);
-    return refused(`A replayed challenge got ${reply.status || 'no answer'}, not a 4xx refusal`, [cite(reply)]);
+      return refused('The same signed challenge got a second token: whoever captures one can log in', [
+        cite(reply),
+      ]);
+    return refused(`A replayed challenge got ${reply.status || 'no answer'}, not a 4xx refusal`, [
+      cite(reply),
+    ]);
   },
 };
 
@@ -280,7 +307,9 @@ const unsignedByClient: Probe = {
     const reply = await post(ctx, fresh.xdr);
     if (isClientError(reply.status)) return struck('An unsigned challenge was refused', [cite(reply)]);
     if (reply.status === 200) return refused('A challenge nobody signed got a token', [cite(reply)]);
-    return refused(`An unsigned challenge got ${reply.status || 'no answer'}, not a 4xx refusal`, [cite(reply)]);
+    return refused(`An unsigned challenge got ${reply.status || 'no answer'}, not a 4xx refusal`, [
+      cite(reply),
+    ]);
   },
 };
 
@@ -295,7 +324,10 @@ const expired: Probe = {
     const fresh = await freshChallenge(ctx);
     if (!isFresh(fresh)) return unchecked(`No fresh challenge to try: ${fresh.reason}`, fresh.cited);
     const max = Number(fresh.tx.timeBounds?.maxTime ?? 0);
-    if (max === 0) return unchecked('The challenge has no maxTime, so it never expires: see “Gives challenges time bounds”');
+    if (max === 0)
+      return unchecked(
+        'The challenge has no maxTime, so it never expires: see “Gives challenges time bounds”',
+      );
     const waitMs = max * 1000 - ctx.now() + 1500;
     if (waitMs > ctx.maxWaitMs)
       return unchecked(
@@ -305,7 +337,11 @@ const expired: Probe = {
     const transaction = signed(fresh.xdr, ctx);
     await ctx.wait(Math.max(0, waitMs), 'Prova waits out the challenge’s maxTime');
     const reply = await post(ctx, transaction);
-    const cited = [cite(fresh.reply), `maxTime ${new Date(max * 1000).toISOString()}, posted at ${new Date(ctx.now()).toISOString()}`, cite(reply)];
+    const cited = [
+      cite(fresh.reply),
+      `maxTime ${new Date(max * 1000).toISOString()}, posted at ${new Date(ctx.now()).toISOString()}`,
+      cite(reply),
+    ];
     if (isClientError(reply.status)) return struck('The expired challenge was refused', cited);
     if (reply.status === 200) return refused('A challenge past its maxTime still got a token', cited);
     return refused(`An expired challenge got ${reply.status || 'no answer'}, not a 4xx refusal`, cited);
@@ -325,7 +361,8 @@ const tokenWorks: Probe = {
     const call = guarded(ctx, ctx.learned.token);
     if (!call) return unchecked('The stellar.toml names no server that needs a token');
     const reply = await call;
-    if (isAuthError(reply.status)) return refused('The anchor refused the token it had just issued', [cite(reply)]);
+    if (isAuthError(reply.status))
+      return refused('The anchor refused the token it had just issued', [cite(reply)]);
     if (reply.status === 0 || reply.status >= 500)
       return refused(`The request with the token got ${reply.status || 'no answer'}`, [cite(reply)]);
     return struck('The token opened a guarded endpoint', [cite(reply)]);
@@ -335,7 +372,10 @@ const tokenWorks: Probe = {
 /** The token with another account in it and the anchor's signature kept. */
 function withOtherSubject(token: string): string {
   const [head, , sig] = token.split('.');
-  const payload = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8')) as Record<string, unknown>;
+  const payload = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8')) as Record<
+    string,
+    unknown
+  >;
   payload.sub = Keypair.random().publicKey();
   return `${head}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.${sig}`;
 }

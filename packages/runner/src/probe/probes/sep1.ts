@@ -55,9 +55,15 @@ const testnet: Probe = {
     const cited = [`NETWORK_PASSPHRASE = ${passphrase === undefined ? '(missing)' : `"${passphrase}"`}`];
     const calls = ctx.learned.tomlCall ? [ctx.learned.tomlCall] : [];
     if (passphrase === Networks.TESTNET) return { ...struck('The stellar.toml names Testnet', cited), calls };
-    const which = passphrase === Networks.PUBLIC ? 'the public network, where money is real' : `"${passphrase ?? 'no network'}"`;
+    const which =
+      passphrase === Networks.PUBLIC
+        ? 'the public network, where money is real'
+        : `"${passphrase ?? 'no network'}"`;
     return {
-      ...refused(`The stellar.toml names ${which}, not Testnet: Prova only probes Testnet, and stops here`, cited),
+      ...refused(
+        `The stellar.toml names ${which}, not Testnet: Prova only probes Testnet, and stops here`,
+        cited,
+      ),
       stop: true,
       calls,
     };
@@ -88,13 +94,15 @@ const fields: Probe = {
       if (!value) problems.push(`no ${key} (${what})`);
       else cited.push(`${key} = ${value}`);
     }
-    if (top.SIGNING_KEY && !ctx.learned.signingKey) problems.push('SIGNING_KEY is not a Stellar account (G…)');
+    if (top.SIGNING_KEY && !ctx.learned.signingKey)
+      problems.push('SIGNING_KEY is not a Stellar account (G…)');
     for (const key of ['WEB_AUTH_ENDPOINT', 'KYC_SERVER', 'DIRECT_PAYMENT_SERVER', 'ANCHOR_QUOTE_SERVER']) {
       const value = top[key];
       if (value && !isAllowedUrl(value)) problems.push(`${key} is not https: Prova won’t send tokens to it`);
     }
     if (top.ANCHOR_QUOTE_SERVER) cited.push(`ANCHOR_QUOTE_SERVER = ${top.ANCHOR_QUOTE_SERVER}`);
-    else cited.push('No ANCHOR_QUOTE_SERVER: SEP-38 quotes are optional for SEP-31, so its probes are left out');
+    else
+      cited.push('No ANCHOR_QUOTE_SERVER: SEP-38 quotes are optional for SEP-31, so its probes are left out');
     const calls = ctx.learned.tomlCall ? [ctx.learned.tomlCall] : [];
     if (problems.length) return { ...refused(`The stellar.toml has ${problems.join('; ')}`, cited), calls };
     return { ...struck('Names a valid SIGNING_KEY and every server SEP-31 needs', cited), calls };

@@ -38,7 +38,13 @@ export {
 export { ScenarioError, ScenarioStore, type BrokenScenario } from './setup/scenario-store.ts';
 export { runProbes, type ProbeOptions } from './probe/run.ts';
 export { PROBES, probeIds } from './probe/probes/index.ts';
-export { isProbeReport, type Probe, type ProbeInfo, type ProbeReport, type Unchecked } from './probe/types.ts';
+export {
+  isProbeReport,
+  type Probe,
+  type ProbeInfo,
+  type ProbeReport,
+  type Unchecked,
+} from './probe/types.ts';
 export { probeHtml } from './probe/html.ts';
 export { probeJunit, probeMarkdown, probeTotals } from './probe/report.ts';
 export { canonical, digestOf } from './sign/canonical.ts';

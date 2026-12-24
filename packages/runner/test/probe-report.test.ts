@@ -32,7 +32,9 @@ describe('probe reports', () => {
   });
 
   it('write Markdown that leads with the refusals', () => {
-    const text = probeMarkdown(report, { seal: { signer: 'GABC', digest: 'f'.repeat(64), file: 'probe.json' } });
+    const text = probeMarkdown(report, {
+      seal: { signer: 'GABC', digest: 'f'.repeat(64), file: 'probe.json' },
+    });
     expect(text).toMatch(/^### ✗ Prova probe: acme\.prova\.test refused/);
     expect(text).toContain('unchecked</summary>');
     expect(text).toContain('npx useprova verify probe.json --signer GABC');

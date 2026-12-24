@@ -76,7 +76,9 @@ const accepted: Probe = {
         requestBody: keep(received.body),
         responseBody: null,
       });
-      cited.push(`A callback reached ${ctx.inbox.url} ${received.signature ? 'with' : 'without'} a signature header`);
+      cited.push(
+        `A callback reached ${ctx.inbox.url} ${received.signature ? 'with' : 'without'} a signature header`,
+      );
     } else cited.push(`No callback within ${secs(ctx.callbackWaitMs)}`);
     return struck(`Took the callback URL ${ctx.inbox.url}`, cited);
   },
@@ -98,8 +100,18 @@ const signed: Probe = {
       return refused('The callback came unsigned: a receiver can’t tell it from a forgery', [
         `Headers: ${Object.keys(got.headers).join(', ')}`,
       ]);
-    const check = verifyCallback(got.signature, key, ctx.inbox!.url, got.body, Math.floor(got.at / 1000), Infinity);
-    const cited = [`Signature: ${got.signature.slice(0, 120)}`, `Checked against ${key} for host ${new URL(ctx.inbox!.url).host}`];
+    const check = verifyCallback(
+      got.signature,
+      key,
+      ctx.inbox!.url,
+      got.body,
+      Math.floor(got.at / 1000),
+      Infinity,
+    );
+    const cited = [
+      `Signature: ${got.signature.slice(0, 120)}`,
+      `Checked against ${key} for host ${new URL(ctx.inbox!.url).host}`,
+    ];
     if (!check.ok) return refused(`The callback’s signature doesn’t check out: ${check.error}`, cited);
     return struck('The callback is signed by SIGNING_KEY', cited);
   },
@@ -117,11 +129,19 @@ const fresh: Probe = {
     if (!('body' in got)) return got;
     if (!got.signature) return unchecked('The callback came unsigned, so it carries no timestamp');
     const { t } = parts(got.signature);
-    if (t === null) return refused('The signature header has no t=<timestamp>', [`Signature: ${got.signature.slice(0, 120)}`]);
+    if (t === null)
+      return refused('The signature header has no t=<timestamp>', [
+        `Signature: ${got.signature.slice(0, 120)}`,
+      ]);
     const age = Math.round(got.at / 1000 - t);
-    const cited = [`Signed at ${new Date(t * 1000).toISOString()}, arrived ${new Date(got.at).toISOString()}`];
+    const cited = [
+      `Signed at ${new Date(t * 1000).toISOString()}, arrived ${new Date(got.at).toISOString()}`,
+    ];
     if (Math.abs(age) > MAX_AGE_SECONDS)
-      return refused(`The callback was ${Math.abs(age)} s ${age > 0 ? 'old' : 'in the future'}: receivers refuse it as stale`, cited);
+      return refused(
+        `The callback was ${Math.abs(age)} s ${age > 0 ? 'old' : 'in the future'}: receivers refuse it as stale`,
+        cited,
+      );
     return struck(`Arrived ${Math.abs(age)} s after it was signed`, cited);
   },
 };

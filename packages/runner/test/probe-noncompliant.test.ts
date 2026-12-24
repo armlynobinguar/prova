@@ -42,9 +42,16 @@ describe('probes against a deliberately non-compliant anchor', () => {
   });
 
   it('catch validation errors that open transactions instead', async () => {
-    const opened = () => Response.json({ id: 'anything', stellar_account_id: 'G', stellar_memo: '1' }, { status: 201 });
+    const opened = () =>
+      Response.json({ id: 'anything', stellar_account_id: 'G', stellar_memo: '1' }, { status: 201 });
     const { v, find } = await probe({ override: { '/sep31/transactions': opened } });
-    for (const id of ['sep31.no-token', 'sep31.no-amount', 'sep31.unknown-asset', 'sep31.over-limit', 'sep31.customer-info'])
+    for (const id of [
+      'sep31.no-token',
+      'sep31.no-amount',
+      'sep31.unknown-asset',
+      'sep31.over-limit',
+      'sep31.customer-info',
+    ])
       expect(v[id], id).toBe('refused');
     expect(find('sep31.no-amount')!.reason).toMatch(/was accepted/);
   });
@@ -54,7 +61,9 @@ describe('probes against a deliberately non-compliant anchor', () => {
     expect(v['sep12.sender']).toBe('struck');
     expect(report.results.find((r) => r.id === 'sep12.sender')!.reason).toMatch(/PROCESSING/);
     expect(v['sep31.open']).toBe('unchecked');
-    expect(report.probe.unchecked.find((u) => u.id === 'sep31.open')!.reason).toMatch(/accept the sender, and it is PROCESSING/);
+    expect(report.probe.unchecked.find((u) => u.id === 'sep31.open')!.reason).toMatch(
+      /accept the sender, and it is PROCESSING/,
+    );
     expect(v['callbacks.accepted']).toBe('unchecked');
   });
 

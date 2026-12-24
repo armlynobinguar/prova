@@ -84,7 +84,12 @@ export interface Learned {
   sep38: { sell: string; buy: string; buyMethod: string | null; country: string | null } | null;
   /** What SEP-12 asks of each customer type, as GET /customer describes it. */
   fields: { sender: FieldMap | null; receiver: FieldMap | null };
-  customers: { sender: string | null; senderStatus: string | null; receiver: string | null; receiverStatus: string | null };
+  customers: {
+    sender: string | null;
+    senderStatus: string | null;
+    receiver: string | null;
+    receiverStatus: string | null;
+  };
   transaction: { id: string } | null;
   /** Where the callback probes start reading the inbox, and the callback they read. */
   callback: { from: number; received: Received | null } | null;

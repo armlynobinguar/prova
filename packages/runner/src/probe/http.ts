@@ -124,7 +124,17 @@ export class ProbeHttp {
       requestBody: keep(body),
       responseBody: error ? `(no answer: ${error})` : keep(text),
     });
-    return { status, headers: replyHeaders, text, body: parse(text), ms, error, record, url: url.href, method };
+    return {
+      status,
+      headers: replyHeaders,
+      text,
+      body: parse(text),
+      ms,
+      error,
+      record,
+      url: url.href,
+      method,
+    };
   }
 }
 

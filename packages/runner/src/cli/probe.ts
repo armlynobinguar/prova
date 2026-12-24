@@ -42,14 +42,19 @@ export async function probe(c: ProbeCommand, io: CliIo): Promise<number> {
   // A remote anchor can only call back through a tunnel; one on this machine reaches the receiver directly.
   let receiver: Listening | null = null;
   if (target.local || c.callbackUrl !== null)
-    receiver = await listen({ port: c.callbackPort, publicUrl: c.callbackUrl, now: Date.now }).catch((e: unknown) => {
-      if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
-        throw new UsageError(`Port ${c.callbackPort} is taken: pass another with --callback-port`);
-      throw e;
-    });
+    receiver = await listen({ port: c.callbackPort, publicUrl: c.callbackUrl, now: Date.now }).catch(
+      (e: unknown) => {
+        if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE')
+          throw new UsageError(`Port ${c.callbackPort} is taken: pass another with --callback-port`);
+        throw e;
+      },
+    );
   if (!c.quiet) {
     io.out(`Probing ${target.homeDomain} on Testnet, from ${target.tomlUrl}\n`);
-    if (receiver) io.out(`Callbacks to ${receiver.inbox.url}${c.callbackUrl ? ` (tunnel to port ${receiver.port})` : ''}\n`);
+    if (receiver)
+      io.out(
+        `Callbacks to ${receiver.inbox.url}${c.callbackUrl ? ` (tunnel to port ${receiver.port})` : ''}\n`,
+      );
     io.out('\n');
   }
   let report: ProbeReport;
@@ -92,7 +97,8 @@ export async function probe(c: ProbeCommand, io: CliIo): Promise<number> {
     }
   }
   const json = c.json ? toJson(report, { evidence: c.evidence, ...(key ? { key } : {}) }) : null;
-  const signed = key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
+  const signed =
+    key && c.json && json ? { signature: (JSON.parse(json) as StoredRun).signature, file: c.json } : null;
   const source = signed ?? (kept?.run.signature ? { signature: kept.run.signature, file: kept.path } : null);
   const seal = source?.signature
     ? { signer: source.signature.signer, digest: source.signature.digest, file: source.file }
@@ -109,7 +115,9 @@ export async function probe(c: ProbeCommand, io: CliIo): Promise<number> {
     io.out(`Wrote ${path}\n`);
   }
   if (signing && !c.quiet)
-    io.out(`Signed as ${signing.key.publicKey()} (${signing.from === 'env' ? 'PROVA_REPORT_SECRET' : signing.file})\n`);
+    io.out(
+      `Signed as ${signing.key.publicKey()} (${signing.from === 'env' ? 'PROVA_REPORT_SECRET' : signing.file})\n`,
+    );
   if (report.probe.stopped) return 2;
   return report.refused > 0 ? 1 : 0;
 }

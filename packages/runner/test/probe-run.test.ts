@@ -6,7 +6,16 @@ import { isProbeReport, type Probe } from '../src/probe/types.ts';
 const fetcher = (async () => Response.json({ ok: true })) as typeof fetch;
 
 function probe(id: string, run: Probe['run'], extra: Partial<Probe> = {}): Probe {
-  return { id, code: id.toUpperCase(), group: 'SEP-10', name: id, does: 'sends', expect: 'answers', run, ...extra };
+  return {
+    id,
+    code: id.toUpperCase(),
+    group: 'SEP-10',
+    name: id,
+    does: 'sends',
+    expect: 'answers',
+    run,
+    ...extra,
+  };
 }
 
 describe('runProbes', () => {
@@ -33,7 +42,10 @@ describe('runProbes', () => {
 
   it('stops when a probe says so, and says why for every probe after it', async () => {
     const report = await runProbes(
-      [probe('a', async () => ({ ...refused('mainnet'), stop: true })), probe('b', async () => struck('never'))],
+      [
+        probe('a', async () => ({ ...refused('mainnet'), stop: true })),
+        probe('b', async () => struck('never')),
+      ],
       { target: 'a.example', fetch: fetcher },
     );
     expect(report.probe.stopped).toBe('mainnet');

@@ -87,7 +87,11 @@ export interface Listening {
  * Starts a callback receiver on this machine. `publicUrl` is a tunnel to it
  * (ngrok, cloudflared): a testnet anchor can't reach localhost.
  */
-export async function listen(o: { port?: number; publicUrl?: string | null; now: () => number }): Promise<Listening> {
+export async function listen(o: {
+  port?: number;
+  publicUrl?: string | null;
+  now: () => number;
+}): Promise<Listening> {
   let inbox: Inbox | null = null;
   const server = createServer((req, res) => {
     void bodyOf(req).then(

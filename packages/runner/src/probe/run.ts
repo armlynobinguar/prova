@@ -65,7 +65,9 @@ export function picked(probe: Probe, only: readonly string[]): boolean {
 
 /** Asks Friendbot to fund a Testnet account. Never throws: a failure is a line to print. */
 async function fund(http: ProbeHttp, base: string, account: string): Promise<{ ok: boolean; line: string }> {
-  const reply = await http.send('Friendbot', 'GET', `${base.replace(/\/+$/, '')}/`, { query: { addr: account } });
+  const reply = await http.send('Friendbot', 'GET', `${base.replace(/\/+$/, '')}/`, {
+    query: { addr: account },
+  });
   http.take();
   if (reply.status >= 200 && reply.status < 300)
     return { ok: true, line: `Funded ${account} with Friendbot` };
@@ -131,7 +133,9 @@ export async function runProbes(probes: readonly Probe[], o: ProbeOptions): Prom
       try {
         finding = await probe.run(ctx);
       } catch (e) {
-        finding = unchecked(`Prova couldn’t finish this probe: ${e instanceof Error ? e.message : String(e)}`);
+        finding = unchecked(
+          `Prova couldn’t finish this probe: ${e instanceof Error ? e.message : String(e)}`,
+        );
       }
     }
     if (finding.stop && !stopped) stopped = finding.reason;

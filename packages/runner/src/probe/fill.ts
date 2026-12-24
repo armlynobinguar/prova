@@ -51,7 +51,8 @@ const DATE = /date/;
 /** A value for one field, or null for a file Prova doesn't upload. */
 export function sampleFor(name: string, spec: FieldMap[string]): string | null {
   if (spec.type === 'binary') return null;
-  if (spec.choices?.length) return SAMPLES[name] && spec.choices.includes(SAMPLES[name]) ? SAMPLES[name] : spec.choices[0]!;
+  if (spec.choices?.length)
+    return SAMPLES[name] && spec.choices.includes(SAMPLES[name]) ? SAMPLES[name] : spec.choices[0]!;
   if (SAMPLES[name]) return SAMPLES[name];
   if (spec.type === 'date' || DATE.test(name)) return '1990-01-01';
   if (spec.type === 'number') return '1';

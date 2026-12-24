@@ -60,13 +60,17 @@ export function probeJunit(report: ProbeReport): string {
     ...report.results.map((r) => {
       const open = `    <testcase ${name(r)} time="${seconds(r.durationMs)}"`;
       if (r.verdict === 'struck') return `${open}/>`;
-      const why = [`Prova: ${r.does}`, `A compliant anchor: ${r.expect}`, `Refused: ${r.reason}`, ...r.cited].join(
-        '\n',
-      );
+      const why = [
+        `Prova: ${r.does}`,
+        `A compliant anchor: ${r.expect}`,
+        `Refused: ${r.reason}`,
+        ...r.cited,
+      ].join('\n');
       return `${open}>\n      <failure type="refused" message="${esc(r.reason)}">${esc(why)}</failure>\n    </testcase>`;
     }),
     ...report.probe.unchecked.map(
-      (u) => `    <testcase ${name(u)} time="0.000">\n      <skipped message="${esc(u.reason)}"/>\n    </testcase>`,
+      (u) =>
+        `    <testcase ${name(u)} time="0.000">\n      <skipped message="${esc(u.reason)}"/>\n    </testcase>`,
     ),
   ];
   const totals = `tests="${cases.length}" failures="${report.refused}" errors="0" skipped="${report.probe.unchecked.length}" time="${seconds(report.durationMs)}"`;

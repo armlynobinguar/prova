@@ -1,7 +1,15 @@
 import type { Finding, ProbeContext } from './types.ts';
 
-export const struck = (reason: string, cited: string[] = []): Finding => ({ verdict: 'struck', reason, cited });
-export const refused = (reason: string, cited: string[] = []): Finding => ({ verdict: 'refused', reason, cited });
+export const struck = (reason: string, cited: string[] = []): Finding => ({
+  verdict: 'struck',
+  reason,
+  cited,
+});
+export const refused = (reason: string, cited: string[] = []): Finding => ({
+  verdict: 'refused',
+  reason,
+  cited,
+});
 export const unchecked = (reason: string, cited: string[] = []): Finding => ({
   verdict: 'unchecked',
   reason,
@@ -14,7 +22,11 @@ export function needToken(ctx: ProbeContext): Finding | null {
 }
 
 /** Unchecked when the toml names no server for this SEP, or null to go on. */
-export function needEndpoint(ctx: ProbeContext, key: keyof ProbeContext['learned']['endpoints'], name: string): Finding | null {
+export function needEndpoint(
+  ctx: ProbeContext,
+  key: keyof ProbeContext['learned']['endpoints'],
+  name: string,
+): Finding | null {
   return ctx.learned.endpoints[key] ? null : unchecked(`The stellar.toml names no ${name}`);
 }
 

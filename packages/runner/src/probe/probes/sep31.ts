@@ -1,4 +1,12 @@
-import { isAuthError, isClientError, needEndpoint, needToken, refused, struck, unchecked } from '../finding.ts';
+import {
+  isAuthError,
+  isClientError,
+  needEndpoint,
+  needToken,
+  refused,
+  struck,
+  unchecked,
+} from '../finding.ts';
 import { cite, errorOf, type Reply } from '../http.ts';
 import type { Finding, Learned, Probe, ProbeContext } from '../types.ts';
 import { firmQuote } from './sep38.ts';
@@ -60,7 +68,10 @@ const info: Probe = {
     if (!sep12.sender?.types) problems.push('no sep12.sender.types');
     if (!sep12.receiver?.types) problems.push('no sep12.receiver.types');
     if (problems.length)
-      return refused(`${code} in GET /info has ${problems.join(' and ')}: a sender can’t tell which customers to register`, cited);
+      return refused(
+        `${code} in GET /info has ${problems.join(' and ')}: a sender can’t tell which customers to register`,
+        cited,
+      );
     return struck(`Receives ${code}, with its limits and customer types`, cited);
   },
 };
@@ -83,7 +94,11 @@ function mustRefuse(reply: Reply, what: string): Finding {
 
 /** Unchecked until SEP-31 is known and there is a token. */
 function ready(ctx: ProbeContext): Finding | null {
-  return needEndpoint(ctx, 'payments', 'DIRECT_PAYMENT_SERVER') ?? needToken(ctx) ?? (ctx.learned.sep31 ? null : unchecked('Needs what GET /info receives, and it said nothing usable'));
+  return (
+    needEndpoint(ctx, 'payments', 'DIRECT_PAYMENT_SERVER') ??
+    needToken(ctx) ??
+    (ctx.learned.sep31 ? null : unchecked('Needs what GET /info receives, and it said nothing usable'))
+  );
 }
 
 const noToken: Probe = {
@@ -96,9 +111,15 @@ const noToken: Probe = {
   async run(ctx) {
     const missing = needEndpoint(ctx, 'payments', 'DIRECT_PAYMENT_SERVER');
     if (missing) return missing;
-    const reply = await post(ctx, { amount: amountFor(ctx.learned.sep31), asset_code: ctx.learned.sep31?.asset.code ?? 'USDC' }, null);
+    const reply = await post(
+      ctx,
+      { amount: amountFor(ctx.learned.sep31), asset_code: ctx.learned.sep31?.asset.code ?? 'USDC' },
+      null,
+    );
     if (isAuthError(reply.status)) return struck('A transaction without a token was refused', [cite(reply)]);
-    return refused(`A transaction without a token got ${reply.status || 'no answer'}, not 401 or 403`, [cite(reply)]);
+    return refused(`A transaction without a token got ${reply.status || 'no answer'}, not 401 or 403`, [
+      cite(reply),
+    ]);
   },
 };
 
@@ -112,7 +133,10 @@ const noAmount: Probe = {
   async run(ctx) {
     const not = ready(ctx);
     if (not) return not;
-    return mustRefuse(await post(ctx, { asset_code: ctx.learned.sep31!.asset.code }), 'A transaction with no amount');
+    return mustRefuse(
+      await post(ctx, { asset_code: ctx.learned.sep31!.asset.code }),
+      'A transaction with no amount',
+    );
   },
 };
 
@@ -162,7 +186,10 @@ const customerInfo: Probe = {
   async run(ctx) {
     const not = ready(ctx);
     if (not) return not;
-    const reply = await post(ctx, { amount: amountFor(ctx.learned.sep31), asset_code: ctx.learned.sep31!.asset.code });
+    const reply = await post(ctx, {
+      amount: amountFor(ctx.learned.sep31),
+      asset_code: ctx.learned.sep31!.asset.code,
+    });
     const body = reply.body as { error?: unknown; type?: unknown } | null;
     if (reply.status === 400 && body?.error === 'customer_info_needed')
       return typeof body.type === 'string'
@@ -170,21 +197,35 @@ const customerInfo: Probe = {
         : struck('Asked for SEP-12 customer info (without a type)', [cite(reply)]);
     if (reply.status >= 200 && reply.status < 300)
       return refused('A transaction with no sender or receiver was accepted', [cite(reply)]);
-    return refused(`Missing customers got ${reply.status || 'no answer'} “${errorOf(reply) ?? ''}”, not customer_info_needed`, [cite(reply)]);
+    return refused(
+      `Missing customers got ${reply.status || 'no answer'} “${errorOf(reply) ?? ''}”, not customer_info_needed`,
+      [cite(reply)],
+    );
   },
 };
 
 /** The ids of both customers when SEP-12 accepted them, or why they can't be used. */
 export function customersReady(ctx: ProbeContext): { sender: string; receiver: string } | Finding {
   const c = ctx.learned.customers;
-  if (!c.sender || !c.receiver) return unchecked('Needs a sender and a receiver registered over SEP-12, and Prova couldn’t register both');
-  for (const [who, status] of [['sender', c.senderStatus], ['receiver', c.receiverStatus]] as const)
-    if (status !== 'ACCEPTED') return unchecked(`Needs SEP-12 to accept the ${who}, and it is ${status ?? 'unknown'}`);
+  if (!c.sender || !c.receiver)
+    return unchecked(
+      'Needs a sender and a receiver registered over SEP-12, and Prova couldn’t register both',
+    );
+  for (const [who, status] of [
+    ['sender', c.senderStatus],
+    ['receiver', c.receiverStatus],
+  ] as const)
+    if (status !== 'ACCEPTED')
+      return unchecked(`Needs SEP-12 to accept the ${who}, and it is ${status ?? 'unknown'}`);
   return { sender: c.sender, receiver: c.receiver };
 }
 
 /** The body of a transaction for the registered customers. */
-export function transactionBody(ctx: ProbeContext, who: { sender: string; receiver: string }, extra: Record<string, unknown> = {}) {
+export function transactionBody(
+  ctx: ProbeContext,
+  who: { sender: string; receiver: string },
+  extra: Record<string, unknown> = {},
+) {
   const { asset } = ctx.learned.sep31!;
   return {
     amount: amountFor(ctx.learned.sep31),
@@ -227,9 +268,14 @@ const open: Probe = {
     if (reply.status < 200 || reply.status >= 300 || typeof body?.id !== 'string')
       return refused('A transaction for accepted customers wasn’t opened', cited);
     ctx.learned.transaction = { id: body.id };
-    const read = await ctx.http.send('SEP-31', 'GET', `${ctx.learned.endpoints.payments}/transactions/${encodeURIComponent(body.id)}`, {
-      token: ctx.learned.token,
-    });
+    const read = await ctx.http.send(
+      'SEP-31',
+      'GET',
+      `${ctx.learned.endpoints.payments}/transactions/${encodeURIComponent(body.id)}`,
+      {
+        token: ctx.learned.token,
+      },
+    );
     cited.push(cite(read));
     const tx = (read.body as { transaction?: { id?: unknown; status?: unknown } } | null)?.transaction;
     if (read.status !== 200 || tx?.id !== body.id)
@@ -241,4 +287,11 @@ const open: Probe = {
 };
 
 export const SEP31_INFO: Probe = info;
-export const SEP31_PROBES: readonly Probe[] = [noToken, noAmount, unknownAsset, overLimit, customerInfo, open];
+export const SEP31_PROBES: readonly Probe[] = [
+  noToken,
+  noAmount,
+  unknownAsset,
+  overLimit,
+  customerInfo,
+  open,
+];

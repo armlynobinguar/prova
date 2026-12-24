@@ -26,5 +26,7 @@ export function probeOf(report: RunReport): ProbeView | null {
 
 /** How the run page names the two sides of a verdict: an app run tests the app, a probe the anchor. */
 export function sides(probe: ProbeView | null): { does: string; expect: string } {
-  return probe ? { does: 'Prova', expect: 'A compliant anchor' } : { does: 'The anchor', expect: 'A good app' };
+  return probe
+    ? { does: 'Prova', expect: 'A compliant anchor' }
+    : { does: 'The anchor', expect: 'A good app' };
 }

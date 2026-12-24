@@ -58,7 +58,9 @@ describe('prova probe', () => {
   });
 
   it('exits 2 and stops at a toml off Testnet', async () => {
-    const { options } = mockAnchor({ env: { PROVA_NETWORK_PASSPHRASE: 'Test SDF Future Network ; October 2022' } });
+    const { options } = mockAnchor({
+      env: { PROVA_NETWORK_PASSPHRASE: 'Test SDF Future Network ; October 2022' },
+    });
     const r = await prova(options.fetch, 'probe', 'acme.prova.test', '--no-save');
     expect(r.code).toBe(2);
     expect(r.err).toMatch(/stopped: .*not Testnet/);
@@ -71,7 +73,13 @@ describe('prova probe', () => {
   });
 
   it('refuses a callback URL over plain http', async () => {
-    const r = await prova(undefined, 'probe', 'anchor.example.com', '--callback-url', 'http://tunnel.example/cb');
+    const r = await prova(
+      undefined,
+      'probe',
+      'anchor.example.com',
+      '--callback-url',
+      'http://tunnel.example/cb',
+    );
     expect(r.code).toBe(2);
     expect(r.err).toMatch(/--callback-url must be an https URL/);
   });

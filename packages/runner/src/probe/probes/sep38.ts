@@ -1,4 +1,13 @@
-import { isAuthError, isClientError, needEndpoint, needToken, refused, secs, struck, unchecked } from '../finding.ts';
+import {
+  isAuthError,
+  isClientError,
+  needEndpoint,
+  needToken,
+  refused,
+  secs,
+  struck,
+  unchecked,
+} from '../finding.ts';
 import { cite, type Reply } from '../http.ts';
 import type { Finding, Probe, ProbeContext } from '../types.ts';
 import { amountFor, customersReady, postTransaction, transactionBody } from './sep31.ts';
@@ -54,8 +63,11 @@ const info: Probe = {
     const bad = names.filter((n) => !ASSET.test(n));
     const code = ctx.learned.sep31?.asset.code;
     const sell =
-      names.find((n) => code !== undefined && n.startsWith(`stellar:${code}:`)) ?? names.find((n) => n.startsWith('stellar:'));
-    const buyInfo = assets.find((a) => a.asset !== sell && String(a.asset).startsWith('iso4217:')) ?? assets.find((a) => a.asset !== sell);
+      names.find((n) => code !== undefined && n.startsWith(`stellar:${code}:`)) ??
+      names.find((n) => n.startsWith('stellar:'));
+    const buyInfo =
+      assets.find((a) => a.asset !== sell && String(a.asset).startsWith('iso4217:')) ??
+      assets.find((a) => a.asset !== sell);
     const cited = [cite(reply), `Trades ${names.join(', ')}`];
     if (sell && buyInfo) {
       const country = Array.isArray(buyInfo.country_codes) ? buyInfo.country_codes[0] : undefined;
@@ -90,9 +102,14 @@ const prices: Probe = {
     const reply = await ctx.http.send('SEP-38', 'GET', `${quotes(ctx)}/prices`, {
       query: { sell_asset: ctx.learned.sep38!.sell, sell_amount: amountFor(ctx.learned.sep31) },
     });
-    const rows = (reply.body as { buy_assets?: { asset?: unknown; price?: unknown; decimals?: unknown }[] } | null)?.buy_assets;
-    if (reply.status !== 200 || !Array.isArray(rows)) return refused('GET /prices has no buy_assets', [cite(reply)]);
-    const bad = rows.filter((r) => typeof r.price !== 'string' || !DECIMAL.test(r.price) || typeof r.decimals !== 'number');
+    const rows = (
+      reply.body as { buy_assets?: { asset?: unknown; price?: unknown; decimals?: unknown }[] } | null
+    )?.buy_assets;
+    if (reply.status !== 200 || !Array.isArray(rows))
+      return refused('GET /prices has no buy_assets', [cite(reply)]);
+    const bad = rows.filter(
+      (r) => typeof r.price !== 'string' || !DECIMAL.test(r.price) || typeof r.decimals !== 'number',
+    );
     const cited = [cite(reply), ...rows.slice(0, 5).map((r) => `${String(r.asset)} at ${String(r.price)}`)];
     if (rows.length === 0) return refused('GET /prices prices nothing for the asset GET /info lists', cited);
     if (bad.length) return refused(`${bad.length} buy_assets lack a decimal-string price or decimals`, cited);
@@ -115,10 +132,15 @@ const price: Probe = {
     const missing = ['price', 'sell_amount', 'buy_amount', 'fee'].filter((k) => body[k] === undefined);
     const cited = [cite(reply)];
     if (reply.status !== 200) return refused(`GET /price got ${reply.status || 'no answer'}`, cited);
-    cited.push(`price ${String(body.price)}, sells ${String(body.sell_amount)}, buys ${String(body.buy_amount)}`);
+    cited.push(
+      `price ${String(body.price)}, sells ${String(body.sell_amount)}, buys ${String(body.buy_amount)}`,
+    );
     if (missing.length) return refused(`GET /price has no ${missing.join(', ')}`, cited);
     if (Number(body.sell_amount) !== Number(amountFor(ctx.learned.sep31)))
-      return refused(`Asked to sell ${amountFor(ctx.learned.sep31)}, priced ${String(body.sell_amount)}`, cited);
+      return refused(
+        `Asked to sell ${amountFor(ctx.learned.sep31)}, priced ${String(body.sell_amount)}`,
+        cited,
+      );
     return struck('Gave a price, both amounts and the fee', cited);
   },
 };
@@ -135,7 +157,9 @@ const noToken: Probe = {
     if (not) return not;
     const reply = await ctx.http.send('SEP-38', 'POST', `${quotes(ctx)}/quote`, { json: pricing(ctx) });
     if (isAuthError(reply.status)) return struck('A firm quote needs a token', [cite(reply)]);
-    return refused(`POST /quote without a token got ${reply.status || 'no answer'}, not 401 or 403`, [cite(reply)]);
+    return refused(`POST /quote without a token got ${reply.status || 'no answer'}, not 401 or 403`, [
+      cite(reply),
+    ]);
   },
 };
 
@@ -150,13 +174,21 @@ export interface FirmQuote {
 export async function firmQuote(ctx: ProbeContext): Promise<FirmQuote | Finding> {
   const not = ready(ctx) ?? needToken(ctx);
   if (not) return not;
-  const reply = await ctx.http.send('SEP-38', 'POST', `${quotes(ctx)}/quote`, { json: pricing(ctx), token: ctx.learned.token });
+  const reply = await ctx.http.send('SEP-38', 'POST', `${quotes(ctx)}/quote`, {
+    json: pricing(ctx),
+    token: ctx.learned.token,
+  });
   const body = (reply.body ?? {}) as Record<string, unknown>;
   const expiresAt = typeof body.expires_at === 'string' ? Date.parse(body.expires_at) : NaN;
   if (reply.status < 200 || reply.status >= 300 || typeof body.id !== 'string')
     return refused(`POST /quote got ${reply.status || 'no answer'}, not a quote`, [cite(reply)]);
   if (Number.isNaN(expiresAt)) return refused(`Quote ${body.id} has no expires_at`, [cite(reply)]);
-  return { reply, id: body.id, expiresAt, sellAmount: String(body.sell_amount ?? amountFor(ctx.learned.sep31)) };
+  return {
+    reply,
+    id: body.id,
+    expiresAt,
+    sellAmount: String(body.sell_amount ?? amountFor(ctx.learned.sep31)),
+  };
 }
 
 const isQuote = (q: FirmQuote | Finding): q is FirmQuote => 'id' in q;
@@ -167,13 +199,19 @@ const quote: Probe = {
   group: 'SEP-38',
   name: 'Gives a firm quote with expires_at',
   does: 'Prova posts POST /quote for the pair with its token, then reads the quote back',
-  expect: 'answers with an id, an expires_at in the future, the price and amounts, and GET /quote/:id gives the same quote',
+  expect:
+    'answers with an id, an expires_at in the future, the price and amounts, and GET /quote/:id gives the same quote',
   async run(ctx) {
     const q = await firmQuote(ctx);
     if (!isQuote(q)) return q;
-    const cited = [cite(q.reply), `expires_at ${new Date(q.expiresAt).toISOString()}, ${secs(q.expiresAt - ctx.now())} away`];
+    const cited = [
+      cite(q.reply),
+      `expires_at ${new Date(q.expiresAt).toISOString()}, ${secs(q.expiresAt - ctx.now())} away`,
+    ];
     if (q.expiresAt <= ctx.now()) return refused('The quote had already expired when it was given', cited);
-    const read = await ctx.http.send('SEP-38', 'GET', `${quotes(ctx)}/quote/${encodeURIComponent(q.id)}`, { token: ctx.learned.token });
+    const read = await ctx.http.send('SEP-38', 'GET', `${quotes(ctx)}/quote/${encodeURIComponent(q.id)}`, {
+      token: ctx.learned.token,
+    });
     cited.push(cite(read));
     if (read.status !== 200 || (read.body as { id?: unknown } | null)?.id !== q.id)
       return refused(`GET /quote/${q.id} doesn’t give the quote back`, cited);
@@ -193,7 +231,14 @@ async function quoteToUse(ctx: ProbeContext) {
 }
 
 const useQuote = (ctx: ProbeContext, who: { sender: string; receiver: string }, q: FirmQuote) =>
-  postTransaction(ctx, transactionBody(ctx, who, { quote_id: q.id, amount: q.sellAmount, destination_asset: ctx.learned.sep38!.buy }));
+  postTransaction(
+    ctx,
+    transactionBody(ctx, who, {
+      quote_id: q.id,
+      amount: q.sellAmount,
+      destination_asset: ctx.learned.sep38!.buy,
+    }),
+  );
 
 const honoured: Probe = {
   id: 'sep38.honoured',
@@ -206,7 +251,11 @@ const honoured: Probe = {
     const got = await quoteToUse(ctx);
     if (!('q' in got)) return got;
     const reply = await useQuote(ctx, got.who, got.q);
-    const cited = [cite(got.q.reply), `Used ${secs(got.q.expiresAt - ctx.now())} before expires_at`, cite(reply)];
+    const cited = [
+      cite(got.q.reply),
+      `Used ${secs(got.q.expiresAt - ctx.now())} before expires_at`,
+      cite(reply),
+    ];
     if (reply.status >= 200 && reply.status < 300) return struck('A live quote opened a transaction', cited);
     return refused(`A quote with ${secs(got.q.expiresAt - ctx.now())} left was refused`, cited);
   },

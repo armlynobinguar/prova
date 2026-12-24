@@ -142,7 +142,13 @@ function uncheckedList(probe: ProbeView | null): HTMLElement | null {
       'ul',
       {},
       ...probe.unchecked.map((u) =>
-        h('li', { title: u.reason }, h('span', { class: 'name' }, u.name), h('span', { class: 'mono dim' }, u.code), h('p', { class: 'dim' }, u.reason)),
+        h(
+          'li',
+          { title: u.reason },
+          h('span', { class: 'name' }, u.name),
+          h('span', { class: 'mono dim' }, u.code),
+          h('p', { class: 'dim' }, u.reason),
+        ),
       ),
     ),
   );

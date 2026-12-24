@@ -61,7 +61,12 @@ export function mockAnchor(o: MockOptions = {}) {
       headers.delete('x-stellar-signature');
     }
     if (o.forgedCallbacks) {
-      const forged = signCallback(Keypair.random().secret(), url, String(init.body), Math.floor(now() / 1000));
+      const forged = signCallback(
+        Keypair.random().secret(),
+        url,
+        String(init.body),
+        Math.floor(now() / 1000),
+      );
       headers.set('signature', forged);
     }
     return inbox.handle(new Request(url, { ...init, headers }));

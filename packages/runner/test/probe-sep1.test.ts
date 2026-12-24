@@ -19,7 +19,9 @@ describe('SEP-1 probes', () => {
   });
 
   it('stop at a toml for another network', async () => {
-    const { options } = mockAnchor({ env: { PROVA_NETWORK_PASSPHRASE: 'Test SDF Future Network ; October 2022' } });
+    const { options } = mockAnchor({
+      env: { PROVA_NETWORK_PASSPHRASE: 'Test SDF Future Network ; October 2022' },
+    });
     const report = await runProbes(SEP1_PROBES, options);
     expect(verdicts(report)['sep1.testnet']).toBe('refused');
     expect(report.probe.stopped).toMatch(/not Testnet/);
@@ -29,7 +31,9 @@ describe('SEP-1 probes', () => {
   it('refuse the public network without calling anything else', async () => {
     const toml = `NETWORK_PASSPHRASE="${Networks.PUBLIC}"\nSIGNING_KEY="GA"\n`;
     const { options } = mockAnchor({
-      override: { '/.well-known/stellar.toml': () => new Response(toml, { headers: { 'content-type': 'text/plain' } }) },
+      override: {
+        '/.well-known/stellar.toml': () => new Response(toml, { headers: { 'content-type': 'text/plain' } }),
+      },
     });
     const report = await runProbes(SEP1_PROBES, options);
     expect(report.probe.stopped).toMatch(/public network/);

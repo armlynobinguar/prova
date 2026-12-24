@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { RunReport } from '@prova/runner';
 import { probeOf, sides } from '../src/model/probe.ts';
 
-const run: RunReport = { version: 1, app: 'demo', startedAt: '', durationMs: 0, struck: 0, refused: 0, results: [] };
+const run: RunReport = {
+  version: 1,
+  app: 'demo',
+  startedAt: '',
+  durationMs: 0,
+  struck: 0,
+  refused: 0,
+  results: [],
+};
 
 describe('probeOf', () => {
   it('is null for a run of an app', () => expect(probeOf(run)).toBeNull());

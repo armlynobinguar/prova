@@ -33,7 +33,9 @@ describe('ProbeHttp', () => {
       status: 400,
       requestBody: '{"asset_code":"USDC"}',
     });
-    expect(cite(reply)).toMatch(/^POST https:\/\/a\.example\/sep31\/transactions\?x=1 → 400 in \d+ ms: “amount is required”$/);
+    expect(cite(reply)).toMatch(
+      /^POST https:\/\/a\.example\/sep31\/transactions\?x=1 → 400 in \d+ ms: “amount is required”$/,
+    );
   });
 
   it('keeps no token signature in the evidence', async () => {
