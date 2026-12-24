@@ -100,8 +100,12 @@ export function readLog(calls: readonly SepCall[]): Log {
   return { rows, marks: marksOf(rows), calls: judged.length, problems: rows.filter((r) => !r.ok).length };
 }
 
+/** Deposits and withdrawals get a mark only once the tab uses them: most apps send money, and never meet them. */
+const ONLY_WHEN_USED: readonly Sep[] = ['SEP-24', 'SEP-6'];
+
 function marksOf(rows: readonly Row[]): Mark[] {
-  return SEPS.map((sep) => {
+  const used = SEPS.filter((sep) => !ONLY_WHEN_USED.includes(sep) || rows.some((r) => r.sep === sep));
+  return used.map((sep) => {
     const own = rows.filter((r) => r.sep === sep);
     const state = own.length === 0 ? 'none' : own.every((r) => r.ok) ? 'struck' : 'refused';
     return { code: sep.replace('SEP-', 'S'), sep, state };
