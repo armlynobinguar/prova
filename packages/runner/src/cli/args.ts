@@ -28,6 +28,29 @@ export type Command =
       port: number;
       timeoutMs: number;
     }
+  | {
+      kind: 'probe';
+      /** A home domain or URL of a real anchor's Testnet deployment. */
+      target: string;
+      only: string[];
+      json: string | null;
+      html: string | null;
+      junit: string | null;
+      markdown: string | null;
+      evidence: boolean;
+      runs: string | null;
+      quiet: boolean;
+      sign: boolean;
+      /** Fund the throwaway account with Friendbot first. */
+      fund: boolean;
+      /** The longest real wait for a challenge or quote to expire. */
+      waitMs: number;
+      /** A public tunnel to the local callback receiver. */
+      callbackUrl: string | null;
+      callbackPort: number;
+      callbackWaitMs: number;
+      timeoutMs: number;
+    }
   | { kind: 'verify'; file: string; signer: string | null }
   | { kind: 'list' }
   | { kind: 'init'; file: string }
@@ -44,6 +67,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
   prova run --demo          Run Prova's demo app, which is refused twice on purpose
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
+  prova probe <home-domain> Reverse mode: probe a real anchor's Testnet deployment against the SEPs
   prova verify <report.json> Check a signed report or kept run is exactly what was signed
   prova init [app.ts]       Write a starter app to fill in (default prova.app.ts)
   prova anchor              Start the mock anchor, with its playground, for your app to call
@@ -69,6 +93,16 @@ Options for dashboard:
   --port <number>           Default 4310
   --timeout <seconds>       As for run
 
+Options for probe (alias: prova reverse). Testnet only; https only, except localhost:
+  --only <id,id>            Only these probes or groups, e.g. --only sep10,sep38.expired
+  --wait <seconds>          Longest real wait for a challenge or quote to expire (default 30)
+  --fund                    Fund the throwaway account with Friendbot first
+  --callback-url <url>      A public tunnel to the local callback receiver, for a remote anchor
+  --callback-port <number>  Port of the local callback receiver (default: any free one)
+  --callback-wait <seconds> How long to wait for a callback (default 10)
+  --timeout <seconds>       Real time each request gets (default 15)
+  --html, --json, --junit, --markdown, --no-evidence, --runs, --no-save, --no-sign, --quiet  As for run
+
 Options for verify:
   --signer <G...>           Also require this account's signature
 
@@ -76,6 +110,7 @@ Options for anchor:
   --port <number>           Default 8080
 
 run exits 0 when every scenario is struck, 1 when any is refused, 2 on a usage error.
+probe exits 0 when nothing is refused, 1 when anything is, 2 on a usage error or a toml off Testnet.
 verify exits 0 when the report is as it was signed, 1 when it isn't, 2 on a usage error.
 `;
 
@@ -152,6 +187,68 @@ function parseDashboard(rest: string[]): Command {
   return c;
 }
 
+/** Reads a whole number of seconds, in ms. */
+function secondsOf(args: string[], i: number, flag: string, min = 0): number {
+  const seconds = Number(value(args, i, flag));
+  if (!Number.isFinite(seconds) || seconds < min)
+    throw new UsageError(`${flag} must be a number of seconds${min > 0 ? ' above 0' : ''}`);
+  return seconds * 1000;
+}
+
+const list = (raw: string) =>
+  raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+function parseProbe(rest: string[]): Command {
+  let target: string | null = null;
+  const c: Omit<Extract<Command, { kind: 'probe' }>, 'target'> & { kind: 'probe' } = {
+    kind: 'probe',
+    only: [],
+    json: null,
+    html: null,
+    junit: null,
+    markdown: null,
+    evidence: true,
+    runs: DEFAULT_RUNS_DIR,
+    quiet: false,
+    sign: true,
+    fund: false,
+    waitMs: 30_000,
+    callbackUrl: null,
+    callbackPort: 0,
+    callbackWaitMs: 10_000,
+    timeoutMs: 15_000,
+  };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]!;
+    if (a === '--quiet' || a === '-q') c.quiet = true;
+    else if (a === '--no-evidence') c.evidence = false;
+    else if (a === '--no-save') c.runs = null;
+    else if (a === '--no-sign') c.sign = false;
+    else if (a === '--fund') c.fund = true;
+    else if (a === '--runs') c.runs = value(rest, i++, a);
+    else if (a === '--only') c.only.push(...list(value(rest, i++, a)));
+    else if (a === '--json') c.json = value(rest, i++, a);
+    else if (a === '--html') c.html = value(rest, i++, a);
+    else if (a === '--junit') c.junit = value(rest, i++, a);
+    else if (a === '--markdown') c.markdown = value(rest, i++, a);
+    else if (a === '--wait') c.waitMs = secondsOf(rest, i++, a);
+    else if (a === '--callback-wait') c.callbackWaitMs = secondsOf(rest, i++, a);
+    else if (a === '--timeout') c.timeoutMs = secondsOf(rest, i++, a, 0.001);
+    else if (a === '--callback-url') c.callbackUrl = value(rest, i++, a);
+    else if (a === '--callback-port') c.callbackPort = port(rest, i++);
+    else if (a === '--help' || a === '-h') return { kind: 'help' };
+    else if (a.startsWith('-')) throw new UsageError(`Unknown option ${a}. Try prova --help`);
+    else if (target !== null) throw new UsageError(`One anchor at a time: got ${target} and ${a}`);
+    else target = a;
+  }
+  if (target === null)
+    throw new UsageError('prova probe needs an anchor, e.g. prova probe testanchor.stellar.org');
+  return { ...c, target };
+}
+
 /** Parses the arguments after `prova`. Throws UsageError with a message worth printing. */
 export function parseArgs(args: string[]): Command {
   const [command, ...rest] = args;
@@ -167,6 +264,7 @@ export function parseArgs(args: string[]): Command {
   }
   if (command === 'dashboard') return parseDashboard(rest);
   if (command === 'verify') return parseVerify(rest);
+  if (command === 'probe' || command === 'reverse') return parseProbe(rest);
   if (command !== 'run') throw new UsageError(`Unknown command "${command}". Try prova --help`);
 
   const run: Extract<Command, { kind: 'run' }> = {
