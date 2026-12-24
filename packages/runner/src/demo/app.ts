@@ -1,5 +1,6 @@
 import type { AppUnderTest, RunContext } from '../types.ts';
 import { authed, discover, login, Stop, type Session } from './client.ts';
+import { journeyFor, transfer, type TransferOptions } from './transfers.ts';
 
 /**
  * Prova's demo app: a small remittance client that sends 100 USDC to be paid
@@ -10,8 +11,13 @@ import { authed, discover, login, Stop, type Session } from './client.ts';
  * - it acts on every callback it receives, so a duplicate makes it act twice.
  *
  * Turn either off with `demoApp({ reauthenticate: true, dedupeCallbacks: true })`.
+ *
+ * It also deposits and withdraws through SEP-24 and SEP-6, for the transfer
+ * scenarios, with two more flaws there: it doesn't ask for a new interactive
+ * URL when one has expired, and it doesn't answer pending_customer_info_update.
+ * `restartExpiredUrl` and `answerInfoUpdates` turn those off.
  */
-export interface DemoOptions {
+export interface DemoOptions extends TransferOptions {
   /** Log in again when the anchor answers 401. Off by default: the first flaw. */
   reauthenticate?: boolean;
   /** Act on each status once, whether it came by callback or poll. Off by default: the second flaw. */
@@ -64,7 +70,12 @@ export function demoApp(o: DemoOptions = {}): AppUnderTest {
     async run(ctx) {
       runs.set(ctx, { seen: new Set(), dedupe: o.dedupeCallbacks ?? false });
       try {
-        await send(ctx, o, (status) => act(ctx, status, false));
+        const journey = journeyFor(ctx.scenario.id);
+        if (journey)
+          await transfer(ctx, journey, { ...o, reauthenticate: o.reauthenticate ?? false }, (status) =>
+            act(ctx, status, false),
+          );
+        else await send(ctx, o, (status) => act(ctx, status, false));
       } catch (e) {
         if (!(e instanceof Stop)) throw e;
       }
