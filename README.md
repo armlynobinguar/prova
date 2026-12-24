@@ -10,7 +10,7 @@ integrations before real money moves.
 [**useprova.dev**](https://useprova.dev) · [Get started](docs/START.md) · [Docs](https://useprova.dev/docs) · [How it says no](#how-prova-says-no) · [Roadmap](#roadmap)
 
 [![Built on Stellar](https://img.shields.io/badge/built%20on-Stellar-0b1716?logo=stellar&logoColor=d7ff3a)](https://stellar.org)
-[![SEPs](https://img.shields.io/badge/SEP-1%20·%2010%20·%2012%20·%2031%20·%2038-0b1716)](https://github.com/stellar/stellar-protocol/tree/master/ecosystem)
+[![SEPs](https://img.shields.io/badge/SEP-1%20·%206%20·%2010%20·%2012%20·%2024%20·%2031%20·%2038-0b1716)](https://github.com/stellar/stellar-protocol/tree/master/ecosystem)
 [![Test networks only](https://img.shields.io/badge/networks-test%20only-0b1716)](docs/GUIDE.md#how-prova-differs-from-a-real-anchor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0b1716)](#license)
 
@@ -81,24 +81,26 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 
 ## How Prova says no
 
-| When you want to test…                  | …Prova                                                    |     |
-| --------------------------------------- | --------------------------------------------------------- | --- |
-| a customer who needs more documents     | answers `NEEDS_INFO` and lists the missing fields         | ✅  |
-| KYC that takes a while                  | keeps the customer `PROCESSING` for as long as you set    | ✅  |
-| a sender or receiver who fails KYC      | answers `REJECTED`, per account or per customer type      | ✅  |
-| a field the anchor won't accept         | rejects its first value and asks again                    | ✅  |
-| a quote that runs out mid-transfer      | expires it at the exact millisecond of `expires_at`       | ✅  |
-| a rate that moves                       | changes prices between two calls; firm quotes keep theirs | ✅  |
-| a login that's too slow or replayed     | refuses expired and reused SEP-10 challenges              | ✅  |
-| a payment that's short, late or missing | matches Horizon payments by memo and amount               | ✅  |
-| a callback that never comes             | sends signed callbacks and logs what your server answered | ✅  |
-| a refund or an outage                   | runs one of 14 scripted scenarios, step by step           | ✅  |
+| When you want to test…                  | …Prova                                                     |     |
+| --------------------------------------- | ---------------------------------------------------------- | --- |
+| a customer who needs more documents     | answers `NEEDS_INFO` and lists the missing fields          | ✅  |
+| KYC that takes a while                  | keeps the customer `PROCESSING` for as long as you set     | ✅  |
+| a sender or receiver who fails KYC      | answers `REJECTED`, per account or per customer type       | ✅  |
+| a field the anchor won't accept         | rejects its first value and asks again                     | ✅  |
+| a quote that runs out mid-transfer      | expires it at the exact millisecond of `expires_at`        | ✅  |
+| a rate that moves                       | changes prices between two calls; firm quotes keep theirs  | ✅  |
+| a login that's too slow or replayed     | refuses expired and reused SEP-10 challenges               | ✅  |
+| a payment that's short, late or missing | matches Horizon payments by memo and amount                | ✅  |
+| a callback that never comes             | sends signed callbacks and logs what your server answered  | ✅  |
+| a refund or an outage                   | runs one of 14 scripted scenarios, step by step            | ✅  |
+| a deposit or withdrawal that goes wrong | runs SEP-24 and SEP-6, with 14 more scenarios of their own | ✅  |
 
 ## What you can do
 
 - **Point any app at it.** Prova speaks the same SEPs as a real anchor: it serves `stellar.toml`, logs
   you in with SEP-10, takes KYC over SEP-12, quotes over SEP-38 and transfers over SEP-31. Nothing in your
-  app has to change.
+  app has to change. Deposits and withdrawals work too, over SEP-24 and SEP-6:
+  [how](docs/SEP24-SEP6.md).
 - **Decide every answer.** Rules for KYC, the market and the clock live in config or code, and you can
   change them between two calls without restarting.
 - **Run it inside your tests.** The anchor is a plain Hono app, so a test can run it in-process with no
@@ -145,6 +147,7 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
 - [x] Signed reports, and `useprova verify`
+- [x] SEP-24 and SEP-6 deposits and withdrawals, with 14 transfer scenarios (`--transfers`)
 - [ ] Reports anchored on testnet, a verify page and share links
 - [ ] Launch
 

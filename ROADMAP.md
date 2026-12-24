@@ -22,4 +22,7 @@ Each day is one branch and one pull request.
       `prova verify`.
 - [ ] **Day 10 · Launch.** Landing, docs, onboarding, states, deploy, demo.
 
-Later: reverse mode (test an anchor), SEP-24 and SEP-6, chaos mode, record and replay, hosted plans.
+Done after the ten days: SEP-24 and SEP-6 deposits and withdrawals, with 14 transfer scenarios of their own.
+See [docs/SEP24-SEP6.md](docs/SEP24-SEP6.md).
+
+Later: reverse mode (test an anchor), chaos mode, record and replay, hosted plans.
