@@ -27,6 +27,7 @@ import { runApp } from '../suite.ts';
 import type { RunReport } from '../types.ts';
 import { parseArgs, USAGE, UsageError, type Command } from './args.ts';
 import { loadApp } from './load.ts';
+import { probe } from './probe.ts';
 import { APP_TEMPLATE } from './template.ts';
 
 export { endQuietlyWhenUnread } from './pipe.ts';
@@ -45,6 +46,8 @@ export interface CliIo {
   /** Where the built pages are, when they aren't where the repository keeps them. */
   pages?: { dashboard: string; playground: string };
   version?: string;
+  /** Reaches real anchors for `prova probe`. Defaults to the global fetch; tests pass one to an anchor in the process. */
+  fetch?: typeof fetch;
 }
 
 const commandOf = (io: CliIo) => io.command ?? 'npx useprova';
@@ -293,6 +296,8 @@ export async function main(args: string[], io: CliIo): Promise<number> {
         return await list(io);
       case 'verify':
         return verify(command, io);
+      case 'probe':
+        return await probe(command, io);
       case 'init':
         return init(command.file, io);
       case 'run':
