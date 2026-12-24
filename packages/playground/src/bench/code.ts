@@ -48,6 +48,11 @@ const TAKES: Record<string, (answer: string) => string> = {
   pay_to: (a) => `${a}.stellar_account_id`,
   memo: (a) => `${a}.stellar_memo`,
   memo_type: (a) => `${a}.stellar_memo_type`,
+  interactive_url: (a) => `${a}.url`,
+  sep24_id: (a) => `${a}.id`,
+  sep6_id: (a) => `${a}.id`,
+  withdraw_to: (a) => `${a}.account_id`,
+  withdraw_memo: (a) => `${a}.memo`,
   usdc: (a) =>
     `${a}.assets.map((x: { asset: string }) => x.asset).find((x: string) => x.startsWith('stellar:USDC:'))`,
 };
@@ -56,6 +61,8 @@ const TOML_KEYS: Record<string, string> = {
   kyc_server: 'KYC_SERVER',
   quote_server: 'ANCHOR_QUOTE_SERVER',
   transfer_server: 'DIRECT_PAYMENT_SERVER',
+  sep24_server: 'TRANSFER_SERVER_SEP0024',
+  sep6_server: 'TRANSFER_SERVER',
   signing_key: 'SIGNING_KEY',
 };
 
