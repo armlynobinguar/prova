@@ -157,6 +157,11 @@ Every run is kept, and [the dashboard](DASHBOARD.md) shows them: `npx useprova d
 The JSON report keeps your app's request bodies and the anchor's answers, up to 8 KB each and without SEP-10 tokens (`--no-evidence` drops them). The run uses a throwaway key
 and made-up customers, but don't put real personal data in an app you run through it.
 
+## Testing an anchor instead
+
+To check a real anchor rather than your app, reverse mode probes its Testnet deployment against the SEPs:
+`npx useprova probe testanchor.stellar.org`. See [Reverse mode](REVERSE.md).
+
 ## From code
 
 ```ts
