@@ -66,7 +66,7 @@ describe('scenarios in the dashboard', () => {
     const check = (await (await send('POST', '/scenarios/check', { ...calm, code: 'S9' })).json()) as {
       problems: string[];
     };
-    expect(check.problems).toEqual(['code must be one of S1, S10, S12, S38, S31']);
+    expect(check.problems).toEqual(['code must be one of S1, S10, S12, S38, S31, S24, S6']);
     const res = await send('PUT', '/scenarios/custom.calm', { ...calm, steps: 'none' });
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ problems: ['steps must be a list, even an empty one'] });

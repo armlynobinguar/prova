@@ -1,4 +1,4 @@
-import { coreScenarios, loadConfig, type Scenario } from '@prova/anchor';
+import { coreScenarios, loadConfig, transferScenarios, type Scenario } from '@prova/anchor';
 import { Keypair } from '@stellar/stellar-sdk';
 import { checkFor } from './checks/index.ts';
 import { closest } from './closest.ts';
@@ -10,18 +10,25 @@ import type { AppUnderTest, RunReport, ScenarioResult } from './types.ts';
 export interface SuiteOptions extends RunOptions {
   /** Only these scenario ids, in catalog order. Default: every core scenario. */
   only?: string[];
+  /** Also run the 14 transfer scenarios (SEP-24 and SEP-6), after the core ones. `only` reaches them either way. */
+  transfers?: boolean;
   /** Called as each scenario finishes, e.g. to print progress. */
   onResult?: (result: ScenarioResult, index: number, total: number) => void;
 }
 
-/** The ids of the core scenarios, then of `extra` ones you wrote, in the order they run. */
-export function scenarioIds(extra: readonly Scenario[] = []): string[] {
+/**
+ * The ids of the core scenarios, then the transfer scenarios when asked for,
+ * then of `extra` ones you wrote, in the order they run.
+ */
+export function scenarioIds(extra: readonly Scenario[] = [], o: { transfers?: boolean } = {}): string[] {
   const config = loadConfig({
     PROVA_PUBLIC_URL: ANCHOR_URL,
     PROVA_SIGNING_SECRET: Keypair.random().secret(),
     PROVA_JWT_SECRET: 'x'.repeat(48),
   });
-  return [...coreScenarios(config), ...extra].map((s) => s.id);
+  return [...coreScenarios(config), ...(o.transfers ? transferScenarios(config) : []), ...extra].map(
+    (s) => s.id,
+  );
 }
 
 /**
@@ -30,7 +37,7 @@ export function scenarioIds(extra: readonly Scenario[] = []): string[] {
  * evidence behind it.
  */
 export async function runApp(app: AppUnderTest, o: SuiteOptions = {}): Promise<RunReport> {
-  const all = scenarioIds(o.scenarios);
+  const all = scenarioIds(o.scenarios, { transfers: true });
   const unknown = (o.only ?? []).filter((id) => !all.includes(id));
   if (unknown.length) {
     const meant = unknown.map((id) => closest(id, all));
@@ -39,7 +46,9 @@ export async function runApp(app: AppUnderTest, o: SuiteOptions = {}): Promise<R
       : `Known: ${all.join(', ')}`;
     throw new Error(`No scenario called ${unknown.join(', ')}. ${hint}`);
   }
-  const ids = o.only ? all.filter((id) => o.only!.includes(id)) : all;
+  const ids = o.only
+    ? all.filter((id) => o.only!.includes(id))
+    : scenarioIds(o.scenarios, { transfers: o.transfers ?? false });
 
   const started = Date.now();
   const results: ScenarioResult[] = [];

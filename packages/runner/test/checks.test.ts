@@ -41,8 +41,8 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
 }
 
 describe('the check registry', () => {
-  it('has a check for every core scenario', () => {
-    expect(Object.keys(CHECKS).sort()).toEqual(scenarioIds().sort());
+  it('has a check for every core and transfer scenario', () => {
+    expect(Object.keys(CHECKS).sort()).toEqual(scenarioIds([], { transfers: true }).sort());
   });
 
   it('falls back to "finishes cleanly" for scenarios it doesn’t know', () => {
