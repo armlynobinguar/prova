@@ -145,6 +145,7 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 - [x] Browser extension: DevTools panel, popup and welcome page
 - [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
 - [x] Signed reports, and `useprova verify`
+- [x] Reverse mode: `prova probe` checks a real anchor's Testnet deployment against the SEPs ([guide](docs/REVERSE.md))
 - [ ] Reports anchored on testnet, a verify page and share links
 - [ ] Launch
 
