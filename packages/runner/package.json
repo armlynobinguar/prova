@@ -22,6 +22,7 @@
   "dependencies": {
     "@hono/node-server": "^1.19.19",
     "@prova/anchor": "workspace:*",
+    "@prova/checks": "workspace:*",
     "@stellar/stellar-sdk": "^14.6.1",
     "hono": "^4.13.23",
     "tsx": "^4.23.15"
