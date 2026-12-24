@@ -14,11 +14,14 @@ const ENDPOINT: Record<Exclude<Sep, 'SEP-1'>, [keyof Endpoints, string]> = {
   'SEP-12': ['kyc', 'KYC_SERVER'],
   'SEP-38': ['quotes', 'ANCHOR_QUOTE_SERVER'],
   'SEP-31': ['payments', 'DIRECT_PAYMENT_SERVER'],
+  'SEP-24': ['interactive', 'TRANSFER_SERVER_SEP0024'],
+  'SEP-6': ['transfer', 'TRANSFER_SERVER'],
 };
 
 /** The endpoint should be the one stellar.toml names, not one written into the app. */
 export function checkEndpoint(call: SepCall, known: Known): Check[] {
-  if (call.sep === 'SEP-1' || call.route === 'payment') return [];
+  // The SEP-24 popup is wherever the anchor's interactive URL said: no toml key names it.
+  if (call.sep === 'SEP-1' || call.route === 'payment' || call.route === 'interactive/page') return [];
   const toml = known.tomlFor(call);
   if (!toml) return [check('endpoint', null, 'No stellar.toml read for this host in this tab yet', 'SEP-1')];
   const [key, name] = ENDPOINT[call.sep];
@@ -35,7 +38,8 @@ export function checkEndpoint(call: SepCall, known: Known): Check[] {
 const needsToken = (sep: Sep, route: Route) =>
   sep === 'SEP-12' ||
   (sep === 'SEP-38' && route === 'quote') ||
-  (sep === 'SEP-31' && ['transactions', 'transaction', 'transaction/callback'].includes(route));
+  (sep === 'SEP-31' && ['transactions', 'transaction', 'transaction/callback'].includes(route)) ||
+  ((sep === 'SEP-24' || sep === 'SEP-6') && !['info', 'interactive/page', 'other'].includes(route));
 
 /** Protected endpoints need a SEP-10 token, and a refused one shouldn't be tried twice. */
 export function checkToken(call: SepCall, known: Known): Check[] {
