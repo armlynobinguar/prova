@@ -32,6 +32,20 @@ export const WARPS: Readonly<Record<string, readonly Warp[]>> = {
   'sep38.quote-expires': [
     { after: { method: 'POST', path: '/sep38/quote' }, seconds: 6, why: 'The user reads the quote for 6 s' },
   ],
+  'sep24.popup-abandoned': [
+    {
+      after: { method: 'GET', path: '/sep24/interactive' },
+      seconds: 61,
+      why: 'The user leaves the popup open and walks away for a minute',
+    },
+  ],
+  'sep24.url-expires': [
+    {
+      after: { method: 'POST', path: '/sep24/transactions/deposit/interactive' },
+      seconds: 10,
+      why: 'The user takes 10 s to open the popup',
+    },
+  ],
 };
 
 /** Watches responses and lets each warp's time pass once, after its call first succeeds. */
