@@ -8,6 +8,7 @@ import { render } from './render.mjs';
 const SECTIONS = [
   ['Start here', ['START', 'GUIDE']],
   ['Test your app', ['RUNNER', 'DASHBOARD', 'CI', 'SIGNING', 'STAMPS']],
+  ['Test an anchor', ['REVERSE']],
   ['In the browser', ['EXTENSION']],
   ['When something is off', ['TROUBLESHOOTING']],
 ];
