@@ -71,6 +71,26 @@ main a.btn:hover {
   background: rgb(255 106 77 / 0.14);
   color: var(--coral);
 }
+.chip-probe {
+  border: 1px solid var(--line);
+  color: var(--soft);
+}
+.unchecked ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.unchecked li {
+  padding: 8px 12px;
+  border-left: 2px dashed var(--line);
+}
+.unchecked li .name {
+  margin-right: 8px;
+}
+.unchecked li p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
 
 .hall {
   flex: none;

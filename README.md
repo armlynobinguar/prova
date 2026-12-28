@@ -148,6 +148,7 @@ Open [useprova.dev/runs](https://useprova.dev/runs) for sample runs, or `npx use
 - [x] `npx useprova`, a GitHub Action, and JUnit for other CI tools
 - [x] Signed reports, and `useprova verify`
 - [x] SEP-24 and SEP-6 deposits and withdrawals, with 14 transfer scenarios (`--transfers`)
+- [x] Reverse mode: `prova probe` checks a real anchor's Testnet deployment against the SEPs ([guide](docs/REVERSE.md))
 - [ ] Reports anchored on testnet, a verify page and share links
 - [ ] Launch
 
