@@ -36,8 +36,10 @@ const toml: Probe = {
     ctx.learned.signingKey = StrKey.isValidEd25519PublicKey(key) ? key : null;
     // Only endpoints Prova may call: https, or http on this machine.
     const endpoints = endpointsOf(top);
-    for (const [k, v] of Object.entries(endpoints))
-      if (isAllowedUrl(v)) ctx.learned.endpoints[k as keyof typeof endpoints] = v;
+    for (const k of ['auth', 'kyc', 'quotes', 'payments'] as const) {
+      const v = endpoints[k];
+      if (v && isAllowedUrl(v)) ctx.learned.endpoints[k] = v;
+    }
     return struck(`Read ${Object.keys(top).length} keys from the stellar.toml`, [cite(reply)]);
   },
 };
