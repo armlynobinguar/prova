@@ -1,10 +1,19 @@
-import { readChallenge } from '@prova/checks/stellar';
 import { claimsOf } from '@prova/checks/token';
 import type { Operation } from '@stellar/stellar-sdk';
 import { Keypair, Networks, TransactionBuilder, WebAuth, type Transaction } from '@stellar/stellar-sdk';
 import { isAuthError, isClientError, needToken, refused, secs, struck, unchecked } from '../finding.ts';
 import { cite, type Reply } from '../http.ts';
 import type { Finding, Probe, ProbeContext } from '../types.ts';
+
+/**
+ * Whether `key` signed the transaction. Done here with the SDK rather than the shared
+ * checks' reader, which brings a second copy of the Stellar base library into the package.
+ */
+function signedBy(tx: Transaction, key: string): boolean {
+  const pair = Keypair.fromPublicKey(key);
+  const hash = tx.hash();
+  return tx.signatures.some((s) => s.hint().equals(pair.signatureHint()) && pair.verify(hash, s.signature()));
+}
 
 /** A challenge as the anchor handed it out. */
 interface Fresh {
@@ -126,18 +135,17 @@ const signingKey: Probe = {
     if (!('tx' in c)) return c;
     const key = ctx.learned.signingKey;
     if (!key) return unchecked('The stellar.toml has no valid SIGNING_KEY to check against');
-    const read = readChallenge(c.xdr, Networks.TESTNET, key);
     const cited = [
       `SIGNING_KEY = ${key}`,
       `Challenge source = ${c.tx.source}`,
       `${c.tx.signatures.length} signature(s)`,
     ];
-    if (!read || read.source !== key)
+    if (c.tx.source !== key)
       return refused(
         'The challenge comes from another account than SIGNING_KEY: a wallet must refuse it',
         cited,
       );
-    if (!read.signedByAnchor)
+    if (!signedBy(c.tx, key))
       return refused('The challenge isn’t signed by SIGNING_KEY for Testnet: a wallet must refuse it', cited);
     return struck('Built and signed by the SIGNING_KEY in the stellar.toml', cited);
   }),
