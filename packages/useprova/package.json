@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "node --max-old-space-size=8192 build.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
