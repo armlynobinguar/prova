@@ -22,8 +22,11 @@ Each day is one branch and one pull request.
       `prova verify`.
 - [ ] **Day 10 · Launch.** Landing, docs, onboarding, states, deploy, demo.
 
-Later: SEP-24 and SEP-6, chaos mode, record and replay, hosted plans.
+Done after the ten days: SEP-24 and SEP-6 deposits and withdrawals, with 14 transfer scenarios of their own.
+See [docs/SEP24-SEP6.md](docs/SEP24-SEP6.md).
 
-Done ahead of later: **reverse mode.** `prova probe <home-domain>` points Prova at a real anchor's Testnet deployment
-and checks SEP-1, SEP-10, SEP-12, SEP-38, SEP-31 and its callbacks, with signed reports the dashboard shows. See
-[docs/REVERSE.md](docs/REVERSE.md).
+Done after the ten days: **reverse mode.** `prova probe <home-domain>` points Prova at a real anchor's Testnet
+deployment and checks SEP-1, SEP-10, SEP-12, SEP-38, SEP-31 and its callbacks, with signed reports the dashboard
+shows. See [docs/REVERSE.md](docs/REVERSE.md).
+
+Later: chaos mode, record and replay, hosted plans.

@@ -28,6 +28,13 @@ import { Sep31Desk } from './sep31/desk.ts';
 import { sep31Routes } from './sep31/routes.ts';
 import { sep31RulesFromConfig, type Sep31Rules } from './sep31/rules.ts';
 import { MemoryTransactionStore, type TransactionStore } from './sep31/store.ts';
+import { sep24Routes } from './sep24/routes.ts';
+import { sep6Routes } from './sep6/routes.ts';
+import { TransferDesk } from './transfer/desk.ts';
+import { provaTransferRoutes } from './transfer/inspect.ts';
+import { defaultTransferRules, type TransferRules } from './transfer/rules.ts';
+import { MemoryTransferStore, type TransferStore } from './transfer/store.ts';
+import { transferScenarios } from './scenarios/transfers.ts';
 
 export interface AppDeps {
   config: AnchorConfig;
@@ -57,7 +64,11 @@ export interface AppDeps {
   payments?: PaymentLog;
   /** Callbacks sent. Defaults to memory. */
   callbacks?: CallbackLog;
-  /** Scenarios the engine can run. Defaults to the 14 core scenarios. */
+  /** SEP-24 and SEP-6 deposits and withdrawals. Defaults to memory. */
+  transferStore?: TransferStore;
+  /** How SEP-24 and SEP-6 behave. Kept by reference. */
+  transferRules?: TransferRules;
+  /** Scenarios the engine can run. Defaults to the 14 core scenarios and the transfer scenarios. */
   scenarios?: Scenario[];
   /** Sends callbacks. Defaults to the global fetch; tests pass a fake. */
   fetch?: Fetch;
@@ -73,6 +84,8 @@ export function createApp(deps: AppDeps): Hono<AnchorEnv> {
 export interface Anchor {
   app: Hono<AnchorEnv>;
   desk: Sep31Desk;
+  /** SEP-24 and SEP-6: the server ticks it along with the SEP-31 desk. */
+  transfers: TransferDesk;
   scenarios: ScenarioEngine;
 }
 
@@ -101,10 +114,32 @@ export function createAnchor(deps: AppDeps): Anchor {
     now,
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
   });
-  const scenarios = new ScenarioEngine(
-    { auth, kyc, market, sep31, faults },
+  const transferStore = deps.transferStore ?? new MemoryTransferStore();
+  const transferRules = deps.transferRules ?? defaultTransferRules();
+  const usdc = { code: 'USDC', issuer: config.usdcIssuer, id: `stellar:USDC:${config.usdcIssuer}` };
+  const transfers = new TransferDesk({
+    store: transferStore,
+    rules: transferRules,
+    payments,
+    callbacks,
+    customers,
+    receivingAccount: config.receivingAccount,
+    signingSecret: config.signingSecret,
+    publicUrl: config.publicUrl,
+    asset: usdc,
     now,
-    deps.scenarios ?? coreScenarios(config),
+    memoTaken: (memo) => transactions.findByMemo(memo) !== undefined,
+    ...(deps.fetch ? { fetch: deps.fetch } : {}),
+  });
+  // Withdrawals are paid into the SEP-31 receiving account too: their memo says which is which.
+  desk.shareAccount(
+    (p) => transfers.receive(p),
+    (memo) => transferStore.findByMemo(memo) !== undefined,
+  );
+  const scenarios = new ScenarioEngine(
+    { auth, kyc, market, sep31, faults, transfers: transferRules },
+    now,
+    deps.scenarios ?? [...coreScenarios(config), ...transferScenarios(config)],
   );
   desk.onStatus((tx) => scenarios.onStatus(tx.status));
   const signingKey = Keypair.fromSecret(config.signingSecret).publicKey();
@@ -136,6 +171,8 @@ export function createAnchor(deps: AppDeps): Anchor {
   app.route('/sep12', sep12Routes({ config, customers, rules: kyc, now }));
   app.route('/sep38', sep38Routes({ config, market, quotes, now }));
   app.route('/sep31', sep31Routes({ config, desk, market, quotes, customers, kyc, now }));
+  app.route('/sep24', sep24Routes({ config, desk: transfers, now }));
+  app.route('/sep6', sep6Routes({ config, desk: transfers, customers, kyc, now }));
 
   // Prova's own inspection API: what the app under test sent. Not part of any SEP.
   app.get('/_prova/calls', (c) => {
@@ -168,6 +205,7 @@ export function createAnchor(deps: AppDeps): Anchor {
   });
 
   app.route('/_prova', provaSep31Routes(desk, transactions, payments, callbacks, config, now));
+  app.route('/_prova', provaTransferRoutes(transfers, transferStore));
   app.route('/_prova', scenarioRoutes(scenarios));
 
   app.notFound((c) => sepError(c, 404, `No route for ${c.req.method} ${c.req.path}`));
@@ -176,5 +214,5 @@ export function createAnchor(deps: AppDeps): Anchor {
     return sepError(c, 500, 'Prova hit an internal error. The call was recorded.');
   });
 
-  return { app, desk, scenarios };
+  return { app, desk, transfers, scenarios };
 }

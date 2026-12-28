@@ -138,16 +138,17 @@ signed. [How signing works](SIGNING.md).
 
 ## Reports and CI
 
-| Option              | What it does                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `--html <file>`     | One self-contained page: totals, a stamp, and each scenario with its evidence           |
-| `--json <file>`     | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it    |
-| `--junit <file>`    | JUnit XML: a test per scenario, for CI tools that show test results                     |
-| `--markdown <file>` | What was refused and why, for a pull request or a job summary                           |
-| `--only <id,id>`    | Only these scenarios                                                                    |
-| `--timeout <secs>`  | Real time each scenario gets before it is stopped (default 15)                          |
-| `--quiet`           | Only the totals                                                                         |
-| `--runs <dir>`      | Where the run is kept for the dashboard (default `.prova/runs`). `--no-save` keeps none |
+| Option              | What it does                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `--html <file>`     | One self-contained page: totals, a stamp, and each scenario with its evidence            |
+| `--json <file>`     | The same, for tools. `version` changes when the shape does. `--no-evidence` trims it     |
+| `--junit <file>`    | JUnit XML: a test per scenario, for CI tools that show test results                      |
+| `--markdown <file>` | What was refused and why, for a pull request or a job summary                            |
+| `--only <id,id>`    | Only these scenarios                                                                     |
+| `--transfers`       | Also run the 14 SEP-24 and SEP-6 scenarios after the core 14: [transfers](SEP24-SEP6.md) |
+| `--timeout <secs>`  | Real time each scenario gets before it is stopped (default 15)                           |
+| `--quiet`           | Only the totals                                                                          |
+| `--runs <dir>`      | Where the run is kept for the dashboard (default `.prova/runs`). `--no-save` keeps none  |
 
 Exit codes: `0` every scenario struck, `1` something refused, `2` a usage error. So a CI
 step is one line, and [CI](CI.md) has the GitHub Action and other tools.

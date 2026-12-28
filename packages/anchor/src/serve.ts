@@ -21,7 +21,7 @@ export interface RunningAnchor {
 /** Serves the mock anchor and its playground on a port. Rejects when the port is taken. */
 export async function serveAnchor(o: ServeOptions): Promise<RunningAnchor> {
   const { config, log = console.log, warn = console.error } = o;
-  const { app, desk, scenarios } = createAnchor({ config });
+  const { app, desk, transfers, scenarios } = createAnchor({ config });
   mountPlayground(app, o.playgroundDir);
   const server = await new Promise<ReturnType<typeof serve>>((resolve, reject) => {
     const s = serve({ fetch: app.fetch, port: config.port }, () => resolve(s));
@@ -33,6 +33,7 @@ export async function serveAnchor(o: ServeOptions): Promise<RunningAnchor> {
   // Scenario timer steps fire on time too.
   const ticking = setInterval(() => {
     desk.tick();
+    transfers.tick();
     scenarios.tick();
   }, 1000);
   ticking.unref();

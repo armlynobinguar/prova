@@ -154,7 +154,9 @@ export async function runScenario(
   }
 
   await harness.desk.flush();
+  await harness.transfers.flush();
   harness.desk.tick();
+  harness.transfers.tick();
   harness.scenarios.stop();
 
   const evidence: Evidence = {
@@ -166,6 +168,9 @@ export async function runScenario(
     transactions: harness.transactions
       .list()
       .map((tx) => ({ ...harness.desk.view(tx), history: tx.history })),
+    transfers: harness.transferStore
+      .list()
+      .map((tx) => ({ ...harness.transfers.view(tx), sep: tx.sep, history: tx.history })),
     notes,
     warps: pace.records,
     order: order.list(),

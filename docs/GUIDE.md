@@ -308,6 +308,9 @@ script others with the same steps.
 To run your app through all of them and get a verdict for each, use the [runner](RUNNER.md): `npx useprova run
 my-app.ts`.
 
+Deposits and withdrawals have 14 scenarios of their own, listed apart under `transfers`:
+[SEP-24 and SEP-6](SEP24-SEP6.md).
+
 ## Endpoints
 
 | Endpoint                        | What it does                                                    |

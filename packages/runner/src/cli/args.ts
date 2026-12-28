@@ -18,6 +18,8 @@ export type Command =
       quiet: boolean;
       /** Sign the JSON report and the kept run. Off with --no-sign. */
       sign: boolean;
+      /** Also run the SEP-24 and SEP-6 transfer scenarios. */
+      transfers: boolean;
     }
   | {
       kind: 'dashboard';
@@ -52,7 +54,7 @@ export type Command =
       timeoutMs: number;
     }
   | { kind: 'verify'; file: string; signer: string | null }
-  | { kind: 'list' }
+  | { kind: 'list'; transfers: boolean }
   | { kind: 'init'; file: string }
   | { kind: 'anchor'; port: number | null }
   | { kind: 'keys' }
@@ -65,6 +67,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
 
   prova run <app.ts>        Run your app against all 14 scenarios and print the verdicts
   prova run --demo          Run Prova's demo app, which is refused twice on purpose
+  prova run --transfers     Also run the 14 SEP-24 and SEP-6 transfer scenarios
   prova dashboard [app.ts]  See your runs in the browser, and run the app from there
   prova list                List the scenarios and what each expects of your app
   prova probe <home-domain> Reverse mode: probe a real anchor's Testnet deployment against the SEPs
@@ -75,6 +78,7 @@ export const USAGE = `prova: run your app against a mock Stellar anchor that say
 
 Options for run (it also reads .prova/settings.json and .prova/scenarios):
   --only <id,id>            Only these scenarios, e.g. --only sep10.jwt-expires,sep31.refund
+  --transfers               Also run the SEP-24 and SEP-6 transfer scenarios after the core 14
   --html <file>             Also write the report as one HTML page
   --json <file>             Also write the report as JSON
   --junit <file>            Also write it as JUnit XML, for CI tools that show test results
@@ -86,6 +90,9 @@ Options for run (it also reads .prova/settings.json and .prova/scenarios):
                             or a key kept in .prova/keys)
   --timeout <seconds>       Real time each scenario gets (default 15)
   --quiet                   Print only the totals
+
+Options for list:
+  --transfers               Also list the SEP-24 and SEP-6 transfer scenarios
 
 Options for dashboard:
   --demo                    Run Prova's demo app from it
@@ -255,7 +262,11 @@ export function parseArgs(args: string[]): Command {
   if (command === undefined || command === 'help' || command === '--help' || command === '-h')
     return { kind: 'help' };
   if (command === '--version' || command === '-v') return { kind: 'version' };
-  if (command === 'list') return { kind: 'list' };
+  if (command === 'list') {
+    const unknown = rest.find((a) => a !== '--transfers');
+    if (unknown !== undefined) throw new UsageError(`Unknown option ${unknown}. Try prova --help`);
+    return { kind: 'list', transfers: rest.includes('--transfers') };
+  }
   if (command === 'keys') return { kind: 'keys' };
   if (command === 'anchor') return parseAnchor(rest);
   if (command === 'init') {
@@ -281,6 +292,7 @@ export function parseArgs(args: string[]): Command {
     timeoutMs: 15_000,
     quiet: false,
     sign: true,
+    transfers: false,
   };
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
@@ -289,6 +301,7 @@ export function parseArgs(args: string[]): Command {
     else if (a === '--no-evidence') run.evidence = false;
     else if (a === '--no-save') run.runs = null;
     else if (a === '--no-sign') run.sign = false;
+    else if (a === '--transfers') run.transfers = true;
     else if (a === '--runs') run.runs = value(rest, i++, a);
     else if (a === '--only')
       run.only.push(

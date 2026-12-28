@@ -47,6 +47,9 @@ describe('sepForPath', () => {
     ['/sep12/customer', 'SEP-12'],
     ['/sep38/quote', 'SEP-38'],
     ['/sep31/transactions', 'SEP-31'],
+    ['/sep24/transactions/deposit/interactive', 'SEP-24'],
+    ['/sep6/deposit', 'SEP-6'],
+    ['/sep60', 'other'],
     ['/elsewhere', 'other'],
   ])('%s -> %s', (path, sep) => expect(sepForPath(path)).toBe(sep));
 });

@@ -8,6 +8,13 @@ import { checkAuth } from './sep10.ts';
 import { checkCustomer } from './sep12.ts';
 import { checkCallback, checkOpen, checkStatus } from './sep31.ts';
 import { checkQuote } from './sep38.ts';
+import {
+  checkInteractive,
+  checkPage,
+  checkProgrammatic,
+  checkTransferList,
+  checkTransferStatus,
+} from './transfer.ts';
 import type { Check, Checker } from './types.ts';
 
 export type { Check } from './types.ts';
@@ -23,6 +30,19 @@ const BY_ROUTE: Partial<Record<Route, Checker>> = {
   payment: checkPayment,
 };
 
+/** SEP-24 and SEP-6 share route names with SEP-31, so they have their own. */
+const TRANSFER_BY_ROUTE: Partial<Record<Route, Checker>> = {
+  interactive: checkInteractive,
+  'interactive/page': checkPage,
+  deposit: checkProgrammatic,
+  withdraw: checkProgrammatic,
+  transaction: checkTransferStatus,
+  transactions: checkTransferList,
+};
+
+const checkerFor = (call: SepCall) =>
+  (call.sep === 'SEP-24' || call.sep === 'SEP-6' ? TRANSFER_BY_ROUTE : BY_ROUTE)[call.route];
+
 export interface Judged {
   call: SepCall;
   checks: Check[];
@@ -32,7 +52,7 @@ function checksOf(call: SepCall, known: Known): Check[] {
   return [
     ...checkEndpoint(call, known),
     ...checkToken(call, known),
-    ...(BY_ROUTE[call.route]?.(call, known) ?? []),
+    ...(checkerFor(call)?.(call, known) ?? []),
     ...checkRetry(call, known),
     ...noteAnswer(call),
   ];

@@ -308,6 +308,16 @@ export function matchOf(r: Ready, endpoints: readonly Endpoints[] = []): string 
   const { sep, route } = found;
   const type = url.searchParams.get('type') ?? (body as { type?: string } | null)?.type;
   const who = type === 'sep31-receiver' ? 'receiver' : 'sender';
+  if (sep === 'SEP-24' || sep === 'SEP-6') {
+    const short = sep === 'SEP-24' ? 'sep24' : 'sep6';
+    const transfer = {
+      info: `${short}-info`,
+      interactive: 'sep24-deposit',
+      withdraw: 'sep6-withdraw',
+      transaction: `${short}-status`,
+    }[route as string];
+    return REQUESTS.find((t) => t.id === transfer && t.method === r.method)?.id ?? null;
+  }
   const id = {
     toml: 'toml',
     auth: r.method === 'GET' ? 'challenge' : 'token',

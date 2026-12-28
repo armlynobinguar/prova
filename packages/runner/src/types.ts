@@ -1,4 +1,12 @@
-import type { CallbackRecord, CallRecord, PaymentRecord, StepRecord, TransactionView } from '@prova/anchor';
+import type {
+  CallbackRecord,
+  CallRecord,
+  PaymentRecord,
+  StepRecord,
+  TransactionView,
+  TransferSep,
+  TransferView,
+} from '@prova/anchor';
 import type { Keypair } from '@stellar/stellar-sdk';
 import type { OrderEntry } from './order.ts';
 import type { WarpRecord } from './pacing.ts';
@@ -32,14 +40,14 @@ export interface RunContext {
   fetch: typeof fetch;
   /** The test account your app signs SEP-10 challenges with. */
   keypair: Keypair;
-  /** Where the anchor sends SEP-31 status callbacks for this run, if your app registers one. */
+  /** Where the anchor sends status callbacks for this run (SEP-31's PUT callback, SEP-24 and SEP-6's on_change_callback). */
   callbackUrl: string;
   /** Wait like this instead of setTimeout: the runner moves a virtual clock, so waits are instant. */
   sleep: (ms: number) => Promise<void>;
   /** The time your app should use, in ms. Moves with `sleep`. */
   now: () => number;
   /**
-   * Pays a SEP-31 transaction the way Horizon would report it: no wallet, no funds.
+   * Pays a SEP-31 transaction or a SEP-24 or SEP-6 withdrawal the way Horizon would report it: no wallet, no funds.
    * Pass exactly what the anchor asked for, or anything else to see it refused.
    */
   pay: (payment: {
@@ -77,6 +85,11 @@ export interface Evidence {
   payments: PaymentRecord[];
   /** Every SEP-31 transaction at the end of the run, with its status history. */
   transactions: (TransactionView & { history: { status: string; at: number; message?: string }[] })[];
+  /** Every SEP-24 and SEP-6 deposit and withdrawal at the end of the run. Missing from reports made before they were kept. */
+  transfers?: (TransferView & {
+    sep: TransferSep;
+    history: { status: string; at: number; message?: string }[];
+  })[];
   /** What your app said it did. */
   notes: Note[];
   /** Pauses Prova added to the run, like a user waiting between screens. */

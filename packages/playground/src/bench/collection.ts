@@ -57,6 +57,13 @@ export const VARIABLES: readonly VariableSpec[] = [
   { name: 'memo', about: 'The memo to pay with' },
   { name: 'memo_type', about: 'The kind of memo' },
   { name: 'callback_url', about: 'Where your server takes callbacks' },
+  { name: 'sep24_server', about: 'TRANSFER_SERVER_SEP0024' },
+  { name: 'sep6_server', about: 'TRANSFER_SERVER' },
+  { name: 'interactive_url', about: 'The SEP-24 page to open in a popup' },
+  { name: 'sep24_id', about: 'The SEP-24 deposit' },
+  { name: 'sep6_id', about: 'The SEP-6 withdrawal' },
+  { name: 'withdraw_to', about: 'The account to pay a withdrawal into' },
+  { name: 'withdraw_memo', about: 'The memo to pay a withdrawal with' },
 ];
 
 const AUTH: Pair = { name: 'Authorization', value: 'Bearer {{token}}' };
@@ -82,7 +89,15 @@ const discover = request({
   method: 'GET',
   url: '{{anchor}}/.well-known/stellar.toml',
   about: 'Names the network, the signing key and every server. Start here.',
-  fills: ['auth_server', 'kyc_server', 'quote_server', 'transfer_server', 'signing_key'],
+  fills: [
+    'auth_server',
+    'kyc_server',
+    'quote_server',
+    'transfer_server',
+    'signing_key',
+    'sep24_server',
+    'sep6_server',
+  ],
   read: (body) => {
     const top = typeof body === 'string' ? readTomlTop(body) : {};
     return {
@@ -91,6 +106,8 @@ const discover = request({
       quote_server: top.ANCHOR_QUOTE_SERVER,
       transfer_server: top.DIRECT_PAYMENT_SERVER,
       signing_key: top.SIGNING_KEY,
+      sep24_server: top.TRANSFER_SERVER_SEP0024,
+      sep6_server: top.TRANSFER_SERVER,
     };
   },
 });
@@ -279,13 +296,82 @@ const payments = [
   }),
 ];
 
-/** Every request of a SEP-31 transfer, in order. Each takes what the ones before it filled in. */
+const transfers = [
+  request({
+    id: 'sep24-info',
+    title: 'See what it deposits and withdraws',
+    sep: 'SEP-24',
+    method: 'GET',
+    url: '{{sep24_server}}/info',
+    about: 'Each asset, whether it is enabled, its limits and fee.',
+  }),
+  request({
+    id: 'sep24-deposit',
+    title: 'Start an interactive deposit',
+    sep: 'SEP-24',
+    method: 'POST',
+    url: '{{sep24_server}}/transactions/deposit/interactive',
+    headers: [AUTH, JSON_TYPE],
+    body: json({ asset_code: 'USDC', amount: '{{amount}}', account: '{{account}}' }),
+    about: 'Answers with a page to open in a popup. Finish it there, then read the transaction.',
+    fills: ['interactive_url', 'sep24_id'],
+    read: (body) => ({ interactive_url: text(body, 'url'), sep24_id: text(body, 'id') }),
+  }),
+  request({
+    id: 'sep24-status',
+    title: 'Read the deposit',
+    sep: 'SEP-24',
+    method: 'GET',
+    url: '{{sep24_server}}/transaction',
+    params: pairs({ id: '{{sep24_id}}' }),
+    headers: [AUTH],
+    about: 'incomplete until the page is done. Stop at completed, refunded, expired or error.',
+  }),
+  request({
+    id: 'sep6-info',
+    title: 'See what it moves without a popup',
+    sep: 'SEP-6',
+    method: 'GET',
+    url: '{{sep6_server}}/info',
+    about: 'Deposits and withdrawals over plain requests, each behind SEP-10.',
+  }),
+  request({
+    id: 'sep6-withdraw',
+    title: 'Ask for a withdrawal',
+    sep: 'SEP-6',
+    method: 'GET',
+    url: '{{sep6_server}}/withdraw',
+    params: pairs({ asset_code: 'USDC', funding_method: 'bank_account', amount: '{{amount}}' }),
+    headers: [AUTH],
+    about:
+      'Says where to pay and with which memo: Pay it, with withdraw_to and withdraw_memo. A 403 names the fields to send through SEP-12 first.',
+    fills: ['sep6_id', 'withdraw_to', 'withdraw_memo'],
+    read: (body) => ({
+      sep6_id: text(body, 'id'),
+      withdraw_to: text(body, 'account_id'),
+      withdraw_memo: text(body, 'memo'),
+    }),
+  }),
+  request({
+    id: 'sep6-status',
+    title: 'Read the withdrawal',
+    sep: 'SEP-6',
+    method: 'GET',
+    url: '{{sep6_server}}/transaction',
+    params: pairs({ id: '{{sep6_id}}' }),
+    headers: [AUTH],
+    about: 'Watch for pending_customer_info_update: it names fields to send through SEP-12.',
+  }),
+];
+
+/** Every request of a SEP-31 transfer, in order, then deposits and withdrawals. Each takes what the ones before it filled in. */
 export const COLLECTION: readonly Group[] = [
   { name: 'Discover', requests: [discover] },
   { name: 'Sign in', requests: signIn },
   { name: 'Customers', requests: customers },
   { name: 'Quotes', requests: quotes },
   { name: 'Payments', requests: payments },
+  { name: 'Deposits and withdrawals', requests: transfers },
 ];
 
 export const REQUESTS: readonly Template[] = COLLECTION.flatMap((g) => g.requests);

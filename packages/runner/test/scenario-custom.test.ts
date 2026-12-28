@@ -75,7 +75,7 @@ describe('checkScenario', () => {
     if (check.ok) return;
     expect(check.problems).toEqual([
       'id sep10.jwt-expires is a core scenario’s: pick another',
-      'code must be one of S1, S10, S12, S38, S31',
+      'code must be one of S1, S10, S12, S38, S31, S24, S6',
       'name must be a sentence',
       'checkAs must name a core scenario, like sep10.jwt-expires',
       'steps[0].when.on must be start, request, status or after',
@@ -83,7 +83,7 @@ describe('checkScenario', () => {
       'steps[1].when.path must be a path like /sep31/transactions',
       expect.stringMatching(/^steps\[1\]\.do\[0\]: kyc has no speed\. It has processingSeconds, /),
       'steps[1].do[0]: kyc.processingSeconds must be a number, got string',
-      'steps[1].do[1].set must be one of auth, kyc, market, sep31, faults',
+      'steps[1].do[1].set must be one of auth, kyc, market, sep31, faults, transfers',
       'colour isn’t part of a scenario',
     ]);
   });

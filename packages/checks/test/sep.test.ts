@@ -17,6 +17,15 @@ describe('sepRoute without a stellar.toml', () => {
     ['PUT', 'https://a.test/sep31/transactions/42/callback', {}, 'SEP-31', 'transaction/callback'],
     ['POST', 'https://horizon.test/transactions', { tx: 'AAAA' }, 'SEP-31', 'payment'],
     ['POST', 'https://a.test/_prova/payments', { amount: '5' }, 'SEP-31', 'payment'],
+    ['GET', 'https://a.test/sep24/info', null, 'SEP-24', 'info'],
+    ['POST', 'https://a.test/sep24/transactions/deposit/interactive', {}, 'SEP-24', 'interactive'],
+    ['POST', 'https://a.test/sep24/transactions/withdraw/interactive', {}, 'SEP-24', 'interactive'],
+    ['GET', 'https://a.test/sep24/interactive?token=x', null, 'SEP-24', 'interactive/page'],
+    ['GET', 'https://a.test/sep24/transaction?id=1', null, 'SEP-24', 'transaction'],
+    ['GET', 'https://a.test/sep-24/transactions?asset_code=USDC', null, 'SEP-24', 'transactions'],
+    ['GET', 'https://a.test/sep6/deposit?asset_code=USDC', null, 'SEP-6', 'deposit'],
+    ['GET', 'https://a.test/api/sep6/withdraw', null, 'SEP-6', 'withdraw'],
+    ['GET', 'https://a.test/sep6/transaction?id=1', null, 'SEP-6', 'transaction'],
   ])('%s %s is recognised', (method, url, body, sep, route) => {
     expect(at(method, url, body)).toEqual({ sep, route });
   });
@@ -37,6 +46,21 @@ describe('sepRoute with one', () => {
     WEB_AUTH_ENDPOINT: 'https://api.a.test/v2/login/',
     KYC_SERVER: 'https://kyc.a.test',
     DIRECT_PAYMENT_SERVER: 'https://api.a.test/v2/send',
+  });
+
+  it('finds TRANSFER_SERVER and TRANSFER_SERVER_SEP0024 wherever they are', () => {
+    const transfers = endpointsOf({
+      TRANSFER_SERVER: 'https://t.a.test/v1',
+      TRANSFER_SERVER_SEP0024: 'https://t.a.test/v1/interactive/',
+    });
+    expect(at('GET', 'https://t.a.test/v1/interactive/info', null, transfers)).toEqual({
+      sep: 'SEP-24',
+      route: 'info',
+    });
+    expect(at('GET', 'https://t.a.test/v1/deposit', null, transfers)).toEqual({
+      sep: 'SEP-6',
+      route: 'deposit',
+    });
   });
 
   it('finds endpoints on whatever paths the anchor chose', () => {

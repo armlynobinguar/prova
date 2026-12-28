@@ -3,11 +3,12 @@ import { checkChallenge, checkJwtExpiry, checkToml, refusesToSign } from './auth
 import { refused, struck } from './evidence.ts';
 import { checkNeedsInfo, checkPairDeclined, checkQuoteExpiry, checkRejected } from './kyc-quotes.ts';
 import { checkDuplicateCallbacks, checkHappyPath, checkMemo, checkOutage, checkRefund } from './payments.ts';
+import { TRANSFER_CHECKS } from './transfers.ts';
 
 /** Turns what happened in a run into a verdict for its scenario. */
 export type Check = (ev: Evidence) => CheckResult;
 
-/** One check per core scenario, each holding the app to the scenario's `expect`. */
+/** One check per core and transfer scenario, each holding the app to the scenario's `expect`. */
 export const CHECKS: Readonly<Record<string, Check>> = {
   'sep1.toml': checkToml,
   'sep10.challenge': checkChallenge,
@@ -23,6 +24,7 @@ export const CHECKS: Readonly<Record<string, Check>> = {
   'sep31.refund': checkRefund,
   'sep31.memo-mismatch': checkMemo,
   'sep31.anchor-5xx': checkOutage,
+  ...TRANSFER_CHECKS,
 };
 
 /**
