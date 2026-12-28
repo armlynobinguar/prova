@@ -6,6 +6,8 @@ import {
   MemoryCallStore,
   MemoryPaymentLog,
   MemoryTransactionStore,
+  MemoryTransferStore,
+  transferScenarios,
   type AnchorConfig,
   type CallRecord,
   type Scenario,
@@ -24,7 +26,7 @@ export interface HarnessOptions {
   clock: VirtualClock;
   /** Settings on top of Prova's defaults, as PROVA_* environment variables. */
   env?: Record<string, string>;
-  /** The scenarios the engine knows. Defaults to the 14 core scenarios. */
+  /** The scenarios the engine knows. Defaults to the 14 core scenarios and the 14 transfer scenarios. */
   scenarios?: Scenario[];
   /** Scenarios you wrote, known on top of the core ones. */
   extra?: Scenario[];
@@ -57,6 +59,7 @@ export function createHarness(o: HarnessOptions) {
   const callbacks = new MemoryCallbackLog();
   const payments = new MemoryPaymentLog();
   const transactions = new MemoryTransactionStore();
+  const transferStore = new MemoryTransferStore();
 
   let sent = 0;
   const sendCallback = async (url: string, init: RequestInit): Promise<Response> => {
@@ -73,19 +76,21 @@ export function createHarness(o: HarnessOptions) {
     callbacks,
     payments,
     transactions,
+    transferStore,
     now: o.clock.now,
     sleep: o.clock.sleep,
     fetch: sendCallback,
-    scenarios: o.scenarios ?? [...coreScenarios(config), ...(o.extra ?? [])],
+    scenarios: o.scenarios ?? [...coreScenarios(config), ...transferScenarios(config), ...(o.extra ?? [])],
   });
 
   // Timer steps ("after 30 s") and payout delays move with the virtual clock.
   const offClock = o.clock.onAdvance(() => {
     anchor.scenarios.tick();
     anchor.desk.tick();
+    anchor.transfers.tick();
   });
 
-  return { ...anchor, config, calls, callbacks, payments, transactions, dispose: offClock };
+  return { ...anchor, config, calls, callbacks, payments, transactions, transferStore, dispose: offClock };
 }
 
 export type Harness = ReturnType<typeof createHarness>;

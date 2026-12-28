@@ -11,10 +11,14 @@ const TITLES: Record<Route, string | Record<string, string>> = {
   prices: 'Prices read',
   price: 'Price read',
   quote: { POST: 'Firm quote', GET: 'Quote read' },
-  transactions: 'Transaction created',
+  transactions: { POST: 'Transaction created', GET: 'Transactions listed' },
   transaction: { GET: 'Status read', PATCH: 'Transaction updated' },
   'transaction/callback': 'Status callback registered',
   payment: 'Stellar payment from your app',
+  interactive: 'Interactive flow started',
+  'interactive/page': { GET: 'Interactive page opened', POST: 'Interactive page sent' },
+  deposit: 'Deposit requested',
+  withdraw: 'Withdrawal requested',
   other: 'Other call',
 };
 

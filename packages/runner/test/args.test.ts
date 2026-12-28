@@ -40,6 +40,7 @@ describe('parseArgs', () => {
       timeoutMs: 3_000,
       quiet: true,
       sign: false,
+      transfers: false,
     });
   });
 
@@ -68,7 +69,11 @@ describe('parseArgs', () => {
 
   it('runs the demo, lists, and scaffolds', () => {
     expect(parseArgs(['run', '--demo'])).toMatchObject({ kind: 'run', demo: true, app: null });
-    expect(parseArgs(['list'])).toEqual({ kind: 'list' });
+    expect(parseArgs(['list'])).toEqual({ kind: 'list', transfers: false });
+    expect(parseArgs(['list', '--transfers'])).toEqual({ kind: 'list', transfers: true });
+    expect(() => parseArgs(['list', '--all'])).toThrow('Unknown option --all');
+    expect(parseArgs(['run', '--demo', '--transfers'])).toMatchObject({ transfers: true });
+    expect(parseArgs(['run', '--demo'])).toMatchObject({ transfers: false });
     expect(parseArgs(['init'])).toEqual({ kind: 'init', file: 'prova.app.ts' });
     expect(parseArgs([])).toEqual({ kind: 'help' });
     expect(parseArgs(['--version'])).toEqual({ kind: 'version' });

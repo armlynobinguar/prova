@@ -7,7 +7,7 @@ import { render } from './render.mjs';
 /** The order to read them in, once written. A guide in docs/ that isn't here still gets a page, under More. */
 const SECTIONS = [
   ['Start here', ['START', 'GUIDE']],
-  ['Test your app', ['RUNNER', 'DASHBOARD', 'CI', 'SIGNING', 'STAMPS']],
+  ['Test your app', ['RUNNER', 'DASHBOARD', 'CI', 'SIGNING', 'STAMPS', 'SEP24-SEP6']],
   ['In the browser', ['EXTENSION']],
   ['When something is off', ['TROUBLESHOOTING']],
 ];
@@ -15,6 +15,9 @@ const SECTIONS = [
 const ON_GITHUB = ['RELEASING', 'DEMO'];
 
 const slugOf = (name) => name.toLowerCase();
+
+/** A guide's file name: capitals, with digits and hyphens after the first letter, as in SEP24-SEP6.md. */
+const GUIDE = /^([A-Z][A-Z0-9-]*)\.md$/;
 
 /**
  * Where a link written in docs/<name>.md leads from its page: another guide's page, or the file on GitHub.
@@ -24,7 +27,7 @@ const slugOf = (name) => name.toLowerCase();
 export function linkFrom(href, published) {
   if (/^([a-z]+:|#)/i.test(href)) return href;
   const [path = '', hash] = href.split('#');
-  const name = /^([A-Z]+)\.md$/.exec(path)?.[1];
+  const name = GUIDE.exec(path)?.[1];
   const tail = hash ? `#${hash}` : '';
   if (name && published.includes(name)) return `/docs/${slugOf(name)}${tail}`;
   return `${REPO}/blob/main/${posix.normalize(`docs/${path}`)}${tail}`;
@@ -40,7 +43,7 @@ function forTheSite(markdown) {
 /** Every guide with a page, in reading order. */
 export function readPages(dir) {
   const there = readdirSync(dir)
-    .filter((f) => /^[A-Z]+\.md$/.test(f))
+    .filter((f) => GUIDE.test(f))
     .map((f) => f.slice(0, -'.md'.length));
   const listed = SECTIONS.flatMap(([, names]) => names);
   const more = there.filter((name) => !listed.includes(name) && !ON_GITHUB.includes(name));

@@ -4,8 +4,10 @@ import {
   defaultFaultRules,
   defaultKycRules,
   defaultSep31Rules,
+  defaultTransferRules,
   loadConfig,
   marketFromConfig,
+  transferScenarios,
   type Levers,
   type Scenario,
 } from '@prova/anchor';
@@ -23,7 +25,7 @@ export type ScenarioCheck = { ok: true; scenario: CustomScenario } | { ok: false
 /** Where your scenarios are listed unless they say otherwise. */
 export const YOUR_GROUP = 'Your scenarios';
 
-const CODES = ['S1', 'S10', 'S12', 'S38', 'S31'];
+const CODES = ['S1', 'S10', 'S12', 'S38', 'S31', 'S24', 'S6'];
 const STATUSES = [
   'pending_sender',
   'pending_stellar',
@@ -58,6 +60,7 @@ export function leverDefaults(): Levers {
     market: marketFromConfig(config()),
     sep31: defaultSep31Rules(),
     faults: defaultFaultRules(),
+    transfers: defaultTransferRules(),
   };
 }
 
@@ -80,7 +83,8 @@ const text = (v: unknown) => typeof v === 'string' && v.trim() !== '';
 export function checkScenario(input: unknown): ScenarioCheck {
   const problems: string[] = [];
   if (!isObject(input)) return { ok: false, problems: ['A scenario must be a JSON object'] };
-  const core = coreCatalog();
+  // Transfer scenarios count as Prova's own here: an id can't clash with one, and a check can be borrowed from one.
+  const core = [...coreCatalog(), ...transferScenarios()];
   const { id, code, group, name, does, expect, checkAs, steps } = input;
 
   if (typeof id !== 'string' || !ID.test(id))

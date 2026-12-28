@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
-import { ConfigError, coreScenarios, loadConfig } from '@prova/anchor';
+import { ConfigError, coreScenarios, loadConfig, transferScenarios } from '@prova/anchor';
 import { keysFile, newKeys } from '@prova/anchor/keys';
 import { serveAnchor } from '@prova/anchor/serve';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
@@ -85,6 +85,7 @@ async function run(c: Extract<Command, { kind: 'run' }>, io: CliIo): Promise<num
     scenarios,
     timeoutMs: c.timeoutMs,
     ...(c.only.length ? { only: c.only } : {}),
+    ...(c.transfers ? { transfers: true } : {}),
     ...(c.quiet ? {} : { onResult: (r) => io.out(`${resultLine(r, paint)}\n`) }),
   }).catch((e: unknown) => {
     // An unknown --only id is the user's typo, not a crash.
@@ -243,13 +244,12 @@ async function dashboard(c: Extract<Command, { kind: 'dashboard' }>, io: CliIo):
   return 0;
 }
 
-async function list(io: CliIo): Promise<number> {
-  const core = coreScenarios(
-    loadConfig({
-      PROVA_PUBLIC_URL: ANCHOR_URL,
-      ...newKeys().env,
-    }),
-  );
+async function list(io: CliIo, transfers: boolean): Promise<number> {
+  const config = loadConfig({
+    PROVA_PUBLIC_URL: ANCHOR_URL,
+    ...newKeys().env,
+  });
+  const core = [...coreScenarios(config), ...(transfers ? transferScenarios(config) : [])];
   const { scenarios } = await setup(io);
   for (const s of [...core, ...scenarios])
     io.out(`${s.code.padEnd(4)} ${s.id.padEnd(26)} ${s.does}; a good app ${s.expect}\n`);
@@ -290,7 +290,7 @@ export async function main(args: string[], io: CliIo): Promise<number> {
       case 'anchor':
         return await anchor(command, io);
       case 'list':
-        return await list(io);
+        return await list(io, command.transfers);
       case 'verify':
         return verify(command, io);
       case 'init':

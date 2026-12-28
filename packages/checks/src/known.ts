@@ -10,6 +10,24 @@ export const PUBLIC_NETWORK = 'Public Global Stellar Network ; September 2015';
 /** SEP-31 statuses nothing follows. */
 export const FINAL_STATUSES = ['completed', 'refunded', 'expired', 'error'];
 
+/** SEP-24 and SEP-6 statuses nothing follows. */
+export const TRANSFER_FINAL_STATUSES = [...FINAL_STATUSES, 'no_market', 'too_small', 'too_large'];
+
+/** What a transfer server's GET /info says of one asset, one way. */
+export interface KnownTransferAsset {
+  enabled: boolean;
+  min: number | null;
+  max: number | null;
+}
+
+/** What a SEP-24 or SEP-6 server said so far. */
+export interface KnownTransferServer {
+  /** By "deposit:USDC" or "withdraw:USDC". */
+  assets: Map<string, KnownTransferAsset>;
+  /** The fields the last non_interactive_customer_info_needed asked for (SEP-6). */
+  needs: string[];
+}
+
 export interface Toml {
   host: string;
   endpoints: Endpoints;
@@ -51,6 +69,15 @@ export class Known {
   customers = new Map<string, KnownCustomer>();
   quotes = new Map<string, KnownQuote>();
   transactions = new Map<string, KnownTransaction>();
+  /** SEP-24 and SEP-6, each on its own. */
+  transfers: Record<'SEP-24' | 'SEP-6', KnownTransferServer> = {
+    'SEP-24': { assets: new Map(), needs: [] },
+    'SEP-6': { assets: new Map(), needs: [] },
+  };
+  /** SEP-24 and SEP-6 transfer statuses, by id. */
+  transferStatus = new Map<string, string>();
+  /** SEP-9 fields sent through SEP-12 in this tab. */
+  sentFields = new Set<string>();
   /** The last time each request was made, by `requestKey`. */
   last = new Map<string, { at: number; ms: number; status: number }>();
 
@@ -81,7 +108,22 @@ export function learn(known: Known, call: SepCall): void {
   const token = tokenKey(call);
   if (token && (call.status === 401 || (call.status === 403 && call.sep === 'SEP-38')))
     known.refusedTokens.add(token);
+  const transferSep = call.sep === 'SEP-24' || call.sep === 'SEP-6' ? call.sep : null;
+  if (transferSep && call.status === 403) {
+    const type = str(call.responseBody, 'type');
+    if (type === 'authentication_required' && token) known.refusedTokens.add(token);
+    if (type === 'non_interactive_customer_info_needed') {
+      const fields = field(call.responseBody, 'fields');
+      known.transfers[transferSep].needs = Array.isArray(fields)
+        ? fields.filter((f) => typeof f === 'string')
+        : [];
+    }
+  }
   if (!ok(call)) return;
+  if (transferSep) {
+    learnTransfer(known, call, transferSep);
+    return;
+  }
   if (call.route === 'toml') learnToml(known, call);
   if (call.route === 'auth' && call.method === 'POST') learnAuth(known, call);
   if (call.route === 'customer') learnCustomer(known, call);
@@ -113,7 +155,61 @@ function learnAuth(known: Known, call: SepCall): void {
   if (challenge) known.spentChallenges.add(challenge.hash);
 }
 
+function learnTransfer(known: Known, call: SepCall, sep: 'SEP-24' | 'SEP-6'): void {
+  const server = known.transfers[sep];
+  if (call.route === 'info') {
+    for (const way of ['deposit', 'withdraw'] as const) {
+      const assets = field(call.responseBody, way);
+      if (typeof assets !== 'object' || assets === null) continue;
+      for (const [code, spec] of Object.entries(assets)) {
+        const num = (key: string) => {
+          const v = field(spec, key);
+          return typeof v === 'number' ? v : typeof v === 'string' && v !== '' ? Number(v) : null;
+        };
+        server.assets.set(`${way}:${code}`, {
+          enabled: field(spec, 'enabled') === true,
+          min: num('min_amount'),
+          max: num('max_amount'),
+        });
+      }
+    }
+  }
+  if (call.route === 'deposit' || call.route === 'withdraw') {
+    server.needs = [];
+    const id = str(call.responseBody, 'id');
+    if (id && call.route === 'withdraw')
+      known.transactions.set(id, {
+        id,
+        account: str(call.responseBody, 'account_id') ?? null,
+        memo: str(call.responseBody, 'memo') ?? null,
+        memoType: str(call.responseBody, 'memo_type') ?? null,
+        amount: new URL(call.url).searchParams.get('amount'),
+        status: null,
+      });
+  }
+  if (call.route === 'transaction' && call.method === 'GET') {
+    const tx = field(call.responseBody, 'transaction');
+    const id = str(tx, 'id');
+    if (!id) return;
+    const status = str(tx, 'status');
+    if (status) known.transferStatus.set(id, status);
+    // A withdrawal is paid like a SEP-31 transaction: its memo and amount are what a payment is held to.
+    const memo = str(tx, 'withdraw_memo');
+    if (memo)
+      known.transactions.set(id, {
+        id,
+        account: str(tx, 'withdraw_anchor_account') ?? null,
+        memo,
+        memoType: str(tx, 'withdraw_memo_type') ?? null,
+        amount: str(tx, 'amount_in') ?? null,
+        status: status ?? null,
+      });
+  }
+}
+
 function learnCustomer(known: Known, call: SepCall): void {
+  if (call.method === 'PUT' && typeof call.requestBody === 'object' && call.requestBody !== null)
+    for (const name of Object.keys(call.requestBody)) known.sentFields.add(name);
   const id = str(call.responseBody, 'id') ?? new URL(call.url).searchParams.get('id');
   if (!id) return;
   if (call.method === 'PUT') {

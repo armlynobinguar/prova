@@ -6,6 +6,7 @@ import { defaultAuthRules } from '../src/sep10/rules.ts';
 import { defaultKycRules } from '../src/sep12/rules.ts';
 import { defaultSep31Rules } from '../src/sep31/rules.ts';
 import { marketFromConfig } from '../src/sep38/market.ts';
+import { defaultTransferRules } from '../src/transfer/rules.ts';
 import { testConfig } from './helpers.ts';
 
 const T0 = Date.parse('2026-12-11T00:00:00Z');
@@ -17,6 +18,7 @@ function levers(): Levers {
     market: marketFromConfig(testConfig()),
     sep31: defaultSep31Rules(),
     faults: defaultFaultRules(),
+    transfers: defaultTransferRules(),
   };
 }
 

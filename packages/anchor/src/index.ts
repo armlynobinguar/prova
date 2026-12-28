@@ -47,6 +47,25 @@ export {
 export { defaultAuthRules, FUTURENET_PASSPHRASE, type AuthRules } from './sep10/rules.ts';
 export { defaultFaultRules, type FaultRules, type Outage } from './faults/rules.ts';
 export { coreScenarios } from './scenarios/core.ts';
+export {
+  isTransferScenario,
+  sep24Scenarios,
+  sep6Scenarios,
+  transferScenarios,
+} from './scenarios/transfers.ts';
+export { TransferDesk, TRANSFER_FIAT, type OpenRequest } from './transfer/desk.ts';
+export { defaultTransferRules, type SettleOutcome, type TransferRules } from './transfer/rules.ts';
+export { MemoryTransferStore, type TransferStore } from './transfer/store.ts';
+export {
+  TRANSFER_FINAL,
+  TRANSFER_STATUSES,
+  viewTransfer,
+  type Transfer,
+  type TransferKind,
+  type TransferSep,
+  type TransferStatus,
+  type TransferView,
+} from './transfer/transaction.ts';
 export { ScenarioEngine, type ActiveScenario } from './scenarios/engine.ts';
 export { describeTrigger } from './scenarios/triggers.ts';
 export type { Action, Levers, Scenario, ScenarioCode, Step, StepRecord, Trigger } from './scenarios/types.ts';

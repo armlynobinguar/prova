@@ -4,7 +4,7 @@ import { signCallback } from './sign.ts';
 export interface CallbackRecord {
   id: number;
   /** Which SEP sent it and about what, e.g. SEP-31 transaction tx-1. */
-  sep: 'SEP-31';
+  sep: 'SEP-31' | 'SEP-24' | 'SEP-6';
   subject: string;
   url: string;
   /** The status the callback announced. */

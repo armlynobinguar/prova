@@ -1,5 +1,5 @@
-/** The SEPs Prova checks, in the order a SEP-31 transfer meets them. */
-export const SEPS = ['SEP-1', 'SEP-10', 'SEP-12', 'SEP-38', 'SEP-31'] as const;
+/** The SEPs Prova checks, in the order a SEP-31 transfer meets them, then deposits and withdrawals. */
+export const SEPS = ['SEP-1', 'SEP-10', 'SEP-12', 'SEP-38', 'SEP-31', 'SEP-24', 'SEP-6'] as const;
 export type Sep = (typeof SEPS)[number];
 
 /** Which endpoint of a SEP a call hit, whatever path the anchor serves it on. */
@@ -17,6 +17,13 @@ export type Route =
   | 'transaction'
   | 'transaction/callback'
   | 'payment'
+  /** SEP-24: POST /transactions/deposit/interactive or /transactions/withdraw/interactive. */
+  | 'interactive'
+  /** SEP-24: the anchor's own page in the popup. */
+  | 'interactive/page'
+  /** SEP-6: GET /deposit and GET /withdraw. */
+  | 'deposit'
+  | 'withdraw'
   | 'other';
 
 export interface SepRoute {
@@ -30,6 +37,10 @@ export interface Endpoints {
   kyc?: string;
   quotes?: string;
   payments?: string;
+  /** TRANSFER_SERVER: SEP-6. */
+  transfer?: string;
+  /** TRANSFER_SERVER_SEP0024. */
+  interactive?: string;
 }
 
 export const TOML_PATH = '/.well-known/stellar.toml';
@@ -45,6 +56,8 @@ export function endpointsOf(top: Record<string, string>): Endpoints {
   take('kyc', 'KYC_SERVER');
   take('quotes', 'ANCHOR_QUOTE_SERVER');
   take('payments', 'DIRECT_PAYMENT_SERVER');
+  take('transfer', 'TRANSFER_SERVER');
+  take('interactive', 'TRANSFER_SERVER_SEP0024');
   return out;
 }
 
@@ -66,6 +79,27 @@ function sep31Route(rest: string): Route {
   if (rest === '/transactions') return 'transactions';
   if (/^\/transactions\/[^/]+\/callback$/.test(rest)) return 'transaction/callback';
   return /^\/transactions\/[^/]+$/.test(rest) ? 'transaction' : 'other';
+}
+
+/** SEP-24 and SEP-6 share /info, /transaction and /transactions. */
+function transferRoute(rest: string): Route {
+  if (rest === '/info') return 'info';
+  if (rest === '/transaction') return 'transaction';
+  if (rest === '/transactions') return 'transactions';
+  return 'other';
+}
+
+function sep24Route(rest: string): Route {
+  if (/^\/transactions\/(deposit|withdraw)\/interactive$/.test(rest)) return 'interactive';
+  // Prova serves its popup next to the API; other anchors put it anywhere, and that is fine.
+  if (rest === '/interactive') return 'interactive/page';
+  return transferRoute(rest);
+}
+
+function sep6Route(rest: string): Route {
+  if (rest === '/deposit') return 'deposit';
+  if (rest === '/withdraw') return 'withdraw';
+  return transferRoute(rest);
 }
 
 /** What follows `endpoint` in `url`, or null when the url isn't under it. */
@@ -100,12 +134,18 @@ export function sepRoute(
     if (quotes !== null) return { sep: 'SEP-38', route: sep38Route(quotes) };
     const payments = under(e.payments, url);
     if (payments !== null) return { sep: 'SEP-31', route: sep31Route(payments) };
+    const interactive = under(e.interactive, url);
+    if (interactive !== null) return { sep: 'SEP-24', route: sep24Route(interactive) };
+    const transfer = under(e.transfer, url);
+    if (transfer !== null) return { sep: 'SEP-6', route: sep6Route(transfer) };
   }
-  const folder = /\/sep-?0*(12|31|38)(\/.*)$/i.exec(path);
+  const folder = /\/sep-?0*(12|31|38|24|6)(\/.*)$/i.exec(path);
   if (folder) {
     const rest = folder[2]!;
     if (folder[1] === '12') return { sep: 'SEP-12', route: sep12Route(rest) };
     if (folder[1] === '38') return { sep: 'SEP-38', route: sep38Route(rest) };
+    if (folder[1] === '24') return { sep: 'SEP-24', route: sep24Route(rest) };
+    if (folder[1] === '6') return { sep: 'SEP-6', route: sep6Route(rest) };
     return { sep: 'SEP-31', route: sep31Route(rest) };
   }
   if (looksLikeAuth(method, path, url, body)) return { sep: 'SEP-10', route: 'auth' };
